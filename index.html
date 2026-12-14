@@ -2,45 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rojo's Page</title>
-  <link rel="icon" href="assets/logo.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>rojo</title>
+  <meta name="theme-color" content="#0e0d0c">
+  <link rel="icon" href="assets/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
-  <!-- Link to external stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="assets/js/site.js" defer></script>
 </head>
 <body>
-<!-- Navbar -->
-<nav class="nav-bar">
-  <ul class="nav-items">
-    <li><a href="travel.html">travel</a></li>
-    <li><a href="pics.html">pics</a></li>
-    <li><a href="index.html"><img class="logo" src="assets/logo.png" alt="Rojo Logo"></a></li>
-    <li><a href="games.html">games</a></li>
-    <li><a href="misc.html">misc</a></li>
-  </ul>
-</nav>
+  <header class="site-nav">
+    <nav aria-label="Main">
+      <div class="nav-side nav-left">
+        <a href="travel.html">travel</a>
+        <a href="pics.html">pics</a>
+      </div>
+      <a class="logo-link" href="index.html" aria-label="rojo, home">
+        <span class="logo">
+          <img src="assets/logo.png" alt="rojo" width="793" height="523">
+          <img class="logo-hover" src="assets/logo_hover.png" alt="" aria-hidden="true" width="793" height="523">
+        </span>
+      </a>
+      <div class="nav-side nav-right">
+        <a href="games.html">games</a>
+        <a href="misc.html">misc</a>
+      </div>
+    </nav>
+  </header>
 
-  <h1>Hello!</h1>
-  <p>
-    <b>Rojo</b> is my Spanish name, which is probably your first question.
-  </p>
-  <p>
-    Thank you for visiting. There's not much going on here, so how about you click on some tabs and eat up my bandwidth.
-  </p>
+  <main class="home">
+    <section class="hello">
+      <h1>Hello!</h1>
+      <p><b>Rojo</b> is my Spanish name, which is probably your first question.</p>
+      <p>
+        Thank you for visiting, there's really not much going on here. Basically just have a few travel photos.
+        You can check them out by clicking the <a href="travel.html">travel</a> tab above.
+      </p>
+      <p>In the meantime, check out this sick doormat that was gifted to me!</p>
+    </section>
 
-    <p>
-      Also, check out this cool doormat. <s>It's a shame it's out of stock, but I think it would make a perfect gift for someone with a <b>really cool website</b>.</s>
-      <b>SHOUT OUT AUGUST FOR GETTING ME THIS DOORMAT!!!! IT'S SO COOL!!!!!!!!!!!!!!!!</b>
-  </p>
-<img src="assets/doormat.webp"
-     alt="Example Image"
-     style="width: min(35vw, 900px); max-width: 90ch; height: auto; margin: 15px; display: block;">
-  <a href="https://www.walmart.com/ip/Pyramid-America-Donkey-Kong-Doormat/881020915" target="_blank">
-    <button>BUY ME THIS PLEASE</button>
-  </a>
+    <figure class="photo small">
+      <img src="assets/sm/doormat.webp" alt="A Donkey Kong doormat" decoding="async" data-full="assets/doormat.webp" width="1800" height="1014" style="--ar:1.7751">
+    </figure>
+
+    <section class="recent">
+      <h2>Recent trips</h2>
+      <ul>
+        <li><a href="china2026.html"><span>China 2026</span><span class="arrow">&rarr;</span></a></li>
+        <li><a href="japan2025.html"><span>Japan 2025</span><span class="arrow">&rarr;</span></a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <span>rojo</span>
+    <a href="#top" class="to-top">back to top &uarr;</a>
+  </footer>
 </body>
-<script src="assets/js/site.js" defer></script>
 </html>

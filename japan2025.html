@@ -2,51 +2,72 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rojo's Page</title>
-    <link rel="icon" href="assets/logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Japan 2025 · rojo</title>
+  <meta name="theme-color" content="#0e0d0c">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
-  <!-- Link to external stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="assets/js/site.js" defer></script>
 </head>
 <body>
-<!-- Navbar -->
-<nav class="nav-bar">
-  <ul class="nav-items">
-    <li><a href="travel.html">travel</a></li>
-    <li><a href="pics.html">pics</a></li>
-    <li><a href="index.html"><img class="logo" src="assets/logo.png" alt="Rojo Logo"></a></li>
-    <li><a href="games.html">games</a></li>
-    <li><a href="misc.html">misc</a></li>
-  </ul>
-</nav>
+  <header class="site-nav">
+    <nav aria-label="Main">
+      <div class="nav-side nav-left">
+        <a href="travel.html" aria-current="page">travel</a>
+        <a href="pics.html">pics</a>
+      </div>
+      <a class="logo-link" href="index.html" aria-label="rojo, home">
+        <span class="logo">
+          <img src="assets/logo.png" alt="rojo" width="793" height="523">
+          <img class="logo-hover" src="assets/logo_hover.png" alt="" aria-hidden="true" width="793" height="523">
+        </span>
+      </a>
+      <div class="nav-side nav-right">
+        <a href="games.html">games</a>
+        <a href="misc.html">misc</a>
+      </div>
+    </nav>
+  </header>
 
-<h1>Japan 2025</h1>
-<h2>9/30 - 10/14</h2>
+  <main class="trip">
+    <header class="trip-head">
+      <a class="eyebrow" href="travel.html">&larr; travel</a>
+      <h1>Japan 2025</h1>
+      <p class="meta">9/30 &ndash; 10/14 &middot; Tokyo, Hakodate, Niseko, Sapporo</p>
+    </header>
 
-  <p>
-    <em>Our plan this trip was to explore <b>Hokkaido</b>. We will fly into <b>Tokyo</b> and stay a few nights, then fly into <b>Hakodate</b>, rent a car
+  <p class="lede"><em>Our plan this trip was to explore <b>Hokkaido</b>. We will fly into <b>Tokyo</b> and stay a few nights, then fly into <b>Hakodate</b>, rent a car
     and drive north to <b>Niseko</b> (day trip to Lake Toya), then drive to <b>Sapporo</b> along the coast (stop by Cape Kamui and Otaru),
     and finally fly back to <b>Tokyo</b> for a few days before flying home.</em>
   </p>
-  <img class="img-large" src="assets/japan2025/itinerary.png" alt="Hokkaido Itinerary">
+  <figure class="photo">
+      <img src="assets/japan2025/itinerary.png" alt="Hokkaido Itinerary" loading="lazy" decoding="async" width="1069" height="925" style="--ar:1.1557">
+    </figure>
 
+  <nav class="day-index" aria-label="Sections">
+    <ul>
+      <li><a href="#KichijojiTokyo">Tokyo and Kichijoji</a></li>
+      <li><a href="#Hakodate">Hakodate</a></li>
+      <li><a href="#Niseko">Niseko</a></li>
+      <li><a href="#Sapporo">Sapporo</a></li>
+      <li><a href="#Tokyo">Tokyo</a></li>
+    </ul>
+  </nav>
 
-
-
-  <h1>Trip Areas In Order</h1>
-
-  <h2>10/1 - 10/2</h2>
   <details class="day" id="KichijojiTokyo">
-    <summary>Tokyo and Kichijoji</summary>
+    <summary><span class="place">Tokyo and Kichijoji</span><span class="when">10/1 &ndash; 10/2</span></summary>
+    <div class="day-body">
 
     <p class="intro">After landing, we were immediately overstimulated with the sheer amount of shit happening in Tokyo. I have been looking forward to this 
       trip for such a long time, and was immediately having doubts like “oh no, is this how my vacation is going to be the whole time”.
     </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/takeshita.webp" alt="takeshita1">
-    <p class="caption">Fuck this street, I never want to come here again</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/takeshita.webp" alt="takeshita1" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/takeshita.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Fuck this street, I never want to come here again</figcaption>
+    </figure>
 
     <p>
       The plan was to go to Harajuku and buy some Onitsuka's for the trip, but after stumbling through some tourist packed areas and people 
@@ -54,197 +75,308 @@
       without getting anything. 
     </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/takeshita2.webp" alt="takeshita2">
-  <p class="caption">Nonetheless, a nice wet day</p>
-
-
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/takeshita2.webp" alt="takeshita2" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/takeshita2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Nonetheless, a nice wet day</figcaption>
+    </figure>
 
   <p>
     Bella found us a curry place. I was so nervous to go in, but they were really friendly when we entered, and the ordering machine
     was really easy to use.
   </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/jotocurry.webp" alt="jotocurry">
-    <p class="caption">Joto Curry</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/jotocurry.webp" alt="jotocurry" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/jotocurry.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Joto Curry</figcaption>
+    </figure>
 
   <p class="intro">
     The next day we went to Kichijoji, a city west of Tokyo, and finally we were relieved because this was the Japan we were looking forward to:
      quiet parks, local restaurants, cute neighborhoods, fun shopping, and just a sense of community.
   </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/kichijojistation.webp" alt="kichijojistation">
-  <p class="caption">Kichijoji station</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/kichijoji.webp" alt="kichijoji">
-  <p class="caption">Buses lining up in the morning</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/onigiristore.webp" alt="onigiristore">
-  <p class="caption">Got some delicious onigiri from this shop. Even though konbini onigiri is good, it's so much better from a dedicated shop</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/kichijojistation.webp" alt="kichijojistation" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/kichijojistation.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Kichijoji station</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/kichijoji.webp" alt="kichijoji" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/kichijoji.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Buses lining up in the morning</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/onigiristore.webp" alt="onigiristore" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/onigiristore.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Got some delicious onigiri from this shop. Even though konbini onigiri is good, it's so much better from a dedicated shop</figcaption>
+    </figure>
 
   <p>Then we went to Inokashira Park and ate our onigiri there. (fun fact: this is where I took my first date in Persona 5)</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashira1.webp" alt="inokashira1">
-  <p class="caption">A perfect park, just how I expect my asian parks to be</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashira2.webp" alt="inokashira2">
-  <p class="caption">Little does she know that I've already taken 4 other girls here to this park</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashiraonigiri.webp" alt="inokashiraonigiri">
-  <p class="caption">Found some benches and ate our out of focus onigiri</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashira3.webp" alt="inokashira3">
-  <p class="caption">Some lesser nice benches</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashira5.webp" alt="inokashira5">
-  <p class="caption">There's an urban legend where couples who take a swan boat on the lake are bound to break up</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashira4.webp" alt="inokashira4">
-  <p class="caption">Not sure what that building is but I like the colors of the trees here</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashira1.webp" alt="inokashira1" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashira1.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A perfect park, just how I expect my asian parks to be</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashira2.webp" alt="inokashira2" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashira2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Little does she know that I've already taken 4 other girls here to this park</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashiraonigiri.webp" alt="inokashiraonigiri" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashiraonigiri.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Found some benches and ate our out of focus onigiri</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashira3.webp" alt="inokashira3" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashira3.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Some lesser nice benches</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashira5.webp" alt="inokashira5" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashira5.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>There's an urban legend where couples who take a swan boat on the lake are bound to break up</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashira4.webp" alt="inokashira4" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashira4.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Not sure what that building is but I like the colors of the trees here</figcaption>
+    </figure>
   <p>As we walked towards one end of the park and started encroaching onto the residential neighborhoods, we stopped by a konbini and got a pear sando.</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/konbini.webp" alt="konbini">
-  <p class="caption">Konbini outside of Inokashira Park station</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashiraresidential.webp" alt="inokashiraresidential">
-  <p class="caption">Reaching the residential area</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashirasidepark.webp" alt="inokashirasidepark">
-  <p class="caption">Not pictured, but on the right was a man doing dead hangs on a tree limb</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/bellafirstsando.webp" alt="bellafirstsando">
-  <p class="caption">Bella's first konbini sando</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/konbini.webp" alt="konbini" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/konbini.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Konbini outside of Inokashira Park station</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashiraresidential.webp" alt="inokashiraresidential" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashiraresidential.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Reaching the residential area</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashirasidepark.webp" alt="inokashirasidepark" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashirasidepark.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Not pictured, but on the right was a man doing dead hangs on a tree limb</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/bellafirstsando.webp" alt="bellafirstsando" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/bellafirstsando.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Bella's first konbini sando</figcaption>
+    </figure>
   <p>We hiked across some neighborhoods to get to the other end of the park. On the other side of the park, there were many recreational fields and
     a bustling community. There was also a Studio Ghibli museum, but we didn't go since we didn't book tickets in advance.</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/residentialstreets.webp" alt="residentialstreets">
-  <p class="caption">Though it wasn't empty, the neighborhoods were so quiet. We heard a lady gently pulling on her shiba, telling him "ikuzo! ikuzo!"</p>
-  <img class="vertical lightbox-trigger" src="assets/japan2025/tokyokichijoji/bluehouse.webp" alt="bluehouse">
-  <p class="caption">On a bigger street now with the occasional bus passing</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashiraforest.webp" alt="inokashiraforest">
-  <p class="caption">A dense patch of trees cutting off the street from the park</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/inokashiramap.webp" alt="inokashiramap">
-  <p class="caption">A park map near the Ghibli museum and sports fields. We started at the lake, followed the lake off the left side of the map, 
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/residentialstreets.webp" alt="residentialstreets" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/residentialstreets.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Though it wasn't empty, the neighborhoods were so quiet. We heard a lady gently pulling on her shiba, telling him "ikuzo! ikuzo!"</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/bluehouse.webp" alt="bluehouse" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/bluehouse.webp" width="1200" height="1800" style="--ar:0.6667">
+      <figcaption>On a bigger street now with the occasional bus passing</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashiraforest.webp" alt="inokashiraforest" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashiraforest.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A dense patch of trees cutting off the street from the park</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/inokashiramap.webp" alt="inokashiramap" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/inokashiramap.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A park map near the Ghibli museum and sports fields. We started at the lake, followed the lake off the left side of the map, 
     walked around some residential areas and entered the park again at the top of the map. The zoo wasn't open this early in the morning, though I 
-    doubt we would have gone anyways</p>
+    doubt we would have gone anyways</figcaption>
+    </figure>
   <p>Starting to get hungry, we then walked back toward the station as shops began to open up. We went to Sunroad Shopping Arcade and other various malls. 
     Here I bought a used lens for my camera (which I actually later regretted). This was the kind of shopping we enjoyed the most. Nothing crazy, low crowds,
     just a unique blend of local shops and chain stores. </p>
 
-
-  <img class="vertical lightbox-trigger" src="assets/japan2025/tokyokichijoji/sunroadentrance.webp" alt="sunroadentrance">
-  <p class="caption">My rushed photo of Sunroad shopping arcade. Toward the right you can see my beloved Sumire— I mean Katsumi...</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/sunroad2.webp" alt="sunroad2">
-  <p class="caption">The main path for the shopping arcade</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/sunroad1.webp" alt="sunroad1">
-  <p class="caption">A side path from the shopping arcade</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/sunroadtemple.webp" alt="sunroadtemple">
-  <p class="caption">Last Persona 5 <a href="https://www.scribblinggeek.com/wp-content/uploads/2020/04/persona-5-royal-kichijoji-temple.jpg">reference</a> I promise!!</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/roofgarden.webp" alt="roofgarden">
-  <p class="caption">A little garden on the rooftop of this mall</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/tokyokichijoji/llbean.webp" alt="llbean">
-  <p class="caption">Before leaving our beloved Kichijoji, we stopped by the 
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/sunroadentrance.webp" alt="sunroadentrance" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/sunroadentrance.webp" width="1200" height="1800" style="--ar:0.6667">
+      <figcaption>My rushed photo of Sunroad shopping arcade. Toward the right you can see my beloved Sumire— I mean Katsumi...</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/sunroad2.webp" alt="sunroad2" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/sunroad2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The main path for the shopping arcade</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/sunroad1.webp" alt="sunroad1" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/sunroad1.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A side path from the shopping arcade</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/sunroadtemple.webp" alt="sunroadtemple" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/sunroadtemple.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Last Persona 5 <a href="https://www.scribblinggeek.com/wp-content/uploads/2020/04/persona-5-royal-kichijoji-temple.jpg">reference</a> I promise!!</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/roofgarden.webp" alt="roofgarden" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/roofgarden.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A little garden on the rooftop of this mall</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/tokyokichijoji/llbean.webp" alt="llbean" loading="lazy" decoding="async" data-full="assets/japan2025/tokyokichijoji/llbean.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Before leaving our beloved Kichijoji, we stopped by the 
     <a href="https://www.llbean.com/llb/shop/518790?page=inside-llbean-16">first LLBean store built outside of Maine</a>
-    , and Bella got this really nice coat exclusive to Japan.</p>
+    , and Bella got this really nice coat exclusive to Japan.</figcaption>
+    </figure>
   <p>Other than that, not pictured, we went to Akihabara to get some ARTISAN TYPE-99 mousepads (Matcha, the best one). Though, Bella was definitely culture shocked seeing all those
     girls on the street dressed up as male fantasies trying to get customers in their cafes. As much as she loves anime, I don't think we'll ever come back to Akihabara.</p>
+  </div>
   </details>
   
-  <h2>10/3 - 10/4</h2>
   <details class="day" id="Hakodate">
-    <summary>Hakodate</summary>
+    <summary><span class="place">Hakodate</span><span class="when">10/3 &ndash; 10/4</span></summary>
+    <div class="day-body">
     <p class="intro">Early morning, we flew into the dreamy city of Hakodate. A coastal city that was very chill and quiet, filled with charm
       and beautiful views. Here we noticed that we saw a lot more elderly people than we did in Tokyo, and everyone seemed more relaxed and laid back,
       and most importantly, ZERO depressing salarymen. A city where we first regretted booking two nights at, became one of our favorite stops on the trip.
     </p>
     <p>We woke up early and took the first train to the airport for our 7am flight to Hakodate. </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/tamachistation.webp" alt="tamachistation">
-    <p class="caption">Waiting for the first train</p> 
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/tamachistation.webp" alt="tamachistation" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/tamachistation.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Waiting for the first train</figcaption>
+    </figure> 
 
     <p>
       Flying AirDo, we were lucky to have a Rokon Jet which was Pokemon themed! Did some research and apparently it's a collaboration that was cancelled in 2016, 
       but then revived in 2021. So our plane was decorated in Vulpixes (and some ice looking Vulpixes that I've never seen), and even the flight attendants wore cute Pokemon
       themed aprons.
     </p>
-    <div class="img-row">
-      <img class="img-small lightbox-trigger" src="assets/japan2025/hakodate/pkmairplane.webp" alt="pkmairplane">
-      <img class="img-small lightbox-trigger" src="assets/japan2025/hakodate/airplaneinterior.webp" alt="airplaneinterior">
-    </div>
-    <p class="caption">It was such a beautiful morning too</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hakodateairport.webp" alt="hakodateairport">
-    <p class="caption">Got some pastries from the airport before waiting for the bus</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hakodatebus.webp" alt="hakodatebus">
-    <p class="caption">Beautiful bus ride to town</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/bellafirstfamichiki.webp" alt="bellafirstfamichiki">
-    <p class="caption">Bella's first famichiki, she ate 3 more the same day</p>
+    <figure class="photo pair">
+      <div class="pair-grid">
+        <img src="assets/sm/japan2025/hakodate/pkmairplane.webp" alt="pkmairplane" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/pkmairplane.webp" width="1350" height="1800" style="--ar:0.7500">
+        <img src="assets/sm/japan2025/hakodate/airplaneinterior.webp" alt="airplaneinterior" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/airplaneinterior.webp" width="1350" height="1800" style="--ar:0.7500">
+      </div>
+      <figcaption>It was such a beautiful morning too</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hakodateairport.webp" alt="hakodateairport" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hakodateairport.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Got some pastries from the airport before waiting for the bus</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hakodatebus.webp" alt="hakodatebus" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hakodatebus.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Beautiful bus ride to town</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/bellafirstfamichiki.webp" alt="bellafirstfamichiki" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/bellafirstfamichiki.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Bella's first famichiki, she ate 3 more the same day</figcaption>
+    </figure>
 
     <p>After dropping off our luggage, we took the tram to the Hakodate Morning Market, where they served a bunch of fresh seafood, fruits, desserts, and more. 
       We ended up only trying some ice cream and some fruits (A big juicy peach and japanese muscat grapes)</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/morningmarket.webp" alt="morningmarket">
-    <p class="caption">A building full of vendors</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/morningmarket3" alt="morningmarket3">
-    <p class="caption">A stall with snow crab, king crab, uni, etc.</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/squidfishing.webp" alt="squidfishing">
-    <p class="caption">A child fishing up a squid, where they will prepare it for you after. Whenever you pull one out of the water, it sprays water all over the place</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/morningmarket4.webp" alt="morningmarket4">
-    <p class="caption">A street full of vendors</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/morningmarket2.webp" alt="morningmarket2">
-    <p class="caption">Fresh kaisendons</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/morningmarket.webp" alt="morningmarket" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/morningmarket.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A building full of vendors</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/morningmarket3.webp" alt="morningmarket3" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/morningmarket3.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A stall with snow crab, king crab, uni, etc.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/squidfishing.webp" alt="squidfishing" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/squidfishing.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A child fishing up a squid, where they will prepare it for you after. Whenever you pull one out of the water, it sprays water all over the place</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/morningmarket4.webp" alt="morningmarket4" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/morningmarket4.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A street full of vendors</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/morningmarket2.webp" alt="morningmarket2" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/morningmarket2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Fresh kaisendons</figcaption>
+    </figure>
 
     <p>We then walked toward the bay, where we had views of Mt. Hakodate as well as the sea. The weather was wonderful. Imagine SF but without 100mph winds that penetrate your bones.
       The water was so calm, the sky was so clear, and the best part: no crowds. Just me and Bella. A quality of Hokkaido which really made our trip special, and also something I will
       continue to mention in different parts of this page. Hokkaido really was a feast for the senses.
     </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hakodatebay.webp" alt="hakodatebay">
-    <p class="caption">This and the next photo are the only photos I touched up in editing to make them a little more viewable. This is because many of the photos I took here were overexposed</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hakodatebay2.webp" alt="hakodatebay2">
-    <p class="caption">An (overexposed) view of the bay with Mt. Hakodate in the background</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/overexposedbiker.webp" alt="overexposedbiker">
-    <p class="caption">This is what the photos looked like without editing. It's a shame, I really liked this photo of the man on his bike taking in the view</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hakodatebay.webp" alt="hakodatebay" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hakodatebay.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>This and the next photo are the only photos I touched up in editing to make them a little more viewable. This is because many of the photos I took here were overexposed</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hakodatebay2.webp" alt="hakodatebay2" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hakodatebay2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>An (overexposed) view of the bay with Mt. Hakodate in the background</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/overexposedbiker.webp" alt="overexposedbiker" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/overexposedbiker.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>This is what the photos looked like without editing. It's a shame, I really liked this photo of the man on his bike taking in the view</figcaption>
+    </figure>
 
     <p>We then walked to the Kanemori Red Brick Warehouses, a collection of old warehouses that were repurposed to a shopping area along the coast. Here, we did a bunch of gift shopping where 
       Bella had a blast going through every little store (My camera also died here, but here we had our first taste of Hokkaido dairy with some cheesecake, parfaits, and flans).
     </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/bellafob.webp" alt="bellafob">
-    <p class="caption">I told Bella that she looks like a FOB mom in this photo. I dunno, do you see it too? If you do, please let me know</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/warehousedock.webp" alt="warehousedock">
-    <p class="caption">A little loading area between two warehouses</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/pottedflowers.webp" alt="pottedflowers">
-    <p class="caption">I like potted plants and flowers on lightposts</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/DSCF0509.webp" alt="vendor">
-    <p class="caption">A vendor inside the warehouses. If you look carefully, you can spot a lot of trinkets of a small white bird. This is like the mascot of Hokkaido's lol</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/luckypierrot.webp" alt="luckypierrot">
-    <p class="caption">Lucky Pierrot, a local fast food chain that you can only find in Hakodate. I really wanted to try, but we didn't end up ever going</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/starbucks.webp" alt="starbucks">
-    <p class="caption">A really nice Starbucks with a back balcony with a view of the bay. We got some kind of yuzu tea drink that was delicious.</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/bellafob.webp" alt="bellafob" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/bellafob.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>I told Bella that she looks like a FOB mom in this photo. I dunno, do you see it too? If you do, please let me know</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/warehousedock.webp" alt="warehousedock" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/warehousedock.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A little loading area between two warehouses</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/pottedflowers.webp" alt="pottedflowers" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/pottedflowers.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>I like potted plants and flowers on lightposts</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/DSCF0509.webp" alt="vendor" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/DSCF0509.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A vendor inside the warehouses. If you look carefully, you can spot a lot of trinkets of a small white bird. This is like the mascot of Hokkaido's lol</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/luckypierrot.webp" alt="luckypierrot" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/luckypierrot.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Lucky Pierrot, a local fast food chain that you can only find in Hakodate. I really wanted to try, but we didn't end up ever going</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/starbucks.webp" alt="starbucks" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/starbucks.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A really nice Starbucks with a back balcony with a view of the bay. We got some kind of yuzu tea drink that was delicious.</figcaption>
+    </figure>
 
     <p>Tired, we went back to the hotel to rest up (and get an extra battery), and then walked to Fort Goryokaku Tower where we planned to watch the sunset.</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/mirrorselfie.webp" alt="mirrorselfie">
-    <p class="caption">The only photo of me you'll probably see on this trip</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/walktogoryokaku.webp" alt="walktogoryokaku">
-    <p class="caption">The walk from our hotel to Fort Goryokaku Tower</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/mirrorselfie.webp" alt="mirrorselfie" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/mirrorselfie.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The only photo of me you'll probably see on this trip</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/walktogoryokaku.webp" alt="walktogoryokaku" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/walktogoryokaku.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The walk from our hotel to Fort Goryokaku Tower</figcaption>
+    </figure>
 
     <p>The tower had amazing views of the city, the bay, and the mountains. Hakodate is surrounded by these layers of green hills and mountains, and the other side is the sea.
       Since there weren't really any tall buildings, you can see how far the city extends and we're not even that high up. It was difficult to capture how immersive the scene was, just a
       360 view of a peaceful city surrounded by nature.
     </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/mountainandcity.webp" alt="mountainandcity">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/observationtowerphoto.webp" alt="observationtowerphoto">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/observationtowerphoto3.webp" alt="observationtowerphoto3">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/gardenview.webp" alt="gardenview">
-    <p class="caption">Also, below there is the actual fort. It is like a star shaped garden now, that was important during the Hakodate War between some 
-      remaining shogunate forces and the new Meiji government in 1869 (We learned this from the tower's museum). We will visit here tomorrow
-    </p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/mountainandcity.webp" alt="mountainandcity" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/mountainandcity.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/observationtowerphoto.webp" alt="observationtowerphoto" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/observationtowerphoto.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/observationtowerphoto3.webp" alt="observationtowerphoto3" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/observationtowerphoto3.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/gardenview.webp" alt="gardenview" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/gardenview.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Also, below there is the actual fort. It is like a star shaped garden now, that was important during the Hakodate War between some 
+      remaining shogunate forces and the new Meiji government in 1869 (We learned this from the tower's museum). We will visit here tomorrow</figcaption>
+    </figure>
 
     <p>We ended the night with some Shio ramen (salt), a Hakodate specialty. I like lighter tasting ramens, so I really enjoyed it</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/shioramenshop.webp" alt="shioramenshop">
-    <p class="caption">Ramen shop</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/somerandomshop.webp" alt="somerandomshop">
-    <p class="caption">Some random shop on our way back</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/shioramenshop.webp" alt="shioramenshop" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/shioramenshop.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Ramen shop</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/somerandomshop.webp" alt="somerandomshop" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/somerandomshop.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Some random shop on our way back</figcaption>
+    </figure>
 
     <p>Next morning, we took the tram to a cafe near the red brick warehouses. If we were to ever come back to Hakodate, I would definitely book a hotel closer to the bay, because the tram, 
       although cute, is kinda slow and infrequent. Anyways I'm just spoiled. At the cafe, I got a matcha and Bella got a coffee. The cafe seemed to be like a traditional japanese home with a 
       garden in the center of it, remodeled to have a cafe in the front. 
     </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/morninghotelview.webp" alt="morninghotelview">
-    <p class="caption">Morning view from our hotel</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/morninghotelview.webp" alt="morninghotelview" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/morninghotelview.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Morning view from our hotel</figcaption>
+    </figure>
 
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/divaramcoffee.webp" alt="divaramcoffee">
-    <p class="caption">DIVA & RAM CAFE</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/divaramcoffee.webp" alt="divaramcoffee" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/divaramcoffee.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>DIVA & RAM CAFE</figcaption>
+    </figure>
 
     <p>Then we walked up Hachiman-zaka slope. Halfway, we ordered at another coffee shop where Bella got an espresso + sparkling water. She hated it.</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hachimanslope.webp" alt="hachimanslope">
-    <p class="caption">Looking up the slope towards Mt. Hakodate</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/coffeetrailer.webp" alt="coffeetrailer">
-    <p class="caption">The coffee trailer we stopped at along the slope</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hachimanslopedown2.webp" alt="hachimanslopedown2">
-    <p class="caption">The view from the top of the slope</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hachimanslope.webp" alt="hachimanslope" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hachimanslope.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Looking up the slope towards Mt. Hakodate</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/coffeetrailer.webp" alt="coffeetrailer" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/coffeetrailer.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The coffee trailer we stopped at along the slope</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hachimanslopedown2.webp" alt="hachimanslopedown2" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hachimanslopedown2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The view from the top of the slope</figcaption>
+    </figure>
 
     <p>On top of the slope, we walked towards the Motomachi district, a European inspired district where the former British Consulate of Hakodate is located. 
       Here we saw a group of foreigners doing a guided tour. As they were walking by, I asked one of the guys where they were from. <br> <br>
@@ -258,73 +390,108 @@
       "Wow... well have a nice day." <br><br></em>
       Who would've thought the only microaggression I'd encounter on this trip would come from a white guy.
     </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/motomachiview.webp" alt="motomachiview">
-    <p class="caption">The view from Motomachi park where I was brutally profiled</p>
-    <div class="img-row">
-      <img class="img-small lightbox-trigger" src="assets/japan2025/hakodate/cutehouse.webp" alt="cutehouse">
-      <img class="img-small lightbox-trigger" src="assets/japan2025/hakodate/cutehouse2.webp" alt="cutehouse2">
-    </div>
-    <p class="caption">Some cute houses along the way</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/motomachi.webp" alt="motomachi">
-    <p class="caption">The old British Consulate</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/motomachiview.webp" alt="motomachiview" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/motomachiview.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The view from Motomachi park where I was brutally profiled</figcaption>
+    </figure>
+    <figure class="photo pair">
+      <div class="pair-grid">
+        <img src="assets/sm/japan2025/hakodate/cutehouse.webp" alt="cutehouse" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/cutehouse.webp" width="1200" height="1800" style="--ar:0.6667">
+        <img src="assets/sm/japan2025/hakodate/cutehouse2.webp" alt="cutehouse2" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/cutehouse2.webp" width="1200" height="1800" style="--ar:0.6667">
+      </div>
+      <figcaption>Some cute houses along the way</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/motomachi.webp" alt="motomachi" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/motomachi.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The old British Consulate</figcaption>
+    </figure>
 
     <p>Then we walked to another cafe on the slope. This cafe was super cozy and had some really delicious food. This girl was sitting on sewing machine table (with the pedals and everything) 
       just facing the wall. It was so quiet I was scared to take photos because my shutter was that loud. 
     </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/cafedici.webp" alt="cafedici">
-    <p class="caption">Cafe D'ici</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hydrangeas.webp" alt="hydrangeas">
-    <p class="caption">We saw a lot of hydrangeas, though I think they were going out of season</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/cafedici.webp" alt="cafedici" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/cafedici.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Cafe D'ici</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hydrangeas.webp" alt="hydrangeas" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hydrangeas.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>We saw a lot of hydrangeas, though I think they were going out of season</figcaption>
+    </figure>
 
     <p>After filling up, we went took a 10 min taxi to Cape Tachimachi, and it was beautiful. Again, very little wind, super quiet, no sounds of waves or people, just a beautiful view
       of the cliffs and the city along the coast. The day was so clear that in the distance, you can make out the main island of Japan.
     </p>
 
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/tachimachicliffs.webp" alt="tachimachicliffs">
-    <p class="caption">Cliffside</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/tachimachigazebo.webp" alt="tachimachigazebo">
-    <p class="caption">If you look closely on the right, you can see the main island of Japan.</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/tachimachicoast.webp" alt="tachimachicoast">
-    <p class="caption">Hakodate's eastern coast</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/tachimachisun.webp" alt="tachimachisun">
-    <p class="caption">Calm waves</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/tachimachibella.webp" alt="tachimachibella">
-    <p class="caption">Bella</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/tachimachiman.webp" alt="tachimachiman">
-    <p class="caption">"Yabai! You can see the other side of Japan!" is what he is saying in Japanese presumably</p>
-
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/tachimachicliffs.webp" alt="tachimachicliffs" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/tachimachicliffs.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Cliffside</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/tachimachigazebo.webp" alt="tachimachigazebo" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/tachimachigazebo.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>If you look closely on the right, you can see the main island of Japan.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/tachimachicoast.webp" alt="tachimachicoast" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/tachimachicoast.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Hakodate's eastern coast</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/tachimachisun.webp" alt="tachimachisun" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/tachimachisun.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Calm waves</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/tachimachibella.webp" alt="tachimachibella" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/tachimachibella.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Bella</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/tachimachiman.webp" alt="tachimachiman" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/tachimachiman.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>"Yabai! You can see the other side of Japan!" is what he is saying in Japanese presumably</figcaption>
+    </figure>
 
     <p>We then went back to explore the garden of Fort Goryokaku. Remember that tower?</p>
-    <div class="img-row">
-      <img class="img-small lightbox-trigger" src="assets/japan2025/hakodate/bellatower.webp" alt="bellatower">
-      <img class="img-small lightbox-trigger" src="assets/japan2025/hakodate/towerbetweentrees.webp" alt="towerbetweentrees">
-    </div>
+    <figure class="photo pair">
+      <div class="pair-grid">
+        <img src="assets/sm/japan2025/hakodate/bellatower.webp" alt="bellatower" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/bellatower.webp" width="1200" height="1800" style="--ar:0.6667">
+        <img src="assets/sm/japan2025/hakodate/towerbetweentrees.webp" alt="towerbetweentrees" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/towerbetweentrees.webp" width="1200" height="1800" style="--ar:0.6667">
+      </div>
+    </figure>
 
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/fortgarden.webp" alt="fortgarden">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/templefar.webp" alt="templefar">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/templecloseup.webp" alt="templecloseup">
-    <p class="caption">A cool building in the middle of the garden</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/bellagarden.webp" alt="bellagarden">
-    <p class="caption">We walked along the "star" path of the garden</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/fortgarden.webp" alt="fortgarden" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/fortgarden.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/templefar.webp" alt="templefar" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/templefar.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/templecloseup.webp" alt="templecloseup" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/templecloseup.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A cool building in the middle of the garden</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/bellagarden.webp" alt="bellagarden" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/bellagarden.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>We walked along the "star" path of the garden</figcaption>
+    </figure>
 
     <p>Then finally, we headed back towards Mt. Hakodate and took the gondola up the mointain to enjoy night views of the city. Again, just endless views of both coastlines of Hakodate, 
       and the silhouettes of the mountains in the distance. I also noticed a lighthouse at the end of the eastern coast that was flashing its light every few seconds. Though it was packed, 
       and full of pushy tourists, it was still a nice end to our Hakodate trip.
     </p>
 
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hakodatecity2.webp" alt="hakodatecity2">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/mthakodatesunset.webp" alt="mthakodatesunset">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/hakodate/hakodatecity.webp" alt="hakodatecity">
-    <p class="caption">See if you can spot Hachiman-zaka slope and the Fort Goryokaku tower</p>
-    
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hakodatecity2.webp" alt="hakodatecity2" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hakodatecity2.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/mthakodatesunset.webp" alt="mthakodatesunset" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/mthakodatesunset.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/hakodate/hakodatecity.webp" alt="hakodatecity" loading="lazy" decoding="async" data-full="assets/japan2025/hakodate/hakodatecity.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>See if you can spot Hachiman-zaka slope and the Fort Goryokaku tower</figcaption>
+    </figure>
 
-
-
+  </div>
   </details>
 
-  <h2>10/5 - 10/6</h2>
   <details class="day" id="Niseko">
-  <summary>Niseko</summary>
+    <summary><span class="place">Niseko</span><span class="when">10/5 &ndash; 10/6</span></summary>
+    <div class="day-body">
 
   <p class="intro">From Hakodate, we rented a car and drove to Niseko (more specifically, Hirafu). Hirafu itself is a ski village with lots of resorts for the ski season.
     However, in the off season, we were able to score some cheap rooms at the nicest hotel I've ever stayed at. Though it is known for their powdered snow in the winter, 
@@ -337,53 +504,82 @@
     side of the steering wheel. In intense moments, I always accidentally hit the wipers which made things more hectic! Nonetheless, there wasn't too many drivers on the road
     in general so it was pretty easy. 
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/yaris.webp" alt="yaris">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/yarisinside.webp" alt="yarisinside">
-  <p class="caption">I got a Toyota Yaris. It was like driving a Go-Kart, and the turning radius was insane</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/yaris.webp" alt="yaris" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/yaris.webp" width="1800" height="1350" style="--ar:1.3333">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/yarisinside.webp" alt="yarisinside" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/yarisinside.webp" width="1800" height="1350" style="--ar:1.3333">
+      <figcaption>I got a Toyota Yaris. It was like driving a Go-Kart, and the turning radius was insane</figcaption>
+    </figure>
 
   <p>After shitting my pants for the first 30 minutes, I quickly got the hang of driving on the left. So much so that sometimes when I drive my car now, I think about how it feels awkward
     to drive on the right, and use the blinker on the left! Anyways, we took a detour up this viewpoint called Kijihiki Highlands Panorama Observation Deck. This is when the Studio Ghibli
     vibes start to kick in. We had views of Hakodate on one side, a view of these Lakes on another side, and then rolling green hills elsewhere. Again, no wind, no sounds of cars or people
     just pure nature and serenity. 
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/mthakodate.webp" alt="mthakodate">
-  <p class="caption">If you look carefully, you can see Hakodate coast and Mt. Hakodate</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/lakeview.webp" alt="lakeview">
-  <p class="caption">The view of Lake Konuma and Lake Onuma</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/parkinglot.webp" alt="parkinglot">
-  <p class="caption">Parking lot view</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/hills.webp" alt="hills">
-  <p class="caption">The road up filled with green hills</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/somedude.webp" alt="somedude">
-  <p class="caption">Some dude next to the rest area</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/nikon.webp" alt="nikon">
-  <p class="caption">Bella using these Nikon binoculars to see the gondola we took to Mt. Hakodate yesterday. It was super clear</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/mthakodate.webp" alt="mthakodate" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/mthakodate.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>If you look carefully, you can see Hakodate coast and Mt. Hakodate</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/lakeview.webp" alt="lakeview" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/lakeview.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The view of Lake Konuma and Lake Onuma</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/parkinglot.webp" alt="parkinglot" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/parkinglot.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Parking lot view</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/hills.webp" alt="hills" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/hills.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The road up filled with green hills</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/somedude.webp" alt="somedude" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/somedude.webp" width="1200" height="1800" style="--ar:0.6667">
+      <figcaption>Some dude next to the rest area</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/nikon.webp" alt="nikon" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/nikon.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Bella using these Nikon binoculars to see the gondola we took to Mt. Hakodate yesterday. It was super clear</figcaption>
+    </figure>
   <p>Also on the way up and down the hill, there were little bumps in the road that would play a tune when you drive over them. I did not recognize either of them, but it was cute. </p>
 
   <p>We then drove on the highway (tollway) and was bombarded with seaside towns between mountain valleys and beaches. We wanted to check one out, but I think we chose a bad one because
     there wasn't much to see. But we walked to the beach and saw some surfers.
   </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/coast.webp" alt="coast">
-  <p class="caption">Though this picture of the coast is nice, this place didn't feel right</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/beachviewoftown.webp" alt="beachviewoftown">
-  <p class="caption">The beach and land was littered with commercial fishing trash</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/sign.webp" alt="sign">
-  <p class="caption">Some eerie warning signs</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/DSCF0867.webp" alt="concretestructure">
-  <p class="caption">There was a large concrete structure in the ocean, and it was a bit creepy</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/comingbackfrombeach.webp" alt="comingbackfrombeach">
-  <p class="caption">We didn't stay for long</p>
-
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/coast.webp" alt="coast" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/coast.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Though this picture of the coast is nice, this place didn't feel right</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/beachviewoftown.webp" alt="beachviewoftown" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/beachviewoftown.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The beach and land was littered with commercial fishing trash</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/sign.webp" alt="sign" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/sign.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Some eerie warning signs</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/DSCF0867.webp" alt="concretestructure" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/DSCF0867.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>There was a large concrete structure in the ocean, and it was a bit creepy</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/comingbackfrombeach.webp" alt="comingbackfrombeach" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/comingbackfrombeach.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>We didn't stay for long</figcaption>
+    </figure>
 
   <p>After getting off the tollway, we had to drive through a lot of small towns full of farmhouses or residential homes. Seeing all these cute towns, we chose to stop at this 
     town called Kogane, and we walked along this bridge with a river passing through, and we saw this cool Japanese couple hanging out near the water. They looked very friendly
     and greeted us from the bottom of the bridge. In another time of my life, I would have went down there and tried to talk to them, but today was not that day.
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/river.webp" alt="river">
-  <p class="caption">River view from one side of the bridge</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/campers.webp" alt="campers">
-  <p class="caption">A couple chillin next to the water</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/river.webp" alt="river" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/river.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>River view from one side of the bridge</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/campers.webp" alt="campers" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/campers.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>A couple chillin next to the water</figcaption>
+    </figure>
 
   <p>As we walked back to our car, we noticed a rotting stench coming from the river. At the same time, I heard some rustling in the tall grass. Suddenly, we notice that there 
     is a decaying carcass of some racoon looking animal being swarmed with flies. It was unsettling because of how close we were to it and how smelly it was. As Bella turned away 
@@ -392,12 +588,18 @@
     Bella and I anxiously returned to the car. Anyways, enjoy the photos I took right before it happened (No fox photos sorry).
 
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/river2.webp" alt="river2">
-  <p class="caption">I like this photo</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/bellawalkingalongriver.webp" alt="bellawalkingalongriver">
-  <p class="caption">Right along those pink flowers is where it all went down</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/flowers.webp" alt="flowers">
-  <p class="caption">Moments after snapping this photo, a fox used growl on me</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/river2.webp" alt="river2" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/river2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>I like this photo</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/bellawalkingalongriver.webp" alt="bellawalkingalongriver" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/bellawalkingalongriver.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Right along those pink flowers is where it all went down</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/flowers.webp" alt="flowers" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/flowers.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Moments after snapping this photo, a fox used growl on me</figcaption>
+    </figure>
 
   <p>As we arrived to Hirafu before our hotel check-in, we stopped by a cafe to kill some time. The girls working there all looked like they shredded snow, and that this was probably 
     their offseason job. Definitely the feeling of this town was that it is a ski resort town, where there are many outdoor activities you can book, and high end outdoorsy gear you can buy,
@@ -411,30 +613,46 @@
     Didn't get that many good photos of the entire room, but here are a few shots I took:
   </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/setsuroom.webp" alt="setsuroom">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/setsuwindow.webp" alt="setsuwindow">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/setsunightstand.webp" alt="setsunightstand">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/setsugifts.webp" alt="setsugifts">
-  <p class="caption">The card is now hanging on my fridge</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/mtyotei.webp" alt="mtyotei">
-  <p class="caption">The view of Mt. Yotei from our room</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/setsuroom.webp" alt="setsuroom" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/setsuroom.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/setsuwindow.webp" alt="setsuwindow" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/setsuwindow.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/setsunightstand.webp" alt="setsunightstand" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/setsunightstand.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/setsugifts.webp" alt="setsugifts" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/setsugifts.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The card is now hanging on my fridge</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/mtyotei.webp" alt="mtyotei" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/mtyotei.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The view of Mt. Yotei from our room</figcaption>
+    </figure>
 
   <p>After missing the sunset, we headed to the Niseko Park Hyatt, and walked their Mountain Lights art display. You take the gondola behind the hotel up the mountain, and walk down between 
     the tall trees along an illuminated pathway. Though we couldnt' see much since it was already dark, the walk was incredibly peaceful. It was silent, only the smell of brisk mountain air.</p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/mountainlights.webp" alt="mountainlights">
-    <p class="caption">All my photos were so blurry because of the lack of light, so this is the best you get qwq</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/mountainlights.webp" alt="mountainlights" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/mountainlights.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>All my photos were so blurry because of the lack of light, so this is the best you get qwq</figcaption>
+    </figure>
 
   <p>Then, we ended the night with a yuzu shoyu ramen from the ramen shop attached to the hotel. Though apparently it's a "mid" tier ramen shop, it might have been the best ramen I've ever had.</p>
-<img class="img-large lightbox-trigger" src="assets/japan2025/niseko/afuriramen.webp" alt="afuriramen">
-    <p class="caption">Afuri Ramen. Not pictured was a Chashudon and a yuzu limeade &lt;3 </p>
+<figure class="photo">
+      <img src="assets/sm/japan2025/niseko/afuriramen.webp" alt="afuriramen" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/afuriramen.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Afuri Ramen. Not pictured was a Chashudon and a yuzu limeade &lt;3</figcaption>
+    </figure>
 
   <p>Just kidding, we actually ended the night with our private onsen booking with the hotel. Couldn't take photos but just know it was amazing. You can open the window and the fresh mountain air 
     just hit our faces while I was sweating my ass off. It was so nice, we booked it again for tomorrow night. <br><br>
   
     The next day we had breakfast at the hotel with the best japanese breakfast spread ever. All of their ingredients were so nice, I could have just eaten the Hokkaido rice by itself (and I did).
   </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/breakfast.webp" alt="breakfast">
+    <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/breakfast.webp" alt="breakfast" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/breakfast.webp" width="1800" height="1350" style="--ar:1.3333">
+    </figure>
 
   <p>This was our day to explore Lake Toya. It was about an hour drive away, and it might have the drive from Hakodate beat. Clear roads with views that looked like Windows wallpapers. There's a 
     charm that I can't quite explain to the farmland here in Hokkaido, but I feel like it has something to do with the feeling of shibui. Unlike America, the land of the american dream, there 
@@ -444,34 +662,51 @@
     here's a photo of a pretty big farm we just pulled up next to. 
   </p>
 
-<img class="img-large lightbox-trigger" src="assets/japan2025/niseko/farm2.webp" alt="farm2">
-<img class="img-large lightbox-trigger" src="assets/japan2025/niseko/farm1.webp" alt="farm1">
+<figure class="photo">
+      <img src="assets/sm/japan2025/niseko/farm2.webp" alt="farm2" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/farm2.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+<figure class="photo">
+      <img src="assets/sm/japan2025/niseko/farm1.webp" alt="farm1" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/farm1.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>As we got to Lake Toya, we navigated to this herbal cafe, and my god, this might have been the coolest place I've ever been. As we pulled in, a golden doodle ran up to our car and followed 
     us while we parked. As we exited the vehicle, the dog scurried away then started barking at us. The owners came out to tell it to shush. The tea shop was in a plot of land with a view of Lake Toya. 
     In front of the shop, there was a garden filled with herbs where you can pick your own herbs, and they make a tea for you out of it.
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/shopoutside.webp" alt="shopoutside">
-  <p class="caption">Three buildings. The store, a living area (presumably), and an outhouse (not shown).</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/dog.webp" alt="dog">
-    <p class="caption">Golden doodle followed our car as we parked</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/shopoutside.webp" alt="shopoutside" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/shopoutside.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Three buildings. The store, a living area (presumably), and an outhouse (not shown).</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/dog.webp" alt="dog" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/dog.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Golden doodle followed our car as we parked</figcaption>
+    </figure>
 
   <p>
     The interior of the shop was so cozy and picturesque. It felt like a dream, straight out of a cozy video game. Just a couple of motherly women running a little restaurant for probably
     only a few people a day. Life just felt so simple in this moment. I wish I could be here forever.
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/herbalshopinterior.webp" alt="herbalshopinterior">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/driedflowers.webp" alt="driedflowers">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/insideshop.webp" alt="insideshop">
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/herbalshopinterior.webp" alt="herbalshopinterior" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/herbalshopinterior.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/driedflowers.webp" alt="driedflowers" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/driedflowers.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/insideshop.webp" alt="insideshop" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/insideshop.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>We initially sat on the patio, but it was a little too sunny, so we went inside and ordered a set meal (3 courses). The most memorable meal of the set was the salad. I'm usually not 
     a salad guy, and this salad was very herby (like mint, basil, and dill), but this salad felt so light and crunchy, and the herbal-ness was very fresh and mild. The dressing was so 
     subtle but perfect too, everything just felt so right in that salad.
   </p>
-    
 
-    <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/bestsalad.webp" alt="bestsalad">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/sitting.webp" alt="sitting">
+    <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/bestsalad.webp" alt="bestsalad" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/bestsalad.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/sitting.webp" alt="sitting" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/sitting.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>The photos couldn't encapsulate how serene life felt there. It felt like dining at your asian friend's house, and their asian mom feeds you and treats you with so much motherly love. 
     If you ever go to Lake Toya, I highly recommend you stop here.
@@ -482,10 +717,14 @@
 
   </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/lake.webp" alt="lake">
-    <p class="caption">Lake view from where we parked</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/lakeside.webp" alt="lakeside">
-    <p class="caption">The fluffy mountains that surrounded the lake</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/lake.webp" alt="lake" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/lake.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Lake view from where we parked</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/lakeside.webp" alt="lakeside" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/lakeside.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The fluffy mountains that surrounded the lake</figcaption>
+    </figure>
 
   <p>As we entered the town, we encountered a lot more tourists and tourist buses. Walking around the small town and perusing some of the shops, everything felt pretty touristy and lame.
     The town felt a little dingy as well. No real charm, just big onsen hotels and lame gift shops. My last straw is when I entered a gift shop to look for a bathroom, and it immediately 
@@ -494,31 +733,44 @@
     the view was absolutely stunning.
   </p>
 
-    <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/flowerpost.webp" alt="flowerpost">
-    <p class="caption">I like the plants on the light posts. That was it</p>
-
+    <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/flowerpost.webp" alt="flowerpost" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/flowerpost.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>I like the plants on the light posts. That was it</figcaption>
+    </figure>
 
   <p>On the way back, we stopped by another viewpoint of the lake. It was filled with tourists, but nonetheless, breathtaking.</p>
 
-    <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/viewpoint.webp" alt="viewpoint">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/viewpoint2.webp" alt="viewpoint2">
-    <p class="caption">This one was taken with my phone</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/viewpoint.webp" alt="viewpoint" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/viewpoint.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/viewpoint2.webp" alt="viewpoint2" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/viewpoint2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>This one was taken with my phone</figcaption>
+    </figure>
 
   <p>We stopped again in a small town called Makkari, which caught our eye on the drive to Lake Toya. This town felt more populous than the other small towns we usually pass through, 
     we even saw a little league baseball game happening near a school. We stopped to admire a little stream that passed through a park. The park was empty, just a little dog barking 
     at us across the stream.
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/parkroad.webp" alt="parkroad">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/mtyotei (1).webp" alt="mtyotei-1">
-    <p class="caption">Mt. Yotei can be seen everywhere, even at Lake Toya!</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/parkroad.webp" alt="parkroad" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/parkroad.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/mtyotei (1).webp" alt="mtyotei-1" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/mtyotei (1).webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Mt. Yotei can be seen everywhere, even at Lake Toya!</figcaption>
+    </figure>
 
   <p>Also seeing this Cheese factory called Niseko Cheese on the way to Lake Toya, we stopped by on the way back. We got a cheese soft serve ice cream, a mochi cheese ball, 
     and a ginger ale (I was thirsty). The ice cream had a nice rich cheese taste, and the mochi cheese ball was just a cheese ball wrapped in mochi. I didn't really enjoy that 
     combo, but Bella liked it. We've noticed a soft drink of choice at restaurants have been ginger ale, and this ginger ale was great. It packed a sharp ginger punch that went to your nose.
     It's low key discouraging my own ginger soda excursions...
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/cheesefactory.webp" alt="cheesefactory">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/niseko/cheesefactory2.webp" alt="cheesefactory2">
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/cheesefactory.webp" alt="cheesefactory" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/cheesefactory.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/cheesefactory2.webp" alt="cheesefactory2" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/cheesefactory2.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>After heading back to our hotel and taking a break, we went to another dairy farm for dinner called Niseko Takahashi Dairy Farm MANDRIANO. We came here to eat their pizza, 
     and didn't realize it was a part of a dairy factory too. It had a beautiful view of Mt. Yotei (just like every place in a 10 mile radius). We ordered a pizza, a salad, and 
@@ -526,15 +778,17 @@
     was amazing. Then the pizza came out, and it unironically might have been my favorite pizza ever. It was just cheese and bread with some toppings, no sauce. Maybe it's just 
     because of the cheese, but man, cheese in Hokkaido is delicious.
   </p>
-  <img class="vertical lightbox-trigger" src="assets/japan2025/niseko/pizza.webp" alt="pizza">
-    <p class="caption">Why do the Japanese take your cuisine and then do it better than you can</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/niseko/pizza.webp" alt="pizza" loading="lazy" decoding="async" data-full="assets/japan2025/niseko/pizza.webp" width="1350" height="1800" style="--ar:0.7500">
+      <figcaption>Why do the Japanese take your cuisine and then do it better than you can</figcaption>
+    </figure>
 
+</div>
+  </details>
 
-</details>
-
-  <h2>10/7 - 10/10</h2>
   <details class="day" id="Sapporo">
-  <summary>Sapporo</summary>
+    <summary><span class="place">Sapporo</span><span class="when">10/7 &ndash; 10/10</span></summary>
+    <div class="day-body">
   <p class="intro">The next day we planned to road trip to Sapporo, but instead of taking the straight route there, we drove along the western coast to visit Cape Kamui and the port 
     town of Otaru. Again, it was another beautiful day with perfect visibility.
   </p>
@@ -546,18 +800,28 @@
     it seemed low enough and I was willing to hop it since there was not another human in sight, but Bella said no. The island was in a little cove, and the water was so still.
   </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/benzei.webp" alt="benzei">
-    <p class="caption">Can you find the shrine?</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/rockywaters.webp" alt="rockywaters">
-    <p class="caption">Can you find the bird?</p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/parking.webp" alt="parking">
-    <p class="caption">Can you find our car?</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/benzei.webp" alt="benzei" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/benzei.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Can you find the shrine?</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/rockywaters.webp" alt="rockywaters" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/rockywaters.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Can you find the bird?</figcaption>
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/parking.webp" alt="parking" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/parking.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Can you find our car?</figcaption>
+    </figure>
 
   <p>As we crossed between tiny coastal towns, we went to another scenic spot where there was a tunnel under the road to get to the shore.</p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/tunnel.webp" alt="tunnel">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/shore.webp" alt="shore">
-    <p class="caption">The view of the shore coming from the tunnel</p>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/tunnel.webp" alt="tunnel" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/tunnel.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/shore.webp" alt="shore" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/shore.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>The view of the shore coming from the tunnel</figcaption>
+    </figure>
 
   <p>Since I was doing all the driving, and taking pictures in the car never come out good, this was one of my opportunities to capture what is called Pampas grass or Chinese silver grass. 
     Only blooming in autumn, these were littered everywhere during our drives throughout Hokkaido, and they were my favorite. I feel like these feathery yellow ferns encapsulate the peacefulness 
@@ -573,22 +837,38 @@
   <p>Finally, we reached Cape Kamui, and were greeted by fleets of tour buses filled with C****** t*******. Luckily, there was just leaving, so I only had to deal with them spitting in the urinals
     in the bathroom. To get to the view of the cape, you have to climb up this green hill. </p>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/capekamuihill.webp" alt="capekamuihill">
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/capekamuihill.webp" alt="capekamuihill" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/capekamuihill.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>At the top of the hill, you can see the hilly cape with a tiny lighthouse at the tip of it. The entrance of the pathway to the lighthouse was blocked off (not sure why), but the 
     view of the empty trail was nice. 
   </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/capekamui2.webp" alt="capekamui2">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/gate.webp" alt="gate">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/capekamui.webp" alt="capekamui">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/bellaocean.webp" alt="bellaocean">
+    <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/capekamui2.webp" alt="capekamui2" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/capekamui2.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/gate.webp" alt="gate" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/gate.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/capekamui.webp" alt="capekamui" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/capekamui.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/bellaocean.webp" alt="bellaocean" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/bellaocean.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>Although the view of the cape was amazing with the rocky shorts and the perfectly still blue ocean, I couldn't help but enjoy the back view of our viewpoint. Something about the endless 
     layers of green and yellow hills sitting on top of the water. 
   </p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/parkinglotview.webp" alt="parkinglotview">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/capekamuishore.webp" alt="capekamuishore">
-    <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/kamuiparkinglot.webp" alt="kamuiparkinglot">
+    <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/parkinglotview.webp" alt="parkinglotview" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/parkinglotview.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/capekamuishore.webp" alt="capekamuishore" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/capekamuishore.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/kamuiparkinglot.webp" alt="kamuiparkinglot" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/kamuiparkinglot.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>We then headed to Otaru, and old port town. We perused Sakaimachi Hondori street, where we entered a bunch of glass shops and tricket stores, and tried a bunch of small street eats. 
     We went to the LeTao flagship store and got a Madeline and a half cheese half milk soft serve. It was so good.
@@ -603,15 +883,16 @@
   <p>Otaru was a cute town, a bit touristy, but not as cool as we expected it to be. We ended our Otaru visit by going to the LeTao Pathos, which is their cafe. We got a grape cheesecake 
     and this amazing souffle.
   </p>
-      <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/otaruclock.webp" alt="otaruclock">
-
+      <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/otaruclock.webp" alt="otaruclock" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/otaruclock.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>We then headed towards Sapporo. The drive was nothing special, just a 10 dollar tollway being the only road connecting the two cities. And then driving in Sapporo was NOT fun. Rainy, 
     pedestrians at every crosswalk, and rush hour traffic. As we finally made it to our hotel, I went to return the car.
   </p>
 
   <p>We spent the next couple days exploring Sapporo and shopping. A cold front came through, and we didn't do everything we planned to do since we were getting tired, 
-    but here are some interesting pictures and things we did:</p>\
+    but here are some interesting pictures and things we did:</p>
 
   <p>Some delicious taiwanese food:</p>
   <p>Bella at a gachapon</p>
@@ -620,75 +901,102 @@
     in another line that was maybe 10 people waiting for 7 spots in a tiny ramen bar with one person working. The man was so friendly and happy to serve all his customers, and didn't seem stressed 
     at all. A lovely experience on a cold day.
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/ramenshop.webp" alt="ramenshop">
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/ramenshop.webp" alt="ramenshop" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/ramenshop.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
   <p>Mermaid Coffee Roasters. The only place we visited twice. A beautiful shop on Tanukikoji shopping street towards the Nijo Market. They had the friendliest staff that say goodbye when you leave 
     like how asian parents stand outside their home watching you leave. But who cares about that when they had the most amazing matcha latte. The matcha flavor was so good, but holy shit the milk 
     was so rich that it overpowered the lactase pills I brought. We always went upstairs where they had an upper balcony that you had to take off your shoes to enter. Also can't forget about the 
     amazing butter toast with honey, and the cheese toast was crazy too. I don't even remember how the milk bread tasted, just the butter honey combo was heaven in my mouth. Also, we tried this 
     green tea scone that had the most subtle white chocolates. It taste more like cream cheese than pure sugar. If you're ever in Sapporo at Tanukikoji street, you must stop by!
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/mermaid.webp" alt="mermaid">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/mermaid2.webp" alt="mermaid2">
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/mermaid.webp" alt="mermaid" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/mermaid.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/mermaid2.webp" alt="mermaid2" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/mermaid2.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
   <p>Nijo Market. We waited in line for Donbe, a restaurant that served kaisendons. Bella isn't too big on raw fish, so she just got a tuna + salmon bowl, where I got a spread of everything. 
     I'm not usually that big on squid or gelatinous creatures in general, but everything in this bowl was so tender and fresh, it was a delight. Though, it was a lot of food to have in the morning.
   </p>
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/kaisendon.webp" alt="kaisendon">
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/kaisendon.webp" alt="kaisendon" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/kaisendon.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
   <p>Odori Park and Sapporo Tower. We also down the park toward the former Sapporo Court of Appeal. They had a nice garden in front.</p>
   <p>Parfaiteria Pal. We had to experience parfait culture in Sapporo. Parfaiteria Pal was apparently the store that started it all. The vibe of the bar was super cool and cozy, and they made really 
     high end parfaits with a lot of experimentation in their ingredients. It's a shame I'm so bad at taking photos indoors, so the images look awful. I got a Chainsaw Man parfait and Bella got a 
     muscat grape one, which was slightly alcoholic. I kinda agree with Bella that I would have preferred a simpler parfait with like strawberries, cream, and cake (I know their whipped cream would be crazy),
     instead of this fine dining version of a parfait, but it was a really nice experience. 
   </p>
-  <div class="img-row">
-    <img class="img-small lightbox-trigger" src="assets/japan2025/sapporo/sapporotower2.webp" alt="sapporotower2">
-    <img class="img-small lightbox-trigger" src="assets/japan2025/sapporo/sapporotower.webp" alt="sapporotower">
-  </div>
+  <figure class="photo pair">
+      <div class="pair-grid">
+        <img src="assets/sm/japan2025/sapporo/sapporotower2.webp" alt="sapporotower2" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/sapporotower2.webp" width="1200" height="1800" style="--ar:0.6667">
+        <img src="assets/sm/japan2025/sapporo/sapporotower.webp" alt="sapporotower" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/sapporotower.webp" width="1200" height="1800" style="--ar:0.6667">
+      </div>
+    </figure>
 
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/odoripark.webp" alt="odoripark">
-  <img class="img-large lightbox-trigger" src="assets/japan2025/sapporo/garden.webp" alt="garden">
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/odoripark.webp" alt="odoripark" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/odoripark.webp" width="1200" height="1800" style="--ar:0.6667">
+    </figure>
+  <figure class="photo">
+      <img src="assets/sm/japan2025/sapporo/garden.webp" alt="garden" loading="lazy" decoding="async" data-full="assets/japan2025/sapporo/garden.webp" width="1800" height="1200" style="--ar:1.5000">
+    </figure>
 
   <p>Soup curry: Delicious! Might be a hot take but I might like it more than curry katsu!!</p>
-  </details>
-
-  <h2>10/11 - 10/14</h2>
-  <details class="day" id="Tokyo">
-  <summary>Tokyo</summary>
-  <p>Got lazy so here are some photos. Sorry, don't have that many cool ones, tbh we didn't do much cool stuff. Just tired. I'm not built for Tokyo.</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyo/ueno.webp" alt="ueno">
-        <p class="caption">Ueno Park</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyo/ueno2.webp" alt="ueno2">
-        <p class="caption">Ueno Park</p>
-    <img class="vertical lightbox-trigger" src="assets/japan2025/tokyo/lounge.webp" alt="lounge">
-        <p class="caption">Hotel lounge with view of Tokyo tower</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyo/hatoyamatcha.webp" alt="hatoyamatcha">
-        <p class="caption">Hatoya matcha</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyo/lelabo.webp" alt="lelabo">
-        <p class="caption">Spent way too f****** much on perfume</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyo/februarycafe.webp" alt="februarycafe">
-        <p class="caption">February Cafe</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyo/ateliermatcha.webp" alt="ateliermatcha">
-        <p class="caption">Aterlier matcha</p>
-    <img class="img-large lightbox-trigger" src="assets/japan2025/tokyo/knifesharpening.webp" alt="knifesharpening">
-        <p class="caption">Knife store in this gramps apartment</p>
-
-    <img class="vertical lightbox-trigger" src="assets/japan2025/tokyo/tea.webp" alt="tea">
-        <p class="caption">My favorite konbini drink</p>
-
-
-  </details>
-<!-- <img class="img-large lightbox-trigger" data->
-    <p class="caption"></p> -->
-
-
-  <!-- Lightbox markup -->
-  <div id="lightbox" aria-hidden="true">
-    <div id="lightbox-backdrop"></div>
-    <div id="lightbox-inner">
-      <img id="lightbox-img" src="" alt="">
-    </div>
-    <button id="lightbox-close" aria-label="Close">✕</button>
   </div>
+  </details>
 
-  <script src="assets/js/site.js" defer></script>
+  <details class="day" id="Tokyo">
+    <summary><span class="place">Tokyo</span><span class="when">10/11 &ndash; 10/14</span></summary>
+    <div class="day-body">
+  <p>Got lazy so here are some photos. Sorry, don't have that many cool ones, tbh we didn't do much cool stuff. Just tired. I'm not built for Tokyo.</p>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/ueno.webp" alt="ueno" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/ueno.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Ueno Park</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/ueno2.webp" alt="ueno2" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/ueno2.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Ueno Park</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/lounge.webp" alt="lounge" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/lounge.webp" width="1200" height="1800" style="--ar:0.6667">
+      <figcaption>Hotel lounge with view of Tokyo tower</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/hatoyamatcha.webp" alt="hatoyamatcha" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/hatoyamatcha.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Hatoya matcha</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/lelabo.webp" alt="lelabo" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/lelabo.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Spent way too f****** much on perfume</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/februarycafe.webp" alt="februarycafe" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/februarycafe.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>February Cafe</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/ateliermatcha.webp" alt="ateliermatcha" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/ateliermatcha.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Aterlier matcha</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/knifesharpening.webp" alt="knifesharpening" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/knifesharpening.webp" width="1800" height="1200" style="--ar:1.5000">
+      <figcaption>Knife store in this gramps apartment</figcaption>
+    </figure>
+
+    <figure class="photo">
+      <img src="assets/sm/japan2025/tokyo/tea.webp" alt="tea" loading="lazy" decoding="async" data-full="assets/japan2025/tokyo/tea.webp" width="1350" height="1800" style="--ar:0.7500">
+      <figcaption>My favorite konbini drink</figcaption>
+    </figure>
+
+  </div>
+  </details>
+
+    <p class="trip-back"><a href="travel.html">&larr; all trips</a></p>
+  </main>
+
+  <footer class="site-foot">
+    <span>rojo</span>
+    <a href="#top" class="to-top">back to top &uarr;</a>
+  </footer>
 </body>
 </html>

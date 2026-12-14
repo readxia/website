@@ -2,32 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rojo's Page</title>
-    <link rel="icon" href="assets/logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Misc · rojo</title>
+  <meta name="theme-color" content="#0e0d0c">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
-  <!-- Link to external stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="assets/js/site.js" defer></script>
 </head>
 <body>
-<!-- Navbar -->
-<nav class="nav-bar">
-  <ul class="nav-items">
-    <li><a href="travel.html">travel</a></li>
-    <li><a href="pics.html">pics</a></li>
-    <li><a href="index.html"><img class="logo" src="assets/logo.png" alt="Rojo Logo"></a></li>
-    <li><a href="games.html">games</a></li>
-    <li><a href="misc.html">misc</a></li>
-  </ul>
-</nav>
+  <header class="site-nav">
+    <nav aria-label="Main">
+      <div class="nav-side nav-left">
+        <a href="travel.html">travel</a>
+        <a href="pics.html">pics</a>
+      </div>
+      <a class="logo-link" href="index.html" aria-label="rojo, home">
+        <span class="logo">
+          <img src="assets/logo.png" alt="rojo" width="793" height="523">
+          <img class="logo-hover" src="assets/logo_hover.png" alt="" aria-hidden="true" width="793" height="523">
+        </span>
+      </a>
+      <div class="nav-side nav-right">
+        <a href="games.html">games</a>
+        <a href="misc.html" aria-current="page">misc</a>
+      </div>
+    </nav>
+  </header>
 
-  <h1>Misc</h1>
-  <p>
-    this is the MISC page
-  </p>
-  <button>button</button>
+  <main class="page">
+    <header class="page-head">
+      <h1>Misc</h1>
+    </header>
+    <p class="empty">Nothing here yet.</p>
+  </main>
+
+  <footer class="site-foot">
+    <span>rojo</span>
+    <a href="#top" class="to-top">back to top &uarr;</a>
+  </footer>
 </body>
-<script src="assets/js/site.js" defer></script>
 </html>

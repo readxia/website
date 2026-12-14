@@ -2,61 +2,52 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rojo's Page</title>
-    <link rel="icon" href="assets/logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>China 2023 · rojo</title>
+  <meta name="theme-color" content="#0e0d0c">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
-  <!-- Link to external stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="assets/js/site.js" defer></script>
 </head>
 <body>
-<!-- Navbar -->
-<nav class="nav-bar">
-  <ul class="nav-items">
-    <li><a href="travel.html">travel</a></li>
-    <li><a href="pics.html">pics</a></li>
-    <li><a href="index.html"><img class="logo" src="assets/logo.png" alt="Rojo Logo"></a></li>
-    <li><a href="games.html">games</a></li>
-    <li><a href="misc.html">misc</a></li>
-  </ul>
-</nav>
+  <header class="site-nav">
+    <nav aria-label="Main">
+      <div class="nav-side nav-left">
+        <a href="travel.html" aria-current="page">travel</a>
+        <a href="pics.html">pics</a>
+      </div>
+      <a class="logo-link" href="index.html" aria-label="rojo, home">
+        <span class="logo">
+          <img src="assets/logo.png" alt="rojo" width="793" height="523">
+          <img class="logo-hover" src="assets/logo_hover.png" alt="" aria-hidden="true" width="793" height="523">
+        </span>
+      </a>
+      <div class="nav-side nav-right">
+        <a href="games.html">games</a>
+        <a href="misc.html">misc</a>
+      </div>
+    </nav>
+  </header>
 
+  <main class="trip">
+    <header class="trip-head">
+      <a class="eyebrow" href="travel.html">&larr; travel</a>
+      <h1>China 2023 <span class="soft">(and some Taiwan)</span></h1>
+    </header>
 
-  <h1>China 2023 (and some Taiwan)</h1>
   <p>
-    we went to china and taiwan lol
+    we went to china and taiwan.. yeah sorry this is unfinished. will it ever be? who knows
   </p>
-  <!-- Image examples organized by day (images lazy-load when the day is opened) -->
-  <h2>Trip photos by day</h2>
 
-  <details class="day" id="day-1">
-    <summary>Day 1 — Great Wall & arrival</summary>
-    <p>Arrived in Beijing and visited the Great Wall.</p>
-    <!-- placeholder tiny pixel used until image loads -->
-  <img class="img-large lightbox-trigger" src="assets/thumbnails/hotelselfiethumbnail.webp" data-src="https://i.ibb.co/0sYh3fV/china-feature.jpg" alt="Great Wall feature" loading="lazy">
-  </details>
+    <p class="trip-back"><a href="travel.html">&larr; all trips</a></p>
+  </main>
 
-  <details class="day" id="day-2">
-    <summary>Day 2 — Markets & night food</summary>
-    <p>Explored local markets and tried street food.</p>
-    <div class="img-row">
-  <img class="img-small lightbox-trigger" src="assets/thumbnails/hotelselfiethumbnail.webp" data-src="https://i.ibb.co/3mXb1Kp/china-small1.jpg" alt="Market street" loading="lazy">
-      <img class="img-small lightbox-trigger" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" data-src="https://i.ibb.co/4d2Yk9W/china-small2.jpg" alt="Night food" loading="lazy">
-    </div>
-  </details>
-
-
-  <!-- Lightbox markup -->
-  <div id="lightbox" aria-hidden="true">
-    <div id="lightbox-backdrop"></div>
-    <div id="lightbox-inner">
-      <img id="lightbox-img" src="" alt="">
-    </div>
-    <button id="lightbox-close" aria-label="Close">✕</button>
-  </div>
-
-  <script src="assets/js/site.js" defer></script>
+  <footer class="site-foot">
+    <span>rojo</span>
+    <a href="#top" class="to-top">back to top &uarr;</a>
+  </footer>
 </body>
 </html>
