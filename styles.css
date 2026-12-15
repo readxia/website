@@ -13,7 +13,6 @@
   --red: #9b1313;
   --red-hot: #e0261b;
 
-  --serif: "Fraunces", Georgia, "Times New Roman", serif;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --gutter: clamp(1.15rem, 4vw, 2rem);
@@ -74,11 +73,10 @@ b, strong { font-weight: 600; color: #f1ebe1; }
 }
 
 h1, h2, h3 {
-  font-family: var(--serif);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--cream);
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   margin: 0;
 }
 
@@ -124,17 +122,6 @@ h1, h2, h3 {
 }
 .nav-side a:hover { color: var(--text); }
 .nav-side a[aria-current="page"] { color: var(--cream); }
-.nav-side a[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -2px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--red-hot);
-  transform: translateX(-50%);
-}
 
 .logo-link { display: block; text-decoration: none; border-radius: 10px; }
 .logo {
@@ -159,19 +146,12 @@ h1, h2, h3 {
    -------------------------------------------------------------------------- */
 
 .site-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   width: min(var(--wide), 100% - 2 * var(--gutter));
   margin: 4rem auto 0;
   padding: 1.5rem 0 calc(1.5rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-  color: var(--faint);
-  font-size: 0.85rem;
+  min-height: 4rem;
 }
-.site-foot span { font-family: var(--serif); font-size: 1rem; color: var(--muted); }
-.site-foot a { color: var(--faint); text-decoration: none; }
-.site-foot a:hover { color: var(--text); }
 
 /* --------------------------------------------------------------------------
    Page frame: text sits in a narrow column, photos go wider
@@ -201,9 +181,7 @@ p { margin: 0 0 1.25em; }
 
 .empty {
   color: var(--faint);
-  font-style: italic;
-  font-family: var(--serif);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 
 /* --------------------------------------------------------------------------
@@ -271,8 +249,6 @@ figcaption {
 
 .hello p:first-of-type { font-size: 1.15rem; }
 
-.recent { margin-top: 3.5rem; }
-.recent h2,
 .day-index-title {
   font-family: var(--sans);
   font-size: 0.75rem;
@@ -282,19 +258,6 @@ figcaption {
   color: var(--faint);
   margin-bottom: 0.75rem;
 }
-.recent ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.recent li { border-bottom: 1px solid var(--line); }
-.recent a {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 1rem 0;
-  font-family: var(--serif);
-  font-size: 1.5rem;
-  text-decoration: none;
-}
-.recent .arrow { color: var(--faint); font-family: var(--sans); transition: transform 0.2s, color 0.2s; }
-.recent a:hover .arrow { color: var(--red-hot); transform: translateX(4px); }
 
 /* --------------------------------------------------------------------------
    Travel: trip cards
@@ -330,12 +293,13 @@ figcaption {
 
 .trip-title {
   display: block;
-  font-family: var(--serif);
-  font-size: 1.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.2;
+  text-align: center;
   color: var(--cream);
 }
-.trip-meta { display: block; margin-top: 0.35rem; color: var(--muted); font-size: 0.9rem; }
 
 /* --------------------------------------------------------------------------
    Pics: masonry gallery
@@ -376,7 +340,6 @@ figcaption {
 .trip-head .meta { color: var(--muted); font-size: 0.95rem; margin: 0; }
 
 .lede {
-  font-family: var(--serif);
   font-size: clamp(1.05rem, 2.5vw, 1.2rem);
   line-height: 1.65;
   color: #d9d2c6;
@@ -384,7 +347,6 @@ figcaption {
 .lede em { font-style: italic; }
 
 .intro {
-  font-family: var(--serif);
   font-size: clamp(1.05rem, 2.5vw, 1.2rem);
   line-height: 1.6;
   color: #ece5d9;
@@ -435,8 +397,9 @@ details.day > summary::-webkit-details-marker { display: none; }
 details.day:last-of-type { border-bottom: 1px solid transparent; }
 
 summary .place {
-  font-family: var(--serif);
-  font-size: clamp(1.7rem, 5vw, 2.5rem);
+  font-size: clamp(1.5rem, 4.5vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 1.15;
   color: var(--cream);
   transition: color 0.15s;
@@ -467,9 +430,9 @@ details.day > summary:hover::after { background: var(--red-hot); }
 
 .trip-back {
   margin-top: 4rem !important;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
-.trip-back a { color: var(--muted); text-decoration: none; }
+.trip-back a { color: var(--faint); text-decoration: none; }
 .trip-back a:hover { color: var(--text); }
 
 /* --------------------------------------------------------------------------

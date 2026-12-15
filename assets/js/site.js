@@ -25,14 +25,6 @@
     nav.addEventListener('focusin', function () { nav.classList.remove('is-hidden'); });
   }
 
-  /* ---------------- back to top ---------------- */
-  $$('a[href="#top"]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      e.preventDefault();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  });
-
   /* ---------------- sections: open when linked ---------------- */
   function openFromHash() {
     var id = decodeURIComponent(location.hash.slice(1));
