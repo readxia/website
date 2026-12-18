@@ -10,6 +10,9 @@ For every <img src="assets/..."> in the site's .html files it:
     so the photo viewer can load the full-size file when you zoom in,
   * adds width, height and --ar (aspect ratio) so pages don't jump while photos load.
 
+Photos in a folder listed in FULL_SIZE_DIRS get no copy: the page shows the
+original file directly.
+
 It is safe to run again: copies that already exist are reused.
 Needs Pillow:  pip install Pillow
 """
@@ -24,6 +27,8 @@ SM_DIR = "assets/sm/"
 LONG_EDGE = 1800
 QUALITY = 80
 SKIP = {"assets/logo.png", "assets/logo_hover.png"}
+# Folders whose photos are shown at full size, with no lighter copy.
+FULL_SIZE_DIRS = ("assets/china2026/",)
 
 IMG_RE = re.compile(r"<img\b[^>]*>", re.S)
 
@@ -44,6 +49,10 @@ def set_style_var(tag, var, value):
     parts = [p.strip() for p in style.split(";") if p.strip() and not p.strip().startswith(var + ":")]
     parts.insert(0, f"{var}:{value}")
     return set_attr(tag, "style", "; ".join(parts))
+
+
+def remove_attr(tag, name):
+    return re.sub(r"\s" + re.escape(name) + r'="[^"]*"', "", tag, count=1)
 
 
 def make_small(full: Path, small: Path):
@@ -81,7 +90,10 @@ def process_tag(tag, problems):
         return tag
 
     w, h = full_size(full)
-    if max(w, h) > LONG_EDGE * 1.15:
+    if full_rel.startswith(FULL_SIZE_DIRS):
+        tag = set_attr(tag, "src", full_rel)
+        tag = remove_attr(tag, "data-full")
+    elif max(w, h) > LONG_EDGE * 1.15:
         small_rel = SM_DIR + str(Path(full_rel[len("assets/"):]).with_suffix(".webp").as_posix())
         w, h = make_small(full, ROOT / small_rel)
         tag = set_attr(tag, "src", small_rel)
