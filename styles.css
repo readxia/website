@@ -266,8 +266,12 @@ figcaption {
 
 .trips {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: 1fr;
   gap: 3rem 2rem;
+}
+/* three across on anything wider than a phone */
+@media (min-width: 700px) {
+  .trips { grid-template-columns: repeat(3, 1fr); gap: 3rem 1.5rem; }
 }
 
 .trip-card { display: block; text-decoration: none; color: inherit; }
@@ -289,6 +293,12 @@ figcaption {
 }
 .trip-card:hover .trip-cover img,
 .trip-card:focus-visible .trip-cover img { transform: scale(1.03); filter: brightness(1); }
+
+/* "to be continued" card: not a link, but zooms the same on hover */
+.trip-card.soon { cursor: default; }
+.trip-card.soon .trip-cover img { object-position: 50% 62%; filter: brightness(0.55) grayscale(0.6); }
+.trip-card.soon:hover .trip-cover img { filter: brightness(0.75) grayscale(0.3); }
+.trip-card.soon .trip-title { color: var(--muted); font-style: italic; }
 
 .trip-title {
   display: block;
