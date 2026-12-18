@@ -25,25 +25,51 @@
     nav.addEventListener('focusin', function () { nav.classList.remove('is-hidden'); });
   }
 
-  /* ---------------- sections: open when linked ---------------- */
-  function openFromHash() {
-    var id = decodeURIComponent(location.hash.slice(1));
-    if (!id) return;
-    var el = document.getElementById(id);
-    var d = el && (el.tagName === 'DETAILS' ? el : el.closest('details'));
-    if (d && !d.open) {
-      d.open = true;
-      el.scrollIntoView();
-    }
-  }
-  $$('.day-index a').forEach(function (a) {
-    a.addEventListener('click', function () {
-      var d = document.getElementById(a.getAttribute('href').slice(1));
-      if (d && d.tagName === 'DETAILS') d.open = true;
+  /* ---------------- back to the city buttons (or the top if there are none) ---------------- */
+  $$('a.to-top').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var target = document.querySelector('.day-index');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
-  openFromHash();
-  window.addEventListener('hashchange', openFromHash);
+
+  /* ---------------- sections: the city buttons show one section at a time ---------------- */
+  var sections = $$('details.day');
+  var chips = $$('.day-index a');
+  function showSection(d) {
+    if (!d) return;
+    sections.forEach(function (x) { x.open = (x === d); });
+    chips.forEach(function (a) {
+      if (a.getAttribute('href') === '#' + d.id) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  function sectionFromHash() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id && document.getElementById(id);
+    return el && (el.tagName === 'DETAILS' ? el : el.closest('details.day'));
+  }
+  if (sections.length) {
+    // section headers are hidden: only the buttons open sections
+    $$('details.day > summary').forEach(function (sm) {
+      sm.setAttribute('tabindex', '-1');
+      sm.addEventListener('click', function (e) { e.preventDefault(); });
+    });
+    chips.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var d = document.getElementById(a.getAttribute('href').slice(1));
+        if (!d) return;
+        e.preventDefault();
+        showSection(d);
+        history.replaceState(null, '', '#' + d.id);
+      });
+    });
+    var start = sectionFromHash();
+    showSection(start || sections[0]);
+    window.addEventListener('hashchange', function () { showSection(sectionFromHash()); });
+  }
 
   /* ---------------- photos: fix shape for photos without --ar ---------------- */
   var photoSel = 'figure.photo img, .gallery img';

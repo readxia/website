@@ -21,6 +21,7 @@
   --wide: 72rem;           /* page frame */
   --photo-max-h: 86vh;     /* tallest a photo gets on screen */
   --nav-h: 70px;
+  --img-radius: 8px;
 }
 
 @supports (height: 1svh) {
@@ -198,7 +199,7 @@ figure.photo img {
   width: min(100%, calc(var(--photo-max-h) * var(--ar, 1.5)));
   height: auto;
   margin: 0 auto;
-  border-radius: 3px;
+  border-radius: var(--img-radius);
   background: var(--bg-raise);
   cursor: zoom-in;
 }
@@ -234,9 +235,7 @@ figcaption {
   figure.photo,
   figure.photo.pair { width: 100%; margin: 2rem auto; }
 
-  figure.photo img { border-radius: 0; }
   figure.photo.small { width: min(20rem, 100% - 2 * var(--gutter)); }
-  figure.photo.small img { border-radius: 3px; }
 
   .pair-grid { grid-template-columns: 1fr; gap: 0.4rem; }
 
@@ -277,7 +276,7 @@ figcaption {
   display: block;
   overflow: hidden;
   aspect-ratio: 3 / 2;
-  border-radius: 3px;
+  border-radius: var(--img-radius);
   background: var(--bg-raise);
   margin-bottom: 1rem;
 }
@@ -309,7 +308,7 @@ figcaption {
 
 .gallery { columns: 3 18rem; column-gap: 1rem; }
 .gallery figure { break-inside: avoid; margin: 0 0 1rem; }
-.gallery img { width: 100%; border-radius: 3px; cursor: zoom-in; background: var(--bg-raise); }
+.gallery img { width: 100%; border-radius: var(--img-radius); cursor: zoom-in; background: var(--bg-raise); }
 .gallery figcaption { text-align: left; margin-top: 0.5rem; padding: 0; }
 .gallery:not(:has(figure)) { display: none; }
 .gallery:has(figure) + .empty { display: none; }
@@ -318,7 +317,6 @@ figcaption {
   .page > .gallery { width: 100%; }
   .gallery { columns: 2; column-gap: 3px; }
   .gallery figure { margin-bottom: 3px; }
-  .gallery img { border-radius: 0; }
   .gallery figcaption { display: none; }
 }
 
@@ -354,76 +352,48 @@ figcaption {
 
 p.caption { color: var(--muted); font-size: 0.9rem; text-align: center; }
 
-/* jump links to each place */
-.trip > .day-index { width: min(var(--wide), 100% - 2 * var(--gutter)); margin-top: 4rem; margin-bottom: 1.25rem; }
+/* city buttons: each one shows its section */
+.trip > .day-index { width: min(var(--wide), 100% - 2 * var(--gutter)); margin-top: 4rem; margin-bottom: 1.5rem; }
 .day-index ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 0.75rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .day-index a {
   display: inline-block;
-  padding: 0.35rem 0.85rem;
+  padding: 0.7rem 1.5rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 1.05rem;
+  font-weight: 500;
   text-decoration: none;
-  transition: border-color 0.15s, color 0.15s;
-}
-.day-index a:hover { border-color: var(--red-hot); color: var(--text); }
-
-/* each place is a collapsible section */
-.trip > details.day { width: 100%; margin: 0; }
-
-details.day > summary {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  width: min(var(--wide), 100% - 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 1.6rem 2.5rem 1.6rem 0;
-  position: relative;
-  border-top: 1px solid var(--line);
-  list-style: none;
-  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
+.day-index a:hover { border-color: var(--red-hot); color: var(--text); }
+.day-index a[aria-current] { border-color: var(--red-hot); background: var(--red-hot); color: #fff; }
+
+/* sections: no headers, the buttons above pick which one shows */
+.trip > details.day { width: 100%; margin: 0; }
+details.day > summary { display: none; }
+/* trips with dates (Japan) keep the date as a small line */
+details.day[open] > summary:has(.when) {
+  display: block;
+  width: min(var(--wide), 100% - 2 * var(--gutter));
+  margin: 0 auto;
+  text-align: center;
+  list-style: none;
+  cursor: default;
+  pointer-events: none;
+}
 details.day > summary::-webkit-details-marker { display: none; }
-details.day:last-of-type { border-bottom: 1px solid transparent; }
-
-summary .place {
-  font-size: clamp(1.5rem, 4.5vw, 2.2rem);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  color: var(--cream);
-  transition: color 0.15s;
-}
+summary .place { display: none; }
 summary .when { color: var(--faint); font-size: 0.85rem; letter-spacing: 0.04em; }
-
-/* plus that turns into an x */
-details.day > summary::before,
-details.day > summary::after {
-  content: "";
-  position: absolute;
-  right: 0.25rem;
-  top: 50%;
-  width: 16px;
-  height: 1.5px;
-  background: var(--muted);
-  transition: transform 0.3s ease, background 0.15s;
-}
-details.day > summary::after { transform: rotate(90deg); }
-details.day[open] > summary::before { transform: rotate(45deg); }
-details.day[open] > summary::after { transform: rotate(135deg); }
-details.day > summary:hover .place { color: #fff; }
-details.day > summary:hover::before,
-details.day > summary:hover::after { background: var(--red-hot); }
 
 .day-body { padding: 0.5rem 0 3rem; }
 .day-body > :first-child { margin-top: 1rem; }
@@ -431,6 +401,7 @@ details.day > summary:hover::after { background: var(--red-hot); }
 .trip-back {
   margin-top: 4rem !important;
   font-size: 0.85rem;
+  text-align: center;
 }
 .trip-back a { color: var(--faint); text-decoration: none; }
 .trip-back a:hover { color: var(--text); }
@@ -473,7 +444,7 @@ html.lb-open { overflow: hidden; }
   transform-origin: 50% 50%;
   will-change: transform;
   -webkit-user-drag: none;
-  border-radius: 2px;
+  border-radius: var(--img-radius);
 }
 .lb.anim .lb-img { transition: transform 0.3s cubic-bezier(0.2, 0.75, 0.2, 1); }
 
