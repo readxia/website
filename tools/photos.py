@@ -11,7 +11,7 @@ For every <img src="assets/..."> in the site's .html files it:
   * adds width, height and --ar (aspect ratio) so pages don't jump while photos load.
 
 Photos in a folder listed in FULL_SIZE_DIRS get no copy: the page shows the
-original file directly.
+original file directly (except on the pages in ALWAYS_SMALL_PAGES).
 
 It is safe to run again: copies that already exist are reused.
 Needs Pillow:  pip install Pillow
@@ -29,6 +29,8 @@ QUALITY = 80
 SKIP = {"assets/logo.png", "assets/logo_hover.png"}
 # Folders whose photos are shown at full size, with no lighter copy.
 FULL_SIZE_DIRS = ("assets/china2026/",)
+# Except on these pages, which show many photos at once and need the lighter copies.
+ALWAYS_SMALL_PAGES = {"pics.html"}
 
 IMG_RE = re.compile(r"<img\b[^>]*>", re.S)
 
@@ -76,7 +78,7 @@ def full_size(path: Path):
         return im.size
 
 
-def process_tag(tag, problems):
+def process_tag(tag, problems, always_small=False):
     src = get_attr(tag, "src")
     if not src or not src.startswith("assets/") or src in SKIP or get_attr(tag, "data-keep") is not None:
         return tag
@@ -90,7 +92,7 @@ def process_tag(tag, problems):
         return tag
 
     w, h = full_size(full)
-    if full_rel.startswith(FULL_SIZE_DIRS):
+    if full_rel.startswith(FULL_SIZE_DIRS) and not always_small:
         tag = set_attr(tag, "src", full_rel)
         tag = remove_attr(tag, "data-full")
     elif max(w, h) > LONG_EDGE * 1.15:
@@ -115,7 +117,7 @@ def main():
         # leave <!-- comments --> alone so example markup isn't touched
         parts = re.split(r"(<!--.*?-->)", html, flags=re.S)
         new = "".join(
-            p if p.startswith("<!--") else IMG_RE.sub(lambda m: process_tag(m.group(0), problems), p)
+            p if p.startswith("<!--") else IMG_RE.sub(lambda m: process_tag(m.group(0), problems, page.name in ALWAYS_SMALL_PAGES), p)
             for p in parts
         )
         if new != html:

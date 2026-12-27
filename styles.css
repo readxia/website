@@ -315,23 +315,49 @@ figcaption {
 }
 
 /* --------------------------------------------------------------------------
-   Pics: masonry gallery
+   Pics: rows of photos, uncropped, each row filling the full width.
+   site.js picks how many photos go in each row (sets --w, a share of the row);
+   without it the photos still wrap into rows on their own.
    -------------------------------------------------------------------------- */
 
-.page > .gallery { width: min(var(--wide), 100% - 2 * var(--gutter)); }
+.page > .gallery { width: min(92rem, 100% - 2 * var(--gutter)); }
 
-.gallery { columns: 3 18rem; column-gap: 1rem; }
-.gallery figure { break-inside: avoid; margin: 0 0 1rem; }
-.gallery img { width: 100%; border-radius: var(--img-radius); cursor: zoom-in; background: var(--bg-raise); }
-.gallery figcaption { text-align: left; margin-top: 0.5rem; padding: 0; }
+.gallery {
+  --gap: 0.75rem;
+  --row-h: 20rem;          /* height the rows aim for */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+.gallery figure {
+  flex: var(--ar, 1.5) 1 var(--w, calc(var(--row-h) * var(--ar, 1.5)));
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--img-radius);
+  background: var(--bg-raise);
+}
+.gallery img {
+  width: 100%;
+  aspect-ratio: var(--ar, 1.5);
+  cursor: zoom-in;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.gallery img:focus-visible { outline-offset: -3px; border-radius: var(--img-radius); }
+@media (hover: hover) {
+  .gallery figure:hover img { transform: scale(1.03); }
+}
+.gallery figcaption { display: none; }   /* shown in the photo viewer */
 .gallery:not(:has(figure)) { display: none; }
 .gallery:has(figure) + .empty { display: none; }
 
+@media (max-width: 1000px) {
+  .gallery { --row-h: 30vw; }
+}
 @media (max-width: 640px) {
   .page > .gallery { width: 100%; }
-  .gallery { columns: 2; column-gap: 3px; }
-  .gallery figure { margin-bottom: 3px; }
-  .gallery figcaption { display: none; }
+  .gallery { --gap: 4px; --row-h: 40vw; }
+  .gallery figure { border-radius: 0; }
 }
 
 /* --------------------------------------------------------------------------

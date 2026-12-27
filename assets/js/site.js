@@ -2,6 +2,7 @@
    - hides the nav while scrolling down, shows it when scrolling up
    - opens collapsed sections when you follow a link to them
    - turns Spotify playlist links on the art consumer page into players
+   - shuffles the pics gallery and lays it out in full rows
    - photo viewer: click a photo to open it, then scroll / pinch / double-tap to
      zoom, drag to move around, arrows or swipe for the next photo
 */
@@ -103,6 +104,106 @@
       if (img.naturalWidth) img.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(4));
     };
     if (img.complete) set(); else img.addEventListener('load', set, { once: true });
+  });
+
+  /* ---------------- pics: shuffled gallery in full rows ---------------- */
+  // Every page load shuffles the photos. The vertical ones are spread out over the
+  // rows, each in a random spot that differs from the vertical photo above it.
+  function shuffled(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var x = a[i]; a[i] = a[j]; a[j] = x;
+    }
+    return a;
+  }
+  $$('.gallery').forEach(function (gal) {
+    var photos = shuffled($$('figure', gal)).map(function (fig) {
+      // --ar is set on the img by tools/photos.py; the figure needs it too
+      var ar = parseFloat(fig.querySelector('img').style.getPropertyValue('--ar')) || 1.5;
+      fig.style.setProperty('--ar', ar);
+      return { fig: fig, ar: ar };
+    });
+    if (!photos.length) return;
+    var tall = photos.filter(function (p) { return p.ar < 1; });
+    var wide = photos.filter(function (p) { return p.ar >= 1; });
+    // rolled once per page load, so resizing the window doesn't reshuffle
+    var dice = photos.map(function () { return Math.random(); });
+    var lastW = 0, lastCount = 0;
+
+    function sumOf(row) { return row.reduce(function (s, p) { return s + p.ar; }, 0); }
+
+    // deal the photos into n rows of about the same width
+    function deal(n) {
+      var rows = [];
+      for (var i = 0; i < n; i++) rows.push([]);
+      var order = rows.map(function (r, i) { return i; })
+        .sort(function (x, y) { return dice[x] - dice[y]; });
+      tall.forEach(function (p, i) { rows[order[i % n]].push(p); });
+      wide.forEach(function (p) {
+        var to = order[0];
+        order.forEach(function (r) { if (sumOf(rows[r]) < sumOf(rows[to]) - 0.001) to = r; });
+        rows[to].push(p);
+      });
+      return rows;
+    }
+
+    // put each row's vertical photos in a random spot, never the one used just above
+    function placeTall(rows) {
+      var prev = -1;
+      return rows.map(function (row, r) {
+        var out = row.filter(function (p) { return p.ar >= 1; });
+        row.filter(function (p) { return p.ar < 1; }).forEach(function (p, i) {
+          var spots = [];
+          for (var k = 0; k <= out.length; k++) if (k !== prev || !out.length) spots.push(k);
+          var at = spots[Math.floor(dice[(r + i) % dice.length] * spots.length)];
+          out.splice(at, 0, p);
+          prev = at;
+        });
+        return out;
+      });
+    }
+
+    function arrange() {
+      var W = gal.clientWidth;
+      if (!W) return;
+      lastW = W;
+      var gap = parseFloat(getComputedStyle(gal).columnGap) || 0;
+      // measure the target height off the CSS so it only lives in one place
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--row-h)';
+      gal.appendChild(probe);
+      var target = probe.offsetHeight || 300;
+      probe.remove();
+
+      // pick the number of rows whose heights come closest to the target
+      var guess = sumOf(photos) * target / W;
+      var most = Math.min(photos.length, Math.ceil(guess * 1.4));
+      var best = null, bestCost = Infinity;
+      for (var n = Math.min(most, Math.max(1, Math.floor(guess * 0.6))); n <= most; n++) {
+        var rows = deal(n);
+        var cost = rows.reduce(function (c, row) {
+          if (!row.length) return Infinity;
+          var h = (W - gap * (row.length - 1)) / sumOf(row);
+          return c + Math.pow(Math.log(h / target), 2);
+        }, 0) / n;
+        if (!best || cost < bestCost) { bestCost = cost; best = rows; }
+      }
+      if (best.length === lastCount) return;   // same rows: the CSS scales them
+      lastCount = best.length;
+
+      placeTall(best).forEach(function (row) {
+        var total = sumOf(row);
+        row.forEach(function (p) {
+          // a hair under the exact share, so rounding never wraps a row early
+          p.fig.style.setProperty('--w',
+            'calc((100% - ' + (row.length - 1) + ' * var(--gap)) * ' + (p.ar / total * 0.9995).toFixed(6) + ')');
+          gal.appendChild(p.fig);   // real order, so the viewer's next/previous matches
+        });
+      });
+    }
+    arrange();
+    window.addEventListener('resize', function () { if (gal.clientWidth !== lastW) arrange(); });
   });
 
   /* ================= photo viewer ================= */
