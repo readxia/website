@@ -380,6 +380,194 @@ figcaption {
 }
 
 /* --------------------------------------------------------------------------
+   Games: the menu reuses the travel cards. Pizza clicker is in assets/js/clicker.js
+   -------------------------------------------------------------------------- */
+
+.game-cover img { object-fit: contain; padding: 8%; }
+
+.page > .clicker { width: min(60rem, 100% - 2 * var(--gutter)); }
+.page-head:has(+ .clicker) { width: min(60rem, 100% - 2 * var(--gutter)); margin-bottom: 1.5rem; }
+
+.clicker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+.clicker button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.clicker h2 { font-size: 1.15rem; margin-bottom: 0.75rem; }
+
+.ck-main { position: sticky; top: calc(var(--nav-h) + 1.5rem); text-align: center; }
+.ck-count { font-variant-numeric: tabular-nums; line-height: 1.3; }
+.ck-count > span { display: block; }
+.ck-count b { font-size: 2rem; color: var(--cream); letter-spacing: -0.02em; }
+.ck-count .ck-rate { color: var(--muted); font-size: 0.95rem; }
+
+.ck-stage { position: relative; width: min(19rem, 70vw); margin: 1.5rem auto; }
+.clicker .ck-pizza {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.12s ease-out;
+}
+.ck-pizza img { width: 100%; pointer-events: none; }
+@media (hover: hover) { .ck-pizza:hover { transform: scale(1.03); } }
+.ck-pizza:active { transform: scale(0.95); }
+
+.ck-plus {
+  position: absolute;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  animation: ck-plus 0.9s ease-out forwards;
+}
+.ck-plus.is-special { z-index: 1; font-size: 1.5rem; color: var(--cream); animation-duration: 2s; }
+@keyframes ck-plus { to { transform: translate(-50%, -5.5rem); opacity: 0; } }
+
+.ck-msg { min-height: 3.2em; margin: 0; color: var(--cream); font-size: 0.95rem; line-height: 1.6; }
+.ck-foot { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.clicker .ck-reset { padding: 0.4rem 0.2rem; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.clicker .ck-reset:hover { color: var(--text); }
+.clicker .ck-reset.is-armed { color: #ff7a70; }
+
+.ck-upgrades-box, .ck-games-box { margin-bottom: 2rem; }
+.ck-games, .ck-upgrades, .ck-helpers { display: grid; gap: 0.5rem; }
+.clicker .ck-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 1rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--img-radius);
+  background: var(--bg-raise);
+  text-align: left;
+  line-height: 1.4;
+  transition: border-color 0.15s;
+}
+.clicker .ck-item[hidden] { display: none; }
+.clicker .ck-item:hover { border-color: var(--red-hot); }
+.clicker .ck-item[aria-disabled="true"] { border-color: var(--line); cursor: default; }
+.ck-name { font-weight: 600; }
+.ck-owned { justify-self: end; font-weight: 600; color: var(--cream); font-variant-numeric: tabular-nums; }
+.ck-item.is-game[aria-disabled="false"] .ck-price {
+  padding: 0.25rem 1rem;
+  border-radius: 999px;
+  background: var(--red-hot);
+  color: #fff;
+  font-weight: 600;
+}
+.ck-about > span { display: block; }
+.ck-effect { font-size: 0.875rem; }
+.ck-effect:empty { display: none !important; }
+.ck-note { color: var(--muted); font-size: 0.85rem; }
+.ck-price { color: var(--cream); font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ck-item[aria-disabled="true"] .ck-name,
+.ck-item[aria-disabled="true"] .ck-effect,
+.ck-item[aria-disabled="true"] .ck-price { color: var(--muted); }
+
+/* phones: one column, with the pizza count staying on screen while you shop */
+@media (max-width: 760px) {
+  .clicker { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ck-main { display: contents; }
+  .ck-count, .ck-msg, .ck-foot { text-align: center; }
+  .ck-count {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 40;
+    padding: 0.5rem 0;
+    background: var(--bg);
+    transition: top 0.3s ease;
+  }
+  body:has(.site-nav.is-hidden) .ck-count { top: 0; }
+  .ck-shop { margin-top: 2rem; }
+}
+
+/* aim trainer (assets/js/aim-trainer.js): covers the whole window */
+html.aim-open { overflow: hidden; }
+.aim { position: fixed; inset: 0; z-index: 1000; background: #1c1917; user-select: none; -webkit-user-select: none; }
+.aim canvas { display: block; width: 100%; height: 100%; }
+.aim [hidden] { display: none; }
+.aim-hud {
+  position: absolute;
+  top: 1.25rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+.aim-time { min-width: 4.5rem; text-align: right; font-size: 2rem; font-weight: 600; line-height: 1; color: var(--cream); }
+.aim-hits { min-width: 4.5rem; }
+.aim-count {
+  position: absolute;
+  top: 22%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 5rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--cream);
+  text-shadow: 0 2px 12px #000;
+  pointer-events: none;
+}
+.aim-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(26rem, 100% - 2 * var(--gutter));
+  max-height: 100%;
+  overflow: auto;
+  padding: 1.75rem;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.aim-panel h2 { font-size: 1.75rem; margin-bottom: 0.75rem; }
+.aim-panel label { display: block; font-size: 0.9rem; color: var(--muted); }
+.aim-sens { display: flex; align-items: center; gap: 1rem; margin: 0.4rem 0 1.25rem; }
+.aim-sens [type="range"] { flex: 1; min-width: 0; accent-color: var(--red-hot); }
+.aim-sens [type="number"] {
+  width: 6rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-raise);
+  color: var(--text);
+  font: inherit;
+}
+.aim-warn { color: #ff9a92; font-size: 0.9rem; line-height: 1.5; }
+.aim-warn:empty { display: none; }
+.aim-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.aim-buttons button {
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.aim-buttons button:hover { border-color: var(--red-hot); }
+.aim-buttons .aim-go { border-color: var(--red-hot); background: var(--red-hot); color: #fff; }
+
+/* --------------------------------------------------------------------------
    Trip pages
    -------------------------------------------------------------------------- */
 
