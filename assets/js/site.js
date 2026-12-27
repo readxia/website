@@ -1,7 +1,7 @@
 /* rojo — site script
    - hides the nav while scrolling down, shows it when scrolling up
    - opens collapsed sections when you follow a link to them
-   - turns Spotify playlist links on the art consumer page (misc.html) into players
+   - turns Spotify playlist links on the art consumer page into players
    - photo viewer: click a photo to open it, then scroll / pinch / double-tap to
      zoom, drag to move around, arrows or swipe for the next photo
 */
@@ -26,34 +26,20 @@
     nav.addEventListener('focusin', function () { nav.classList.remove('is-hidden'); });
   }
 
-  /* ---------------- playlists: a small Spotify player that expands to the full song list ---------------- */
+  /* ---------------- playlists: turn each link into a Spotify player ---------------- */
   $$('.playlist > a.player').forEach(function (a) {
     var m = /playlist\/([A-Za-z0-9]+)/.exec(a.href);
     if (!m) return;
     var box = a.parentNode;
-    var title = box.querySelector('h2');
+    var title = box.querySelector('summary');
 
     var frame = document.createElement('iframe');
-    frame.id = 'playlist-' + m[1];
     frame.title = (title ? title.textContent.trim() + ' ' : '') + 'playlist on Spotify';
     frame.loading = 'lazy';
     frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
     frame.src = 'https://open.spotify.com/embed/playlist/' + m[1] + '?theme=0';
 
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'playlist-toggle';
-    btn.textContent = 'show songs';
-    btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-controls', frame.id);
-    // same iframe, just taller, so music keeps playing
-    btn.addEventListener('click', function () {
-      var open = box.classList.toggle('is-open');
-      btn.setAttribute('aria-expanded', String(open));
-      btn.textContent = open ? 'hide songs' : 'show songs';
-    });
-
-    a.replaceWith(frame, btn);
+    a.replaceWith(frame);
   });
 
   /* ---------------- back to the city buttons (or the top if there are none) ---------------- */
@@ -71,7 +57,14 @@
   var chips = $$('.day-index a');
   function showSection(d) {
     if (!d) return;
-    sections.forEach(function (x) { x.open = (x === d); });
+    sections.forEach(function (x) {
+      var hiding = x.open && x !== d;
+      x.open = (x === d);
+      // stop the music in a playlist once it's hidden
+      if (hiding) $$('iframe', x).forEach(function (fr) {
+        fr.contentWindow.postMessage({ command: 'pause' }, 'https://open.spotify.com');
+      });
+    });
     chips.forEach(function (a) {
       if (a.getAttribute('href') === '#' + d.id) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
