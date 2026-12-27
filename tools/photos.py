@@ -7,7 +7,7 @@ Run this from the website folder after adding photos to a page:
 For every <img src="assets/..."> in the site's .html files it:
   * makes a lighter copy (longest side 1800px) under assets/sm/ for the page to show,
   * points the page at that copy and keeps the original in data-full,
-    so the photo viewer can load the full-size file when you zoom in,
+    so the photo viewer can load the full-size file when you open a photo,
   * adds width, height and --ar (aspect ratio) so pages don't jump while photos load.
 
 Photos in a folder listed in FULL_SIZE_DIRS get no copy: the page shows the

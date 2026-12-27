@@ -334,6 +334,7 @@
     s = 1; tx = 0; ty = 0;
     layout();
     apply();
+    loadFull();
 
     // warm up neighbours
     [idx - 1, idx + 1].forEach(function (j) {
@@ -352,24 +353,24 @@
     apply();
   }
 
-  // load the original file the first time someone zooms in
+  // the page's lighter copy shows first, then the original replaces it once loaded
   function loadFull() {
     var img = list[idx];
     var full = img && img.getAttribute('data-full');
     if (!full || view.getAttribute('src') === full) return;
-    var want = idx;
     lb.classList.add('is-loading');
     var hi = new Image();
     hi.decoding = 'async';
     hi.onload = function () {
       fullLoaded[full] = true;
       var done = function () {
-        if (idx === want && isOpen()) view.src = full;
+        if (!isOpen() || list[idx] !== img) return;   // moved on to another photo
+        view.src = full;
         lb.classList.remove('is-loading');
       };
       if (hi.decode) hi.decode().then(done, done); else done();
     };
-    hi.onerror = function () { lb.classList.remove('is-loading'); };
+    hi.onerror = function () { if (list[idx] === img) lb.classList.remove('is-loading'); };
     hi.src = full;
   }
 
@@ -427,7 +428,6 @@
     clampPan();
     lb.classList.toggle('anim', !!animate);
     apply();
-    if (s > 1.15) loadFull();
   }
 
   function reset(animate) {
@@ -564,7 +564,6 @@
     var bx = tx, by = ty;
     clampPan();
     if (bx !== tx || by !== ty) { lb.classList.add('anim'); apply(); }
-    if (s > 1.15) loadFull();
   }
 
   function onWheel(e) {
