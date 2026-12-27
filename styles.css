@@ -204,7 +204,7 @@ figure.photo img {
   cursor: zoom-in;
 }
 
-figure.photo.small { width: min(26rem, 100% - 2 * var(--gutter)); }
+figure.photo.small { width: min(31rem, 100% - 2 * var(--gutter)); }
 
 /* two photos side by side (both portrait): keep the pair shorter than the screen */
 figure.photo.pair { width: min(58rem, 100% - 2 * var(--gutter), var(--photo-max-h) * 1.33 + 0.75rem); }
@@ -239,7 +239,7 @@ figcaption {
   figure.photo,
   figure.photo.pair { width: 100%; margin: 2rem auto; }
 
-  figure.photo.small { width: min(20rem, 100% - 2 * var(--gutter)); }
+  figure.photo.small { width: min(23rem, 100% - 2 * var(--gutter)); }
 
   .pair-grid { grid-template-columns: 1fr; gap: 0.4rem; }
 
