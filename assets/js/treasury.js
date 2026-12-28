@@ -72,11 +72,40 @@
     return got;
   }
 
-  function makeKeys(count) {
+  // paid for now, made one at a time by crush() in clicker.js
+  function queueKeys(count) {
     if (count < 1 || !VAULT.pay(count * SET.pizzasPerKey)) return false;
-    VAULT.state().keys += count;
+    VAULT.state().press.queue += count;
     VAULT.changed();
     return true;
+  }
+  // keys that haven't been started can be turned back into pizzas
+  function waiting() { return Math.max(0, VAULT.state().press.queue - 1); }
+  function takeBack() {
+    var state = VAULT.state(), n = waiting(), pizzas = n * SET.pizzasPerKey;
+    if (!n) return;
+    state.press.queue -= n;
+    state.pizzas += pizzas;
+    VAULT.changed();
+    say(WORDS.tookBack.replace('{n}', fmt(pizzas)));
+  }
+  function speedUp() {
+    var state = VAULT.state(), next = SET.speeds[state.press.speed + 1];
+    if (!next) return;
+    if (state.goldenPizzas < next.golden) { say(WORDS.needGolden.replace('{n}', golden(next.golden - state.goldenPizzas))); return; }
+    state.goldenPizzas -= next.golden;
+    // the key being made stays as far along as it was
+    state.press.done *= next.seconds / SET.speeds[state.press.speed].seconds;
+    state.press.speed++;
+    VAULT.changed();
+    if (sound) sound.reward(4);
+    say(WORDS.spedUp.replace('{time}', time(next.seconds)));
+  }
+  function time(s) {
+    s = Math.ceil(s - 1e-6);
+    if (s < 60) return s + 's';
+    if (s < 3600) return Math.floor(s / 60) + 'm' + (s % 60 ? ' ' + s % 60 + 's' : '');
+    return fmt(Math.floor(s / 3600)) + 'h ' + Math.floor(s % 3600 / 60) + 'm';
   }
 
   /* ---------------- small helpers for drawing ---------------- */
@@ -126,8 +155,8 @@
   /* ---------------- the button on the main page ---------------- */
   VAULT.button.addEventListener('click', enter);
   function drawButton() {
-    var n = VAULT.state().keys;
-    setText(VAULT.button, WORDS.open + (n ? ' \u00b7 ' + keys(n) : ''));
+    var n = VAULT.state().keys, queue = VAULT.state().press.queue;
+    setText(VAULT.button, WORDS.open + (n ? ' \u00b7 ' + keys(n) : queue ? ' \u00b7 ' + WORDS.onTheWay.replace('{n}', keys(queue)) : ''));
   }
 
   /* ---------------- the treasury ---------------- */
@@ -151,18 +180,31 @@
 
     // the compactor
     var machine = el('section', 'tr-machine'), about = el('p'), makers = el('div', 'tr-buttons');
-    about.append(el('b', '', SET.compactor.name), el('span', '', WORDS.machine.replace('{n}', SET.pizzasPerKey.toLocaleString('en-US'))));
+    ui.about = el('span');
+    about.append(el('b', '', SET.compactor.name), ui.about);
     ui.make = [1, 10, 0].map(function (n) {        // 0 is as many as possible
       var b = button('tr-gold', n ? WORDS.make.replace('{n}', n) : WORDS.makeAll, function () {
         var count = n || affordable();
-        if (!makeKeys(count)) return say(WORDS.needPizzas);
+        if (!queueKeys(count)) return say(WORDS.needPizzas);
         if (sound) sound.crunch();
         say(WORDS.madeKeys.replace('{n}', keys(count)));
       });
       makers.append(b);
       return { btn: b, needs: n || 1 };
     });
-    machine.append(pic('compactor.svg'), about, makers);
+    var work = el('div', 'tr-work'), bar = el('div', 'tr-bar'), extras = el('div', 'tr-buttons');
+    ui.machine = machine;
+    ui.bar = el('i');
+    ui.queue = el('p');
+    bar.append(ui.bar);
+    ui.back = button('tr-info', '', takeBack);
+    ui.speed = button('tr-gold', '', speedUp);
+    ui.speedText = el('span');
+    ui.speed.append(ui.speedText, pic('golden.svg', WORDS.golden));
+    ui.fastest = el('span', 'tr-quiet', WORDS.fastest);
+    extras.append(ui.speed, ui.fastest, ui.back);
+    work.append(bar, ui.queue, extras);
+    machine.append(pic('compactor.svg'), about, makers, work);
     ui.say = el('p', 'tr-say');
     ui.say.setAttribute('role', 'status');
 
@@ -244,6 +286,21 @@
     setText(ui.golden, golden(state.goldenPizzas));
     ui.make.forEach(function (m) { m.btn.setAttribute('aria-disabled', can < m.needs); });
     setText(ui.make[2].btn, WORDS.makeAll + (can ? ' (' + fmt(can) + ')' : ''));
+    var press = state.press, each = SET.speeds[press.speed].seconds, faster = SET.speeds[press.speed + 1];
+    var left = Math.max(0, each - press.done);
+    setText(ui.about, WORDS.machine.replace('{n}', SET.pizzasPerKey.toLocaleString('en-US')).replace('{time}', time(each)));
+    ui.machine.classList.toggle('is-busy', press.queue > 0);
+    ui.bar.style.transform = 'scaleX(' + (press.queue ? Math.min(1, press.done / each) : 0) + ')';
+    setText(ui.queue, press.queue ? WORDS.queue.replace('{n}', keys(press.queue)).replace('{next}', time(left))
+      .replace('{all}', time(left + (press.queue - 1) * each)) : WORDS.idle);
+    ui.back.hidden = !waiting();
+    setText(ui.back, WORDS.takeBack.replace('{n}', fmt(waiting() * SET.pizzasPerKey)));
+    ui.speed.hidden = !faster;
+    ui.fastest.hidden = !!faster;
+    if (faster) {
+      setText(ui.speedText, WORDS.faster.replace('{time}', time(faster.seconds)) + ' \u00b7 ' + fmt(faster.golden));
+      ui.speed.setAttribute('aria-disabled', state.goldenPizzas < faster.golden);
+    }
     ui.open.forEach(function (o) { o.btn.setAttribute('aria-disabled', state.keys < o.needs); });
     setText(ui.five, WORDS.fiveIn.replace('{n}', chests(Math.max(1, SET.fiveStarBy - pity.five))));
     setText(ui.four, WORDS.fourIn.replace('{n}', chests(Math.max(1, SET.fourStarBy - pity.four))));

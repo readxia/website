@@ -65,7 +65,9 @@
   function fresh() {
     return {
       name: '', pizzas: 0, total: 0, owned: {}, upgrades: {}, games: {}, best: {},
-      keys: 0, goldenPizzas: 0, people: {}, team: [], pity: {}, time: Date.now()
+      keys: 0, goldenPizzas: 0, people: {}, team: [], pity: {},
+      press: { queue: 0, done: 0, speed: 0 },       // keys being made, seconds into this one, upgrades bought
+      time: Date.now()
     };
   }
   function cleanName(v) {
@@ -84,6 +86,10 @@
       s.total = Math.max(num(raw.total), s.pizzas);
       s.keys = Math.floor(num(raw.keys));
       s.goldenPizzas = Math.floor(num(raw.goldenPizzas));
+      if (raw.press) s.press = {
+        queue: Math.floor(num(raw.press.queue)), done: num(raw.press.done),
+        speed: Math.min(VAULT.speeds.length - 1, Math.floor(num(raw.press.speed)))
+      };
       PEOPLE.forEach(function (p) {
         var copies = Math.min(VAULT.maxCopies, Math.floor(num(raw.people && raw.people[p.id])));
         if (copies) s.people[p.id] = copies;
@@ -184,6 +190,17 @@
   function perHit(g, b) {
     var click = perClick(b) * (1 + b.luckyChance * (b.luckyTimes - 1));
     return g.rewardMinutes * 60 * (perSecond(b) + SET.focusedClicks * click) / g.averageHits;
+  }
+  // the compactor works through its queue. Returns how many keys came out
+  function crush(seconds) {
+    var p = state.press, each = VAULT.speeds[p.speed].seconds;
+    if (!p.queue) return 0;
+    p.done += seconds;
+    var made = Math.min(p.queue, Math.floor(p.done / each + 1e-9));
+    p.queue -= made;
+    p.done = p.queue ? Math.max(0, p.done - made * each) : 0;
+    state.keys += made;
+    return made;
   }
   function earn(n) { state.pizzas += n; state.total += n; }
   function isOffered(u) {
@@ -683,9 +700,10 @@
   var running = false, last = 0, lastSave = 0;
 
   // covers the game until it's closed with the button, Esc or a click outside it
-  var welcome = null, welcomeTotal = 0;
-  function welcomeBack(baked) {
+  var welcome = null, welcomeTotal = 0, welcomeKeys = 0;
+  function welcomeBack(baked, keys) {
     welcomeTotal += baked;          // left again without closing it: add the two together
+    welcomeKeys += keys;
     if (!welcome) {
       welcome = document.createElement('dialog');
       welcome.className = 'ck-welcome';
@@ -701,7 +719,7 @@
       welcome.addEventListener('close', function () {
         welcome.remove();
         welcome = null;
-        welcomeTotal = 0;
+        welcomeTotal = welcomeKeys = 0;
       });
       document.body.appendChild(welcome);
       welcome.showModal();
@@ -711,6 +729,9 @@
     number.textContent = fmt(welcomeTotal);
     text.textContent = parts[0];
     text.append(number, parts.slice(1).join(''));
+    if (welcomeKeys) {
+      text.append(' ' + VAULT.words.awayKeys.replace('{n}', fmt(welcomeKeys) + ' ' + (welcomeKeys === 1 ? VAULT.words.key : VAULT.words.keys)));
+    }
   }
 
   // The game stops while the tab is hidden, then pays out the missed time here
@@ -722,7 +743,8 @@
     var away = Math.min(b.awayHours * 3600, Math.max(0, (now - state.time) / 1000));
     var baked = away * perSecond(b) * b.awaySpeed;
     earn(baked);
-    if (away > 60 && baked >= 1) welcomeBack(baked);
+    var made = crush(Math.max(0, (now - state.time) / 1000));       // no limit: the queue is one already
+    if (away > 60 && baked >= 1) welcomeBack(baked, made);
     running = true;
     last = lastSave = now;
     save();
@@ -743,6 +765,7 @@
     earn(perSecond(b) * seconds);
     if (window.PIZZA_SOUND) PIZZA_SOUND.baking(perSecond(b), seconds, helperBaked);
     deliver(seconds, b);
+    crush(Math.max(0, (now - last) / 1000));
     last = now;
     if (Math.abs(now - lastSave) >= SAVE_EVERY) { save(); lastSave = now; }
   }

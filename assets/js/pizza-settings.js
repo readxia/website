@@ -190,8 +190,8 @@ window.PIZZA_SETTINGS = {
   ],
 
   /* ---------------- pizza compactor and treasury ----------------
-     Buying the compactor once opens the treasury. It turns pizzas into keys, and keys open
-     chests. A chest holds a character or some golden pizzas.
+     Buying the compactor once opens the treasury. It turns pizzas into keys, one at a
+     time, and keys open chests. Golden pizzas make it faster. A chest holds a character or some golden pizzas.
      Chances are in %. Every chest shares the same counts towards a guaranteed character, so
      nothing is lost by switching chests. sharedPity: false gives each chest its own count.
 
@@ -210,7 +210,16 @@ window.PIZZA_SETTINGS = {
       effect: "Opens the treasury. Crushes pizzas into keys",
       cost: 25_000_000
     },
-    pizzasPerKey: 1_000_000,
+    pizzasPerKey: 10_000_000,
+    // how long the compactor takes for each key. golden is what each speed costs in golden pizzas
+    speeds: [
+      { seconds: 30 },
+      { seconds: 20, golden: 200 },
+      { seconds: 12, golden: 750 },
+      { seconds: 8, golden: 2_500 },
+      { seconds: 5, golden: 8_000 },
+      { seconds: 3, golden: 20_000 },
+    ],
 
     fiveStar: 0.6,             // % chance of a 5 star from any chest
     fiveStarBy: 100,           // a 5 star is certain by this many chests
@@ -306,13 +315,23 @@ window.PIZZA_SETTINGS = {
       keys: "keys",
       golden: "golden pizzas",
       goldenOne: "golden pizza",
-      machine: "{n} pizzas make 1 key",
+      machine: "{n} pizzas make 1 key. Takes {time} each",
       make: "Make {n}",
       makeAll: "Make all",
       openChest: "Open {n}",
       needKeys: "You're {n} short.",                      // {n} is like "3 keys"
       needPizzas: "Not enough pizzas for that yet.",
-      madeKeys: "Clunk. You made {n}.",
+      madeKeys: "Clunk. {n} on the way.",               // {n} is like "3 keys"
+      queue: "{n} on the way. Next in {next}, all done in {all}",
+      idle: "The compactor is empty. It keeps working while you're away.",
+      onTheWay: "{n} on the way",
+      takeBack: "Take back {n} pizzas",
+      tookBack: "You got {n} pizzas back.",
+      faster: "Speed up to {time} per key",
+      fastest: "The compactor is as fast as it gets.",
+      needGolden: "You're {n} short.",                    // {n} is like "3 golden pizzas"
+      spedUp: "The compactor now takes {time} per key.",
+      awayKeys: "The compactor finished {n}.",
       limited: "Limited",
       fiveIn: "5 star guaranteed within {n}",             // {n} is like "40 chests"
       fourIn: "4 star or better within {n}",
