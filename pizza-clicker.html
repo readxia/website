@@ -12,8 +12,11 @@
   <link rel="stylesheet" href="styles.css">
   <script src="assets/js/site.js" defer></script>
   <script src="assets/js/pizza-settings.js" defer></script>
+  <script src="assets/js/pizza-sound.js" defer></script>
   <script src="assets/js/aim-trainer.js" defer></script>
   <script src="assets/js/clicker.js" defer></script>
+  <script src="assets/js/treasury.js" defer></script>
+  <script src="assets/js/leaderboard.js" defer></script>
 </head>
 <body>
   <header class="site-nav">
@@ -38,7 +41,10 @@
   <main class="page">
     <header class="page-head trip-head">
       <a class="eyebrow" href="games.html">&larr; games</a>
-      <h1>Pizza Clicker</h1>
+      <!-- turns into the pizzeria's name once the player picks one -->
+      <h1 class="ck-title"><button class="ck-rename" type="button"><span>Pizza Clicker</span> <small></small></button></h1>
+      <input class="ck-name-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done" hidden>
+      <button class="ck-rank" type="button" hidden></button>
     </header>
 
     <!-- Every name, joke and number is in assets/js/pizza-settings.js -->
@@ -50,20 +56,33 @@
             <img src="assets/pizza.svg" alt="" width="200" height="200" draggable="false" data-keep="">
           </button>
         </div>
+        <button class="ck-vault" type="button" hidden></button>
         <p class="ck-msg" role="status"></p>
-        <p class="ck-foot"><span class="ck-saves">Saves by itself in this browser.</span> <button class="ck-reset" type="button">start over</button></p>
+        <p class="ck-foot"><span class="ck-saves">Saves by itself in this browser.</span></p>
+      </div>
+      <!-- the mini games, on the screen of an arcade machine -->
+      <div class="ck-arcade">
+        <h2 class="ck-games-title">Mini games</h2>
+        <div class="ck-cabinet">
+          <div class="ck-screen"><div class="ck-games"></div></div>
+          <div class="ck-controls" aria-hidden="true"><span class="ck-stick"></span><i></i><i></i><i></i></div>
+          <div class="ck-coins" aria-hidden="true"><span></span><span></span></div>
+        </div>
       </div>
       <div class="ck-shop">
-        <div class="ck-games-box" hidden>
-          <h2 class="ck-games-title">Mini games</h2>
-          <div class="ck-games"></div>
-        </div>
+        <!-- the pizza compactor, until it's bought. It opens the treasury -->
+        <div class="ck-compactor" hidden></div>
         <div class="ck-upgrades-box" hidden>
           <h2 class="ck-upgrades-title">Upgrades</h2>
           <div class="ck-upgrades"></div>
         </div>
         <h2 class="ck-helpers-title">Helpers</h2>
         <div class="ck-helpers"></div>
+        <div class="ck-bought-box" hidden>
+          <h2><span class="ck-bought-title">Upgrades you own</span> <span class="ck-bought-count"></span></h2>
+          <div class="ck-badges ck-bought"></div>
+        </div>
+        <button class="ck-reset" type="button">start over</button>
       </div>
     </section>
     <noscript><p class="empty">The pizza needs JavaScript turned on.</p></noscript>

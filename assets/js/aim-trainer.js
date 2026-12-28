@@ -8,6 +8,8 @@
    Aim matches Valorant: 0.07 degrees of turn per mouse count at sensitivity 1, and a
    103 degree wide view on a 16:9 screen. The mouse is locked with unadjustedMovement,
    which skips the mouse acceleration in the computer's settings (Chrome and Edge).
+
+   On a touch screen you drag to look around and press a shoot button, like a mobile shooter.
 */
 (function () {
   'use strict';
@@ -15,7 +17,9 @@
   var DEGREES_PER_COUNT = 0.07;
   var RAD = Math.PI / 180;
   var TAN_HALF_HEIGHT = Math.tan(103 / 2 * RAD) * 9 / 16;   // half the view's height, from 103 wide at 16:9
-  var SENS_KEY = 'rojo-aim-sensitivity';
+  // mouse: a Valorant sensitivity. touch: 1 means the room moves exactly as far as your finger
+  var MOUSE = { key: 'rojo-aim-sensitivity', label: 'Valorant sensitivity', start: 0.4, min: 0.01, max: 10, from: 0.05, to: 1.5, step: 0.005 };
+  var TOUCH = { key: 'rojo-aim-touch-sensitivity', label: 'Drag sensitivity', start: 1.5, min: 0.1, max: 10, from: 0.5, to: 4, step: 0.05 };
 
   // the room, in meters, with your eyes at 0,0,0 looking along z
   var ROOM = { left: -9, right: 9, floor: -3, top: 6, back: -6, front: 10 };
@@ -26,23 +30,33 @@
     random: 'Shoot as many small pizzas as you can in {s} seconds.',
     track: 'Hold down left click and stay on the pizza for {s} seconds.'
   };
+  var HOW_TOUCH = {
+    grid: 'Drag to aim, and tap Shoot to hit as many pizzas as you can in {s} seconds.',
+    random: 'Drag to aim, and tap Shoot to hit as many small pizzas as you can in {s} seconds.',
+    track: 'Hold Shoot and drag to stay on the pizza for {s} seconds.'
+  };
 
   function canPlay() {
-    return 'requestPointerLock' in Element.prototype && window.matchMedia('(any-pointer: fine)').matches;
+    return usesTouch() || ('requestPointerLock' in Element.prototype && window.matchMedia('(any-pointer: fine)').matches);
   }
 
-  function loadSens() {
-    try { return validSens(localStorage.getItem(SENS_KEY)) || 0.4; } catch (e) { return 0.4; }
+  // phones and tablets, where a finger is the main way to point
+  function usesTouch() { return navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches; }
+
+  function loadSens(kind) {
+    try { return validSens(localStorage.getItem(kind.key), kind) || kind.start; } catch (e) { return kind.start; }
   }
-  function validSens(v) {
+  function validSens(v, kind) {
     v = parseFloat(v);
-    return v >= 0.01 && v <= 10 ? v : 0;
+    return v >= kind.min && v <= kind.max ? v : 0;
   }
 
   /* onDone(hits) pays the player and returns the text to show. onClose runs when they leave. */
   function play(cfg, onDone, onClose) {
+    var touch = usesTouch(), kind = touch ? TOUCH : MOUSE;
+    var sound = window.PIZZA_SOUND;
     var el = document.createElement('div');
-    el.className = 'aim';
+    el.className = 'aim' + (touch ? ' is-touch' : '');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', cfg.name);
@@ -50,11 +64,13 @@
       '<canvas></canvas>' +
       '<div class="aim-hud"><span class="aim-time"></span><span class="aim-hits"></span></div>' +
       '<div class="aim-count"></div>' +
+      '<button type="button" class="aim-pause" aria-label="Pause"></button>' +
+      '<button type="button" class="aim-shoot">Shoot</button>' +
       '<div class="aim-panel">' +
         '<h2></h2><p class="aim-text" role="status"></p>' +
-        '<label for="aim-sens">Valorant sensitivity</label>' +
-        '<div class="aim-sens"><input type="range" min="0.05" max="1.5" step="0.005" aria-label="Valorant sensitivity slider">' +
-        '<input id="aim-sens" type="number" min="0.01" max="10" step="any" inputmode="decimal"></div>' +
+        '<label for="aim-sens">' + kind.label + '</label>' +
+        '<div class="aim-sens"><input type="range" min="' + kind.from + '" max="' + kind.to + '" step="' + kind.step + '" aria-label="' + kind.label + ' slider">' +
+        '<input id="aim-sens" type="number" min="' + kind.min + '" max="' + kind.max + '" step="any" inputmode="decimal"></div>' +
         '<p class="aim-warn" role="alert"></p>' +
         '<div class="aim-buttons"><button type="button" class="aim-go"></button><button type="button" class="aim-leave"></button></div>' +
       '</div>';
@@ -67,6 +83,8 @@
     var panel = $('.aim-panel'), title = $('h2'), text = $('.aim-text'), warn = $('.aim-warn');
     var go = $('.aim-go'), leave = $('.aim-leave');
     var slider = $('.aim-sens [type="range"]'), number = $('#aim-sens');
+    var shootBtn = $('.aim-shoot'), pauseBtn = $('.aim-pause');
+    if (sound) { panel.appendChild(sound.controls()); sound.music('mini'); }
     var timeEl = $('.aim-time'), hitsEl = $('.aim-hits'), countEl = $('.aim-count');
 
     var others = Array.prototype.filter.call(document.body.children, function (c) { return !c.inert; });
@@ -82,7 +100,7 @@
     img.src = 'assets/pizza.svg';
 
     var mode = 'setup';          // setup, countdown, playing, paused, done
-    var sens = loadSens();
+    var sens = loadSens(kind);
     var yaw = 0, pitch = 0;
     var left, hits, shots, count, targets, pops = [];
     var kick = 0, flash = 0, lockedAt = 0, last = 0, frame = 0, closed = false;
@@ -91,12 +109,12 @@
 
     /* ---------------- sensitivity ---------------- */
     function setSens(v, from) {
-      v = validSens(v);
+      v = validSens(v, kind);
       if (!v) return;
       sens = v;
       if (from !== slider) slider.value = v;
       if (from !== number) number.value = +v.toFixed(3);
-      try { localStorage.setItem(SENS_KEY, String(v)); } catch (e) { /* just not remembered */ }
+      try { localStorage.setItem(kind.key, String(v)); } catch (e) { /* just not remembered */ }
     }
     slider.addEventListener('input', function () { setSens(slider.value, slider); });
     number.addEventListener('input', function () { setSens(number.value, number); });
@@ -193,11 +211,13 @@
       panel.hidden = !open;
       $('.aim-hud').hidden = mode === 'setup' || mode === 'done';
       countEl.hidden = mode !== 'countdown';
+      shootBtn.hidden = pauseBtn.hidden = open || !touch;
       if (!open) return;
       held = false;
       if (mode === 'setup') {
         title.textContent = cfg.name;
-        text.textContent = HOW[cfg.mode].replace('{s}', cfg.seconds) + ' Press Esc to pause.';
+        text.textContent = (touch ? HOW_TOUCH : HOW)[cfg.mode].replace('{s}', cfg.seconds) +
+          (!touch ? ' Press Esc to pause.' : window.innerHeight > window.innerWidth ? ' Turn your phone sideways to see more of the room.' : '');
         go.textContent = 'Start';
         leave.textContent = 'Leave';
       } else if (mode === 'paused') {
@@ -223,6 +243,7 @@
     var asking = false;
     function start() {
       if (asking || closed) return;
+      if (touch) { begin(); return; }
       asking = true;
       warn.textContent = '';
       lock().then(function () { asking = false; }, function (err) {
@@ -251,8 +272,8 @@
       }).then(begin);
     }
     function begin() {
-      if (closed) { document.exitPointerLock(); return; }
-      if (document.pointerLockElement !== canvas || mode === 'countdown' || mode === 'playing') return;
+      if (closed) { if (!touch) document.exitPointerLock(); return; }
+      if ((!touch && document.pointerLockElement !== canvas) || mode === 'countdown' || mode === 'playing') return;
       if (mode !== 'paused') newRun();
       lockedAt = performance.now();
       count = 3;
@@ -261,19 +282,54 @@
     function lockChanged() {
       if (document.pointerLockElement === canvas) {
         if (noRawOk) begin();
-      } else if (mode === 'countdown' || mode === 'playing') {
-        show('paused');
+      } else if (!touch) {
+        pause();
       }
     }
+    function pause() { if (mode === 'countdown' || mode === 'playing') show('paused'); }
 
     /* ---------------- aiming and shooting ---------------- */
     function moved(e) {
       if (document.pointerLockElement !== canvas) return;
       if (performance.now() - lockedAt < 50) return;   // browsers can report a jump right after locking
-      var turn = DEGREES_PER_COUNT * sens * RAD;
-      yaw += e.movementX * turn;
-      pitch = Math.max(-89 * RAD, Math.min(89 * RAD, pitch - e.movementY * turn));
+      turn(e.movementX, e.movementY, DEGREES_PER_COUNT * sens * RAD);
     }
+    function turn(x, y, amount) {
+      yaw += x * amount;
+      pitch = Math.max(-89 * RAD, Math.min(89 * RAD, pitch - y * amount));
+    }
+
+    // Touch: any finger that moves turns the view, even the one holding Shoot, so you can
+    // aim with one thumb and shoot with the other, or do both with one.
+    var fingers = {}, trigger = null;
+    function fingerDown(e) {
+      if (!panel.hidden || e.target === pauseBtn) return;
+      e.preventDefault();
+      fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (e.target !== shootBtn) return;
+      trigger = e.pointerId;
+      held = true;
+      shootBtn.classList.add('is-down');
+      if (mode === 'playing' && !tracking) shoot();
+    }
+    function fingerMove(e) {
+      var f = fingers[e.pointerId];
+      if (!f) return;
+      if (panel.hidden) {
+        // dragging pulls your aim along, so moving right looks right
+        turn(e.clientX - f.x, e.clientY - f.y, sens * Math.atan(TAN_HALF_HEIGHT * 2 / window.innerHeight));
+      }
+      f.x = e.clientX;
+      f.y = e.clientY;
+    }
+    function fingerUp(e) {
+      delete fingers[e.pointerId];
+      if (e.pointerId !== trigger) return;
+      trigger = null;
+      held = false;
+      shootBtn.classList.remove('is-down');
+    }
+    function hiddenTab() { if (document.hidden) pause(); }
     function pressed(e) {
       if (e.button !== 0 || document.pointerLockElement !== canvas) return;
       held = true;
@@ -282,12 +338,14 @@
     function released(e) { if (e.button === 0) held = false; }
     function shoot() {
       shots++;
+      if (sound) sound.shot(tracking);
       kick = tracking ? 0.35 : 1;
       flash = 1;
       for (var i = 0; i < targets.length; i++) {
         var p = view(targets[i]);
         // the same maths as the drawing, so what you see is what you hit
         if (p.z > 0 && Math.hypot(p.x, p.y) <= radius) {
+          if (sound) sound.ding(tracking);
           if (tracking) { hits++; marker = 1; return; }
           var t = targets.splice(i, 1)[0];
           hits++;
@@ -502,6 +560,11 @@
       document.removeEventListener('mousedown', pressed);
       document.removeEventListener('mouseup', released);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('pointermove', fingerMove);
+      document.removeEventListener('pointerup', fingerUp);
+      document.removeEventListener('pointercancel', fingerUp);
+      document.removeEventListener('visibilitychange', hiddenTab);
+      if (sound) sound.music('main');
       others.forEach(function (c) { c.inert = false; });
       document.documentElement.classList.remove('aim-open');
       el.remove();
@@ -519,6 +582,14 @@
     document.addEventListener('mousedown', pressed);
     document.addEventListener('mouseup', released);
     window.addEventListener('resize', resize);
+    if (touch) {
+      el.addEventListener('pointerdown', fingerDown);
+      document.addEventListener('pointermove', fingerMove);
+      document.addEventListener('pointerup', fingerUp);
+      document.addEventListener('pointercancel', fingerUp);
+      document.addEventListener('visibilitychange', hiddenTab);
+      pauseBtn.addEventListener('click', pause);
+    }
 
     resize();
     show('setup');

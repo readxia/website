@@ -6,6 +6,11 @@
    - Don't change an id, and keep upgrades in the same order. Saved games use both to
      remember what someone bought.
    - To add a helper or a click upgrade, copy a whole { ... } block and give it a new id.
+   - Pictures are in assets/pizza, named after the id: finger.svg is the Extra finger, and
+     finger-1.svg to finger-4.svg are its upgrades in order. Replace a file to change one,
+     or add picture: "assets/my-photo.webp" to anything to use a different file.
+   - finger-look-1.svg to finger-look-4.svg are what an Extra finger turns into once each of
+     its upgrades is bought. The latest one shows. A helper with its own picture keeps it.
 */
 window.PIZZA_SETTINGS = {
 
@@ -18,27 +23,87 @@ window.PIZZA_SETTINGS = {
   awayHours: 8,            // helpers keep baking this long after someone leaves
   awaySpeed: 1,            // how fast they bake while away (1 = full speed, 0.5 = half, 0 = not at all)
   deliveryEvery: 120,      // seconds between deliveries, once an upgrade starts them
+  fingersShown: 30,        // most Extra fingers drawn around the pizza
+  helpersShown: 10,        // most of each other helper drawn under it
+  bounce: 0.04,            // how much the pizza bounces when helpers bake (0.04 = 4%, 0 = never)
   luckyTimes: 10,          // what a lucky click multiplies by, once an upgrade starts them
+
+  /* ---------------- music and sounds ----------------
+     While a music line is blank "", the game plays its own built-in tune.
+     To use your own file, put it in the assets folder and write where it is, like
+     "assets/music/dinner.mp3". Everyone who visits will hear it, so use music that's
+     yours or that you have permission to use. */
+
+  sound: {
+    mainMusic: "",
+    miniGameMusic: "",
+    musicVolume: 0.35,     // 0 = silent, 1 = full
+    effectsVolume: 0.5,    // the ding
+    gunVolume: 0.4,        // each shot
+    clickVolume: 0.35,     // clicking the pizza yourself
+    popVolume: 0.15,       // helpers baking a pizza
+    mostPops: 8            // most pops per second, however many pizzas they bake
+  },
+
+  /* ---------------- leaderboard ----------------
+     Hidden until there's a url. tools/leaderboard.gs says how to get one. */
+
+  leaderboard: {
+    url: "https://script.google.com/macros/s/AKfycbzf8ZisRSWX-kYR7xgfaP8hxGU2UkGy2Y1L310M_z-MbhbaBRHc8ewNI9O-AtLnP-0gSg/exec",
+    refreshMinutes: 2,     // how often scores are sent and the leaderboard updates
+    words: {
+      title: "Leaderboard",
+      pizzasTab: "Pizzas",
+      about: "Most pizzas baked, all time",
+      aboutGame: "Most hits in one round",
+      rank: "#{n} of {all} on the leaderboard",
+      join: "Join",
+      joinNote: "Everyone can see your pizzeria's name and score, so don't use your real name.",
+      nameHint: "Pizzeria name",
+      leave: "leave the leaderboard",
+      close: "Close",
+      empty: "Nobody's here yet. First place is yours.",
+      notRanked: "Play a round to get on this one.",
+      loading: "Loading...",
+      offline: "Can't reach the leaderboard right now. Try again in a bit.",
+      busy: "The leaderboard is busy. Try again in a bit.",
+      hidden: "This pizzeria was taken off the leaderboard.",
+      full: "The leaderboard is full.",
+      bad: "That score didn't go through."
+    }
+  },
 
   /* ---------------- words around the game ---------------- */
 
   words: {
+    title: "Pizza Clicker",              // the big title, until someone names their pizzeria
+    nameButton: "name your pizzeria",
+    nameHint: "Pizzeria name",
     unit: "pizzas",
+    unitOne: "pizza",
+    owned: "owned",
     perSecond: "per second",
-    miniGamesTitle: "Mini games",
+    miniGamesTitle: "Pizza Arcade",
     upgradesTitle: "Upgrades",
     helpersTitle: "Helpers",
+    boughtTitle: "Upgrades you own",
+    boughtCount: "{n} of {all}",
     mysteryName: "???",
     mysteryJoke: "Keep baking",
-    welcomeBack: "Welcome back! Your helpers baked {n} pizzas while you were gone.",   // {n} is the number
+    welcomeTitle: "Welcome back!",
+    welcomeBack: "Your helpers baked {n} pizzas while you were gone.",   // {n} is the number
+    welcomeButton: "Back to work",
     delivery: "Delivery! +{n}",
     lucky: "Lucky! +{n}",
     play: "Play",
-    needsMouse: "Needs a computer and a mouse",
+    needsMouse: "Needs a mouse or a touch screen",
     miniGamePaid: "You earned {n} pizzas!",
     savesNote: "Saves by itself in this browser.",
     startOver: "start over",
-    startOverSure: "erase everything? click again",
+    startOverTitle: "Close the pizzeria?",
+    startOverSure: "This erases your {n} pizzas and everything else you have, except your pizzeria's name. It can't be undone.",   // {n} is the number
+    startOverYes: "Erase everything",
+    startOverNo: "Keep baking",
     startedOver: "Back to zero."
   },
 
@@ -58,12 +123,13 @@ window.PIZZA_SETTINGS = {
 
   /* ---------------- mini games ----------------
      Bought once, then played as often as you like.
-     An average round pays miniGameReward times what someone would earn by clicking the
-     pizza nonstop for the same amount of time. A better round pays more, a worse one less.
+     Rounds pay in minutes of baking: everything the helpers make, plus clicking nonstop.
+     So they stay worth playing however big the pizzeria gets. Every hit pays the same.
 
-     averageHits: how many hits count as an average round. Lower it to pay more per hit. */
+     rewardMinutes: minutes of baking an average round pays. Pricier games pay more.
+     averageHits:   how many hits count as an average round. Someone who gets 2.5 times
+                    that (125, 75 and 130, a top 5% player) earns 2.5 times as much. */
 
-  miniGameReward: 2,       // 2 = twice as much as clicking
   focusedClicks: 6,        // clicks per second from someone clicking nonstop
 
   miniGames: [
@@ -71,26 +137,28 @@ window.PIZZA_SETTINGS = {
       id: "aim",
       type: "aim",
       mode: "grid",        // three pizzas on a grid, like Gridshot
-      name: "Aim trainer",
-      joke: "Warm up before you queue",
-      cost: 10_000,
+      name: "Pizza Grid-shot",
+      joke: "Shoot the pizzas!",
+      cost: 1,             // TESTING: change to 10_000 before this goes live
       pays: "Every pizza you hit pays {n}",
-      averageHits: 45,
+      rewardMinutes: 1,
+      averageHits: 50,
       seconds: 30,         // length of a round
       targets: 3,          // pizzas on screen at once
       columns: 5,          // size of the grid they pop up in
       rows: 5,
-      targetSize: 1        // 1.5 = 50% bigger, 0.5 = half the size
+      targetSize: 1.2      // 1.5 = 50% bigger, 0.5 = half the size
     },
 
     {
       id: "heads",
       type: "aim",
       mode: "random",      // head-sized pizzas anywhere on the wall
-      name: "Headshots only",
-      joke: "Personal pan pizzas",
-      cost: 100_000,
+      name: "Headshots Only",
+      joke: "Test your pizza accuracy!",
+      cost: 1,             // TESTING: change to 100_000 before this goes live
       pays: "Every pizza you hit pays {n}",
+      rewardMinutes: 1.5,
       averageHits: 30,
       seconds: 30,
       targets: 5,
@@ -103,11 +171,12 @@ window.PIZZA_SETTINGS = {
       id: "track",
       type: "aim",
       mode: "track",       // hold to shoot, and follow a strafing head
-      name: "Pizza tracking",
-      joke: "I've got you in my slices",
-      cost: 1_000_000,
+      name: "Pizza Tracking",
+      joke: "Tactical visor for pizzas!",
+      cost: 1,             // TESTING: change to 1_000_000 before this goes live
       pays: "Every shot that lands pays {n}",
-      averageHits: 54,     // out of 270 shots
+      rewardMinutes: 2.5,
+      averageHits: 52,     // out of 270 shots
       seconds: 30,
       shotsPerSecond: 9,
       moveSpeed: 5.5,      // meters per second
@@ -119,6 +188,163 @@ window.PIZZA_SETTINGS = {
       targetSize: 0.6
     },
   ],
+
+  /* ---------------- pizza compactor and treasury ----------------
+     Buying the compactor once opens the treasury. It turns pizzas into keys, and keys open
+     chests. A chest holds a character or some golden pizzas.
+     Chances are in %. Every chest shares the same counts towards a guaranteed character, so
+     nothing is lost by switching chests. sharedPity: false gives each chest its own count.
+
+     The player picks a team. Only the team dances by the pizza and uses its abilities.
+     bakes is how much of your helpers' speed each level adds. A 5 star at level 10 adds 50%.
+     A level is one copy of the character.
+
+     Pictures are assets/pizza/characters/<id>.svg, drawn by tools/draw-characters.py.
+     Don't change an id: saved games use it to remember who someone has. */
+
+  treasury: {
+    compactor: {
+      id: "compactor",
+      name: "Pizza compactor",
+      joke: "Please keep fingers clear, extra ones included",
+      effect: "Opens the treasury. Crushes pizzas into keys",
+      cost: 25_000_000
+    },
+    pizzasPerKey: 1_000_000,
+
+    fiveStar: 0.6,             // % chance of a 5 star from any chest
+    fiveStarBy: 100,           // a 5 star is certain by this many chests
+    risesFrom: 84,             // from this chest on, the 5 star chance climbs...
+    risesBy: 6,                // ...by this many % with every chest
+    fourStar: 5.1,             // % chance of a 4 star
+    fourStarBy: 10,            // a 4 star or better is certain by this many chests
+    limitedChance: 50,         // % chance it's the chest's own character. After a miss, the next one is certain
+    sharedPity: true,
+
+    goldenFrom: 1,             // golden pizzas when it isn't a character
+    goldenTo: 10,
+    maxCopies: 10,             // copies of a character you can have
+    extraCopyGolden: 100,      // golden pizzas for a copy after that
+
+    bakes: { 5: 5, 4: 1 },     // % of your helpers' speed each level adds, by stars
+    teamSize: 4,               // how many characters can be on the team
+
+    // in every chest. These are who you get when the 50/50 is lost
+    standard: {
+      five: [
+        { id: "diavola", name: "Diavola", about: "Extra spicy, zero apologies" },
+        { id: "quattro", name: "Quattro", about: "Four cheeses, one spotlight" },
+        { id: "burrata", name: "Burrata", about: "Soft on the inside, softer on the outside" },
+        { id: "napoli", name: "Captain Napoli", about: "Has never once been lost at sea, officially" },
+        { id: "calzone", name: "Don Calzone", about: "Knows how to fold, never does" },
+      ],
+      four: [
+        { id: "pepper", name: "Pepper Rooney", about: "Everyone's first choice" },
+        { id: "bianca", name: "Bianca", about: "No red sauce, no regrets" },
+        { id: "marinara", name: "Marinara", about: "Goes with everything, answers to no one" },
+        { id: "anchovy", name: "Anchovy", about: "You didn't order her. She came anyway" },
+        { id: "ricotta", name: "Ricotta", about: "Light, fluffy, sold out" },
+        { id: "pina", name: "Piña", about: "Has heard your opinion about pineapple" },
+        { id: "capri", name: "Capri", about: "Always just back from vacation" },
+        { id: "calabria", name: "Calabria", about: "Leaves a burn, sends a rose" },
+        { id: "focaccia", name: "Focaccia", about: "Was here before pizza was cool" },
+        { id: "zola", name: "Zola", about: "An acquired taste, and she knows it" },
+        { id: "romano", name: "Romano", about: "Aged to perfection" },
+        { id: "sal", name: "Chef Sal", about: "Taste tests the taste tests" },
+        { id: "stromboli", name: "Stromboli", about: "Could erupt at any moment" },
+        { id: "oregano", name: "Oregano", about: "Sprinkles in, says nothing, leaves" },
+        { id: "chicago", name: "Chicago", about: "Three inches deep, emotionally" },
+      ]
+    },
+
+    // each chest's own characters
+    chests: [
+      {
+        id: "royal",
+        name: "Royal Crust Chest",
+        color: "#d3202c",
+        five: { id: "margherita", name: "Queen Margherita", about: "The first slice is always hers" },
+        four: [
+          { id: "mozza", name: "Mozza", about: "Stretches before every shift" },
+          { id: "pomodora", name: "Pomodora", about: "Ripe, ready and a little saucy" },
+          { id: "olivia", name: "Olivia", about: "The pit is a personality trait" },
+          { id: "sircrust", name: "Sir Crust", about: "Sworn to protect the edge pieces" },
+        ]
+      },
+      {
+        id: "midnight",
+        name: "Midnight Truffle Chest",
+        color: "#8a5cf0",
+        five: { id: "truffle", name: "Lady Truffle", about: "Found underground. Priced accordingly" },
+        four: [
+          { id: "porcini", name: "Porcini", about: "Only comes out after the rain" },
+          { id: "balsamica", name: "Balsamica", about: "Dark, sweet and reduced" },
+          { id: "fig", name: "Fig", about: "Runs the numbers and the room" },
+          { id: "ristretto", name: "Ristretto", about: "Short, strong and up all night" },
+        ]
+      },
+      {
+        id: "garden",
+        name: "Secret Garden Chest",
+        color: "#35a566",
+        five: { id: "basil", name: "Prince Basil", about: "Fresh every single morning" },
+        four: [
+          { id: "rosemary", name: "Rosemary", about: "Remembers your birthday and your order" },
+          { id: "saffron", name: "Saffron", about: "Worth more than the whole menu" },
+          { id: "rucola", name: "Rucola", about: "Peppery, and that's before coffee" },
+          { id: "thyme", name: "Thyme", about: "Never on time" },
+        ]
+      },
+    ],
+
+    words: {
+      open: "Enter the treasury",
+      opened: "The compactor is running. The treasury is open!",
+      title: "The treasury",
+      back: "Back to the pizzeria",
+      key: "key",
+      keys: "keys",
+      golden: "golden pizzas",
+      goldenOne: "golden pizza",
+      machine: "{n} pizzas make 1 key",
+      make: "Make {n}",
+      makeAll: "Make all",
+      openChest: "Open {n}",
+      needKeys: "You're {n} short.",                      // {n} is like "3 keys"
+      needPizzas: "Not enough pizzas for that yet.",
+      madeKeys: "Clunk. You made {n}.",
+      limited: "Limited",
+      fiveIn: "5 star guaranteed within {n}",             // {n} is like "40 chests"
+      fourIn: "4 star or better within {n}",
+      chest: "chest",
+      chests: "chests",
+      even: "The next 5 star has a {chance}% chance to be {name}.",
+      sure: "The next 5 star is guaranteed to be {name}.",
+      info: "Characters and odds",
+      crew: "Your characters",
+      crewCount: "{n} of {all}",
+      level: "Level {n}",
+      notYet: "Not found yet",
+      ability: "+{n}% baking",
+      team: "Your team",
+      pickTeam: "Choose your team",
+      teamNote: "Only your team dances by the pizza and uses its abilities. Tap someone to add or remove them.",
+      teamFull: "Your team is full. Take someone out first.",
+      onTeam: "On your team",
+      emptySpot: "Empty spot",
+      nobody: "Open a chest to find your first character.",
+      isNew: "New!",
+      levelUp: "Level {n}!",
+      maxed: "Already level {max}: +{n}",                 // {n} is like "100 golden pizzas"
+      skip: "Tap to skip",
+      results: "You got",
+      again: "Open {n} more",
+      done: "Done",
+      standardFive: "Standard 5 stars, in every chest",
+      standardFour: "Standard 4 stars, in every chest",
+      onlyIn: "Only in the {chest}"
+    }
+  },
 
   /* ---------------- helpers ----------------
      cost:      price of the first one
@@ -144,6 +370,7 @@ window.PIZZA_SETTINGS = {
   helpers: [
     {
       id: "finger",
+      aroundPizza: true,   // drawn in a ring around the pizza instead of under it
       name: "Extra finger",
       joke: "Clicks so you don't have to",
       cost: 15,
