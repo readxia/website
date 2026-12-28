@@ -208,7 +208,7 @@ window.PIZZA_SETTINGS = {
       name: "Pizza compactor",
       joke: "Please keep fingers clear, extra ones included",
       effect: "Opens the treasury. Crushes pizzas into keys",
-      cost: 25_000_000
+      cost: 250_000_000
     },
     pizzasPerKey: 10_000_000,
     // how long the compactor takes for each key. golden is what each speed costs in golden pizzas
