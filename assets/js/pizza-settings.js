@@ -79,6 +79,7 @@ window.PIZZA_SETTINGS = {
     title: "Pizza Clicker",              // the big title, until someone names their pizzeria
     nameButton: "name your pizzeria",
     nameHint: "Pizzeria name",
+    tabs: { pizzeria: "Pizzeria", treasury: "Treasury", explorer: "Explorer" },
     unit: "pizzas",
     unitOne: "pizza",
     owned: "owned",
@@ -139,7 +140,7 @@ window.PIZZA_SETTINGS = {
       mode: "grid",        // three pizzas on a grid, like Gridshot
       name: "Pizza Grid-shot",
       joke: "Shoot the pizzas!",
-      cost: 1,             // TESTING: change to 10_000 before this goes live
+      cost: 10_000,
       pays: "Every pizza you hit pays {n}",
       rewardMinutes: 1,
       averageHits: 50,
@@ -156,7 +157,7 @@ window.PIZZA_SETTINGS = {
       mode: "random",      // head-sized pizzas anywhere on the wall
       name: "Headshots Only",
       joke: "Test your pizza accuracy!",
-      cost: 1,             // TESTING: change to 100_000 before this goes live
+      cost: 100_000,
       pays: "Every pizza you hit pays {n}",
       rewardMinutes: 1.5,
       averageHits: 30,
@@ -173,7 +174,7 @@ window.PIZZA_SETTINGS = {
       mode: "track",       // hold to shoot, and follow a strafing head
       name: "Pizza Tracking",
       joke: "Tactical visor for pizzas!",
-      cost: 1,             // TESTING: change to 1_000_000 before this goes live
+      cost: 1_000_000,
       pays: "Every shot that lands pays {n}",
       rewardMinutes: 2.5,
       averageHits: 52,     // out of 270 shots
@@ -191,12 +192,22 @@ window.PIZZA_SETTINGS = {
 
   /* ---------------- pizza compactor and treasury ----------------
      Buying the compactor once opens the treasury. It turns pizzas into keys, one at a
-     time, and keys open chests. Golden pizzas make it faster. A chest holds a character or some golden pizzas.
+     time, and keys open chests. A chest holds a character or some golden pizzas.
      Chances are in %. Every chest shares the same counts towards a guaranteed character, so
      nothing is lost by switching chests. sharedPity: false gives each chest its own count.
 
      The player picks a team. Only the team dances by the pizza and uses its abilities.
      bakes is how much of your helpers' speed each level adds. A 5 star at level 10 adds 50%.
+     Every 5 star also has a power of their own. start is how strong it is at level 1, and
+     level is what each level after that adds. The kinds, all in % unless it says otherwise:
+       games     mini games pay more (100 = twice as much)
+       clicks    clicks are worth more (400 = 5 times as much). Doesn't change what mini games pay
+       bakes     helpers bake more, on top of bakes below
+       lucky     more clicks are lucky
+       away      helpers bake more while the player's away
+       delivery  more seconds of baking in every delivery
+       keys      the compactor takes less time (keep it under 90)
+     Two of the same kind add up.
      A level is one copy of the character.
 
      Pictures are assets/pizza/characters/<id>.svg, drawn by tools/draw-characters.py.
@@ -211,15 +222,7 @@ window.PIZZA_SETTINGS = {
       cost: 250_000_000
     },
     pizzasPerKey: 10_000_000,
-    // how long the compactor takes for each key. golden is what each speed costs in golden pizzas
-    speeds: [
-      { seconds: 30 },
-      { seconds: 20, golden: 200 },
-      { seconds: 12, golden: 750 },
-      { seconds: 8, golden: 2_500 },
-      { seconds: 5, golden: 8_000 },
-      { seconds: 3, golden: 20_000 },
-    ],
+    secondsPerKey: 10,         // how long the compactor takes for each key
 
     fiveStar: 0.6,             // % chance of a 5 star from any chest
     fiveStarBy: 100,           // a 5 star is certain by this many chests
@@ -241,11 +244,11 @@ window.PIZZA_SETTINGS = {
     // in every chest. These are who you get when the 50/50 is lost
     standard: {
       five: [
-        { id: "diavola", name: "Diavola", about: "Extra spicy, zero apologies" },
-        { id: "quattro", name: "Quattro", about: "Four cheeses, one spotlight" },
-        { id: "burrata", name: "Burrata", about: "Soft on the inside, softer on the outside" },
-        { id: "napoli", name: "Captain Napoli", about: "Has never once been lost at sea, officially" },
-        { id: "calzone", name: "Don Calzone", about: "Knows how to fold, never does" },
+        { id: "diavola", name: "Diavola", about: "Extra spicy, zero apologies", power: { kind: "lucky", start: 2, level: 0.2 } },
+        { id: "quattro", name: "Quattro", about: "Four cheeses, one spotlight", power: { kind: "games", start: 25, level: 3 } },
+        { id: "burrata", name: "Burrata", about: "Soft on the inside, softer on the outside", power: { kind: "away", start: 50, level: 10 } },
+        { id: "napoli", name: "Captain Napoli", about: "Has never once been lost at sea, officially", power: { kind: "delivery", start: 10, level: 2 } },
+        { id: "calzone", name: "Don Calzone", about: "Knows how to fold, never does", power: { kind: "keys", start: 20, level: 3 } },
       ],
       four: [
         { id: "pepper", name: "Pepper Rooney", about: "Everyone's first choice" },
@@ -272,7 +275,7 @@ window.PIZZA_SETTINGS = {
         id: "royal",
         name: "Royal Crust Chest",
         color: "#d3202c",
-        five: { id: "margherita", name: "Queen Margherita", about: "The first slice is always hers" },
+        five: { id: "margherita", name: "Queen Margherita", about: "The first slice is always hers", power: { kind: "games", start: 100, level: 10 } },
         four: [
           { id: "mozza", name: "Mozza", about: "Stretches before every shift" },
           { id: "pomodora", name: "Pomodora", about: "Ripe, ready and a little saucy" },
@@ -284,7 +287,7 @@ window.PIZZA_SETTINGS = {
         id: "midnight",
         name: "Midnight Truffle Chest",
         color: "#8a5cf0",
-        five: { id: "truffle", name: "Lady Truffle", about: "Found underground. Priced accordingly" },
+        five: { id: "truffle", name: "Lady Truffle", about: "Found underground. Priced accordingly", power: { kind: "clicks", start: 400, level: 20 } },
         four: [
           { id: "porcini", name: "Porcini", about: "Only comes out after the rain" },
           { id: "balsamica", name: "Balsamica", about: "Dark, sweet and reduced" },
@@ -296,7 +299,7 @@ window.PIZZA_SETTINGS = {
         id: "garden",
         name: "Secret Garden Chest",
         color: "#35a566",
-        five: { id: "basil", name: "Prince Basil", about: "Fresh every single morning" },
+        five: { id: "basil", name: "Prince Basil", about: "Fresh every single morning", power: { kind: "bakes", start: 50, level: 5 } },
         four: [
           { id: "rosemary", name: "Rosemary", about: "Remembers your birthday and your order" },
           { id: "saffron", name: "Saffron", about: "Worth more than the whole menu" },
@@ -307,10 +310,8 @@ window.PIZZA_SETTINGS = {
     ],
 
     words: {
-      open: "Enter the treasury",
-      opened: "The compactor is running. The treasury is open!",
+      opened: "The compactor is running. The treasury is open! Its tab is at the top of the page.",
       title: "The treasury",
-      back: "Back to the pizzeria",
       key: "key",
       keys: "keys",
       golden: "golden pizzas",
@@ -324,13 +325,8 @@ window.PIZZA_SETTINGS = {
       madeKeys: "Clunk. {n} on the way.",               // {n} is like "3 keys"
       queue: "{n} on the way. Next in {next}, all done in {all}",
       idle: "The compactor is empty. It keeps working while you're away.",
-      onTheWay: "{n} on the way",
       takeBack: "Take back {n} pizzas",
       tookBack: "You got {n} pizzas back.",
-      faster: "Speed up to {time} per key",
-      fastest: "The compactor is as fast as it gets.",
-      needGolden: "You're {n} short.",                    // {n} is like "3 golden pizzas"
-      spedUp: "The compactor now takes {time} per key.",
       awayKeys: "The compactor finished {n}.",
       limited: "Limited",
       fiveIn: "5 star guaranteed within {n}",             // {n} is like "40 chests"
@@ -345,6 +341,26 @@ window.PIZZA_SETTINGS = {
       level: "Level {n}",
       notYet: "Not found yet",
       ability: "+{n}% baking",
+      power: "Power: {power}",
+      powers: {                                           // {n} is the number, {x} is how many times as much
+        games: "mini games pay {x}\u00d7",
+        clicks: "clicks are worth {x}\u00d7",
+        bakes: "another +{n}% baking",
+        lucky: "{n}% more clicks are lucky",
+        away: "+{n}% baking while you're away",
+        delivery: "deliveries bring {n} more seconds of baking",
+        keys: "keys take {n}% less time",
+      },
+      // clicking a character
+      perLevel: "Totals at each level (one copy = one level)",
+      columns: ["Level", "Baking", "Power"],
+      powerShort: { games: "{x}\u00d7", clicks: "{x}\u00d7", bakes: "+{n}%", lucky: "{n}%", away: "+{n}%", delivery: "{n}s", keys: "-{n}%" },
+      atOne: "At level 1:",
+      atNow: "Right now, at level {n}:",
+      copies: "{n} of {max} copies found",
+      everyChest: "Found in every chest",
+      afterMax: "Every copy after level {max} turns into {n}.",       // {n} is like "100 golden pizzas"
+      close: "Close",
       team: "Your team",
       pickTeam: "Choose your team",
       teamNote: "Only your team dances by the pizza and uses its abilities. Tap someone to add or remove them.",

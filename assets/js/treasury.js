@@ -89,18 +89,6 @@
     VAULT.changed();
     say(WORDS.tookBack.replace('{n}', fmt(pizzas)));
   }
-  function speedUp() {
-    var state = VAULT.state(), next = SET.speeds[state.press.speed + 1];
-    if (!next) return;
-    if (state.goldenPizzas < next.golden) { say(WORDS.needGolden.replace('{n}', golden(next.golden - state.goldenPizzas))); return; }
-    state.goldenPizzas -= next.golden;
-    // the key being made stays as far along as it was
-    state.press.done *= next.seconds / SET.speeds[state.press.speed].seconds;
-    state.press.speed++;
-    VAULT.changed();
-    if (sound) sound.reward(4);
-    say(WORDS.spedUp.replace('{time}', time(next.seconds)));
-  }
   function time(s) {
     s = Math.ceil(s - 1e-6);
     if (s < 60) return s + 's';
@@ -142,29 +130,42 @@
     return s;
   }
   function abilityText(who) { return WORDS.ability.replace('{n}', VAULT.ability(who)); }
+  // what a 5 star's power does at a level, like "mini games pay 2.1x", or "2.1x" when short
+  function powerAt(who, level, short) {
+    var n = VAULT.power(who, level);
+    return (short ? WORDS.powerShort : WORDS.powers)[who.power.kind].replace('{n}', n).replace('{x}', +(1 + n / 100).toFixed(2));
+  }
+  function powerText(who, level) { return who.power ? WORDS.power.replace('{power}', powerAt(who, level)) : ''; }
   function popUp(className, label) {
     var box = el('dialog', className);
     box.setAttribute('aria-label', label);
     box.addEventListener('close', function () { box.remove(); });
     // the inner div fills the box, so a click on the dialog itself is outside it
-    box.addEventListener('click', function (e) { if (e.target === box && box.classList.contains('tr-box')) box.close(); });
+    box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
     document.body.appendChild(box);
     return box;
   }
 
-  /* ---------------- the button on the main page ---------------- */
-  VAULT.button.addEventListener('click', enter);
+  /* ---------------- its tab, with how many keys are ready ---------------- */
+  var badge = el('span', 'ck-tab-count');
+  VAULT.button.append(badge);
   function drawButton() {
-    var n = VAULT.state().keys, queue = VAULT.state().press.queue;
-    setText(VAULT.button, WORDS.open + (n ? ' \u00b7 ' + keys(n) : queue ? ' \u00b7 ' + WORDS.onTheWay.replace('{n}', keys(queue)) : ''));
+    var n = VAULT.state().keys;
+    badge.hidden = !n;
+    setText(badge, fmt(n));
+    badge.title = keys(n);
   }
 
   /* ---------------- the treasury ---------------- */
-  var room = null, chosen = SET.chests[0], ui = {};
+  // room is null while another tab is open
+  var place = document.querySelector('.tr'), room = null, chosen = SET.chests[0], ui = {};
+  document.addEventListener('pizza-tab', function () {
+    if (VAULT.tab() === 'treasury') enter();
+    else { room = null; place.replaceChildren(); }
+  });
   function enter() {
     if (room) return;
-    room = popUp('tr', WORDS.title);
-    room.addEventListener('close', function () { room = null; VAULT.button.focus({ preventScroll: true }); });
+    room = place;
     var page = el('div', 'tr-in'), top = el('header', 'tr-top'), money = el('div', 'tr-money');
     ui = { crew: {} };
     function purse(src) {
@@ -176,7 +177,7 @@
     ui.pizzas = purse('../pizza.svg');
     ui.keys = purse('key.svg');
     ui.golden = purse('golden.svg');
-    top.append(button('tr-back', '\u2190 ' + WORDS.back, function () { room.close(); }), el('h2', '', WORDS.title), money);
+    top.append(el('h2', '', WORDS.title), money);
 
     // the compactor
     var machine = el('section', 'tr-machine'), about = el('p'), makers = el('div', 'tr-buttons');
@@ -198,11 +199,18 @@
     ui.queue = el('p');
     bar.append(ui.bar);
     ui.back = button('tr-info', '', takeBack);
-    ui.speed = button('tr-gold', '', speedUp);
-    ui.speedText = el('span');
-    ui.speed.append(ui.speedText, pic('golden.svg', WORDS.golden));
-    ui.fastest = el('span', 'tr-quiet', WORDS.fastest);
-    extras.append(ui.speed, ui.fastest, ui.back);
+    extras.append(ui.back);
+    /* TESTING: finish every key in the compactor right away. Only shows on localhost. Delete this block when done */
+    if (location.hostname === 'localhost') {
+      extras.append(button('tr-gold', 'TEST: skip the wait', function () {
+        var state = VAULT.state(), n = state.press.queue;
+        if (!n) return say('TEST: nothing in the compactor to skip');
+        state.keys += n;
+        state.press.queue = state.press.done = 0;
+        VAULT.changed();
+        say('TEST: ' + keys(n) + ' finished');
+      }));
+    }
     work.append(bar, ui.queue, extras);
     machine.append(pic('compactor.svg'), about, makers, work);
     ui.say = el('p', 'tr-say');
@@ -223,17 +231,16 @@
     ui.found = el('span');
     head.append(ui.found, button('tr-info', WORDS.pickTeam, pickTeam));
     VAULT.people.forEach(function (who) {
-      var card = el('div', 'tr-card is-' + who.stars), level = el('span'), ability = el('span', 'tr-quiet'), tag = el('span', 'tr-on', WORDS.onTeam);
+      var card = whoCard(who), level = el('span'), ability = el('span', 'tr-quiet'), power = el('span', 'tr-power'), tag = el('span', 'tr-on', WORDS.onTeam);
       card.title = who.about;
-      card.append(portrait(who), stars(who.stars), el('b', '', who.name), level, ability, tag);
+      card.append(portrait(who), stars(who.stars), el('b', '', who.name), level, ability, power, tag);
       list.append(card);
-      ui.crew[who.id] = { card: card, level: level, ability: ability, tag: tag };
+      ui.crew[who.id] = { card: card, level: level, ability: ability, power: power, tag: tag };
     });
 
     page.append(top, machine, ui.say, row, ui.banner, head, list);
-    room.append(page);
+    room.replaceChildren(page);
     drawBanner();
-    room.showModal();
   }
   function say(text) { ui.say.textContent = text; }
   function affordable() { return Math.floor(VAULT.state().pizzas / SET.pizzasPerKey); }
@@ -243,15 +250,18 @@
     var side = el('div'), four = el('div', 'tr-four'), opens = el('div', 'tr-buttons');
     SET.chests.forEach(function (chest, i) { ui.tabs[i].setAttribute('aria-pressed', chest === chosen); });
     ui.banner.style.setProperty('--c', chosen.color);
-    var star = portrait(chosen.five, true);
-    star.className = 'tr-star';
-    star.alt = chosen.five.name;
+    var star = button('tr-who', '', function () { showWho(star.who); }), art = portrait(chosen.five, true);
+    star.who = chosen.five;
+    art.className = 'tr-star';
+    art.alt = chosen.five.name;
+    star.append(art);
     chosen.four.forEach(function (who) {
-      var one = el('div');
+      var one = button('tr-who', '', function () { showWho(who); });
       one.title = who.about;
       one.append(portrait(who), who.name);
       four.append(one);
     });
+    ui.power = el('p', 'tr-power');
     ui.five = el('p');
     ui.four = el('p', 'tr-quiet');
     ui.next = el('p', 'tr-quiet');
@@ -261,7 +271,7 @@
       return { btn: b, needs: n };
     });
     side.append(el('span', 'tr-tag', WORDS.limited), el('h3', '', chosen.five.name), stars(5), el('p', '', chosen.five.about),
-      four, ui.five, ui.four, ui.next, opens, button('tr-info', '\u24d8 ' + WORDS.info, showInfo));
+      ui.power, four, ui.five, ui.four, ui.next, opens, button('tr-info', '\u24d8 ' + WORDS.info, showInfo));
     ui.banner.replaceChildren(star, side);
     drawRoom();
   }
@@ -286,7 +296,7 @@
     setText(ui.golden, golden(state.goldenPizzas));
     ui.make.forEach(function (m) { m.btn.setAttribute('aria-disabled', can < m.needs); });
     setText(ui.make[2].btn, WORDS.makeAll + (can ? ' (' + fmt(can) + ')' : ''));
-    var press = state.press, each = SET.speeds[press.speed].seconds, faster = SET.speeds[press.speed + 1];
+    var press = state.press, each = VAULT.secondsPerKey();
     var left = Math.max(0, each - press.done);
     setText(ui.about, WORDS.machine.replace('{n}', SET.pizzasPerKey.toLocaleString('en-US')).replace('{time}', time(each)));
     ui.machine.classList.toggle('is-busy', press.queue > 0);
@@ -295,16 +305,11 @@
       .replace('{all}', time(left + (press.queue - 1) * each)) : WORDS.idle);
     ui.back.hidden = !waiting();
     setText(ui.back, WORDS.takeBack.replace('{n}', fmt(waiting() * SET.pizzasPerKey)));
-    ui.speed.hidden = !faster;
-    ui.fastest.hidden = !!faster;
-    if (faster) {
-      setText(ui.speedText, WORDS.faster.replace('{time}', time(faster.seconds)) + ' \u00b7 ' + fmt(faster.golden));
-      ui.speed.setAttribute('aria-disabled', state.goldenPizzas < faster.golden);
-    }
     ui.open.forEach(function (o) { o.btn.setAttribute('aria-disabled', state.keys < o.needs); });
     setText(ui.five, WORDS.fiveIn.replace('{n}', chests(Math.max(1, SET.fiveStarBy - pity.five))));
     setText(ui.four, WORDS.fourIn.replace('{n}', chests(Math.max(1, SET.fourStarBy - pity.four))));
     setText(ui.next, (pity.sureFive ? WORDS.sure : WORDS.even).replace('{name}', chosen.five.name).replace('{chance}', SET.limitedChance));
+    setText(ui.power, powerText(chosen.five, state.people[chosen.five.id]));
     var found = 0;
     VAULT.people.forEach(function (who) {
       var c = ui.crew[who.id], level = state.people[who.id] || 0;
@@ -312,6 +317,7 @@
       c.card.classList.toggle('is-missing', !level);
       setText(c.level, level ? WORDS.level.replace('{n}', level) : WORDS.notYet);
       setText(c.ability, level ? abilityText(who) : '');
+      setText(c.power, level ? powerText(who, level) : '');
       c.tag.hidden = state.team.indexOf(who.id) < 0;
     });
     setText(ui.found, WORDS.crewCount.replace('{n}', found).replace('{all}', VAULT.people.length));
@@ -341,7 +347,7 @@
       if (sound) sound.reward(best);
       var grid = el('div', 'tr-prizes' + (got.length === 1 ? ' is-one' : '')), foot = el('div', 'tr-foot');
       got.forEach(function (prize, i) {
-        var who = prize.who, card = el('div', 'tr-card is-' + (who ? who.stars : 3));
+        var who = prize.who, card = who ? whoCard(who) : el('div', 'tr-card is-3');
         card.style.setProperty('--i', i);
         if (who) {
           card.append(portrait(who, who.stars === 5), stars(who.stars), el('b', '', who.name),
@@ -366,8 +372,9 @@
     function group(title, people) {
       var grid = el('div', 'tr-crew');
       people.forEach(function (who) {
-        var card = el('div', 'tr-card is-' + who.stars);
+        var card = whoCard(who);
         card.append(portrait(who), stars(who.stars), el('b', '', who.name), el('span', 'tr-quiet', who.about));
+        if (who.power) card.append(el('span', 'tr-power', powerText(who, 1)));
         grid.append(card);
       });
       inside.append(el('h3', '', title), grid);
@@ -380,7 +387,8 @@
       SET.sharedPity ? 'All chests share these counts and guarantees, so switching chests loses nothing.' : 'Each chest keeps its own counts and guarantees.',
       'Any other chest has ' + SET.goldenFrom + ' to ' + SET.goldenTo + ' golden pizzas.',
       'Every copy of a character is a level, up to level ' + SET.maxCopies + '. Copies after that turn into ' + golden(SET.extraCopyGolden) + '.',
-      'You pick a team of ' + SET.teamSize + '. Each of them bakes an extra ' + SET.bakes[5] + '% of your helpers\' speed per level for a 5 star, or ' + SET.bakes[4] + '% for a 4 star.'
+      'You pick a team of ' + SET.teamSize + '. Each of them bakes an extra ' + SET.bakes[5] + '% of your helpers\' speed per level for a 5 star, or ' + SET.bakes[4] + '% for a 4 star.',
+      'Every 5 star also has a power of their own while they\'re on your team. It grows with every level.'
     ].forEach(function (text) { rules.append(el('li', '', text)); });
     inside.append(el('h2', '', WORDS.info), rules);
     // the chest you're looking at comes first
@@ -391,6 +399,47 @@
     group(WORDS.standardFour, SET.standard.four);
     foot.append(button('tr-gold', WORDS.done, function () { box.close(); }));
     inside.append(foot);
+    box.append(inside);
+    box.showModal();
+    box.scrollTop = 0;
+  }
+
+  /* ---------------- one character: who they are, and what every level gives ---------------- */
+  function whoCard(who) { return button('tr-card is-' + who.stars, '', function () { showWho(who); }); }
+  function showWho(who) {
+    var level = VAULT.state().people[who.id] || 0, now = Math.max(1, level);
+    var box = popUp('tr-box tr-about', who.name), inside = el('div'), side = el('div'), foot = el('div', 'tr-foot');
+    var art = portrait(who, true), list = el('ul'), table = el('table'), head = el('tr'), body = el('tbody');
+    function bakes(n) { return +(n * SET.bakes[who.stars]).toFixed(2); }
+    art.alt = who.name;
+    art.className = 'tr-star';
+    list.append(el('li', '', WORDS.ability.replace('{n}', bakes(now))));
+    if (who.power) list.append(el('li', 'tr-power', powerText(who, now)));
+    WORDS.columns.slice(0, who.power ? 3 : 2).forEach(function (text) {
+      var cell = el('th', '', text);
+      cell.scope = 'col';
+      head.append(cell);
+    });
+    for (var n = 1; n <= SET.maxCopies; n++) {
+      var row = el('tr', n === level ? 'is-now' : n < level ? 'is-had' : '');
+      if (n === level) row.setAttribute('aria-current', 'true');
+      row.append(el('td', '', n), el('td', '', WORDS.ability.replace('{n}', bakes(n))));
+      if (who.power) row.append(el('td', '', powerAt(who, n, true)));
+      body.append(row);
+    }
+    var top = el('thead');
+    top.append(head);
+    table.append(top, body);
+    side.append(el('h2', '', who.name), stars(who.stars), el('p', '', who.about),
+      el('p', 'tr-quiet', (level ? WORDS.copies.replace('{n}', level).replace('{max}', SET.maxCopies) : WORDS.notYet) + ' \u00b7 ' +
+        (who.chest ? WORDS.onlyIn.replace('{chest}', who.chest.name) : WORDS.everyChest)));
+    if (VAULT.state().team.indexOf(who.id) >= 0) side.append(el('span', 'tr-on', WORDS.onTeam));
+    side.append(el('h3', '', level ? WORDS.atNow.replace('{n}', level) : WORDS.atOne), list, el('h3', '', WORDS.perLevel), table,
+      el('p', 'tr-quiet', WORDS.afterMax.replace('{max}', SET.maxCopies).replace('{n}', golden(SET.extraCopyGolden))));
+    var both = el('div', 'tr-about-in');
+    both.append(art, side);
+    foot.append(button('tr-gold', WORDS.close, function () { box.close(); }));
+    inside.append(both, foot);
     box.append(inside);
     box.showModal();
     box.scrollTop = 0;
@@ -421,6 +470,7 @@
       var b = button('tr-card is-' + who.stars, '', function () { toggle(who); });
       b.append(portrait(who), stars(who.stars), el('b', '', who.name),
         el('span', '', WORDS.level.replace('{n}', VAULT.state().people[who.id])), el('span', 'tr-quiet', abilityText(who)));
+      if (who.power) b.append(el('span', 'tr-power', powerText(who, VAULT.state().people[who.id])));
       return b;
     }
     var cards = owned.map(function (who) {

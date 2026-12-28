@@ -66,7 +66,7 @@
     return {
       name: '', pizzas: 0, total: 0, owned: {}, upgrades: {}, games: {}, best: {},
       keys: 0, goldenPizzas: 0, people: {}, team: [], pity: {},
-      press: { queue: 0, done: 0, speed: 0 },       // keys being made, seconds into this one, upgrades bought
+      press: { queue: 0, done: 0 },       // keys being made, seconds into this one
       time: Date.now()
     };
   }
@@ -87,8 +87,7 @@
       s.keys = Math.floor(num(raw.keys));
       s.goldenPizzas = Math.floor(num(raw.goldenPizzas));
       if (raw.press) s.press = {
-        queue: Math.floor(num(raw.press.queue)), done: num(raw.press.done),
-        speed: Math.min(VAULT.speeds.length - 1, Math.floor(num(raw.press.speed)))
+        queue: Math.floor(num(raw.press.queue)), done: num(raw.press.done)
       };
       PEOPLE.forEach(function (p) {
         var copies = Math.min(VAULT.maxCopies, Math.floor(num(raw.people && raw.people[p.id])));
@@ -155,6 +154,12 @@
       });
     });
     b.packs = Math.floor(b.packs / 10);
+    // the 5 stars on the team
+    b.power = { games: 0, clicks: 0, bakes: 0, lucky: 0, away: 0, delivery: 0, keys: 0 };
+    team().forEach(function (p) { if (p.power) b.power[p.power.kind] += powerOf(p, state.people[p.id]); });
+    b.luckyChance += b.power.lucky / 100;
+    b.awaySpeed *= 1 + b.power.away / 100;
+    b.deliverySeconds += b.power.delivery;
     b.deliveryEvery = Math.max(5, b.deliveryEvery);
     return b;
   }
@@ -173,9 +178,11 @@
   }
   // each character on the team adds this % of the helpers' speed
   function abilityOf(p) { return (state.people[p.id] || 0) * (VAULT.bakes[p.stars] || 0); }
+  // how strong a 5 star's own power is at a level
+  function powerOf(p, level) { return +(p.power.start + p.power.level * (Math.max(1, level || 1) - 1)).toFixed(2); }
   function team() { return state.team.map(function (id) { return PEOPLE.find(function (p) { return p.id === id; }); }); }
   function perSecond(b) {
-    return helpersBake(b) * team().reduce(function (sum, p) { return sum + abilityOf(p) / 100; }, 1);
+    return helpersBake(b) * team().reduce(function (sum, p) { return sum + abilityOf(p) / 100; }, 1 + b.power.bakes / 100);
   }
   function perClick(b) {
     var times = 1, share = b.clickShare;
@@ -189,11 +196,12 @@
   // an average round pays g.rewardMinutes of the helpers' baking plus nonstop clicking, lucky clicks included
   function perHit(g, b) {
     var click = perClick(b) * (1 + b.luckyChance * (b.luckyTimes - 1));
-    return g.rewardMinutes * 60 * (perSecond(b) + SET.focusedClicks * click) / g.averageHits;
+    return g.rewardMinutes * 60 * (perSecond(b) + SET.focusedClicks * click) / g.averageHits * (1 + b.power.games / 100);
   }
+  function secondsPerKey() { return VAULT.secondsPerKey * (1 - Math.min(90, bonuses().power.keys) / 100); }
   // the compactor works through its queue. Returns how many keys came out
   function crush(seconds) {
-    var p = state.press, each = VAULT.speeds[p.speed].seconds;
+    var p = state.press, each = secondsPerKey();
     if (!p.queue) return 0;
     p.done += seconds;
     var made = Math.min(p.queue, Math.floor(p.done / each + 1e-9));
@@ -229,7 +237,7 @@
   $('.ck-games-title').textContent = WORDS.miniGamesTitle;
   $('.ck-upgrades-title').textContent = WORDS.upgradesTitle;
   $('.ck-helpers-title').textContent = WORDS.helpersTitle;
-  $('.ck-bought-title').textContent = WORDS.boughtTitle;
+  document.querySelector('.ck-bought-title').textContent = WORDS.boughtTitle;
   $('.ck-saves').textContent = WORDS.savesNote;
   resetBtn.textContent = WORDS.startOver;
   if (window.PIZZA_SOUND) $('.ck-main').appendChild(PIZZA_SOUND.controls());
@@ -334,21 +342,23 @@
     badge.append(pic, tip);
     return badge;
   }
-  // every upgrade bought so far: click upgrades first, then each helper's, then the compactor
+  // by the title: the upgrades bought so far that don't belong to a helper, which show their own in the shop
+  var GENERAL = ALL_UPGRADES.filter(function (u) { return !u.helper; });
   var boughtShown = '';
   function drawBought() {
-    var mine = ALL_UPGRADES.filter(has);
+    var mine = GENERAL.filter(has);
     var key = mine.map(function (u) { return u.id; }).join();
     if (key === boughtShown) return;
     boughtShown = key;
-    $('.ck-bought-box').hidden = !mine.length;
-    $('.ck-bought-count').textContent = WORDS.boughtCount.replace('{n}', mine.length).replace('{all}', ALL_UPGRADES.length);
-    $('.ck-bought').replaceChildren.apply($('.ck-bought'), mine.map(makeBadge));
+    document.querySelector('.ck-bought-box').hidden = !mine.length;
+    document.querySelector('.ck-bought-count').textContent = WORDS.boughtCount.replace('{n}', mine.length).replace('{all}', GENERAL.length);
+    var list = document.querySelector('.ck-bought');
+    list.replaceChildren.apply(list, mine.map(makeBadge));
   }
   // hovering a badge says what it is. On a phone, tap it, then tap anywhere to close it
   document.addEventListener('click', function (e) {
     var badge = e.target.closest('.ck-badge');
-    game.querySelectorAll('.ck-badge.is-open').forEach(function (el) { if (el !== badge) el.classList.remove('is-open'); });
+    document.querySelectorAll('.ck-badge.is-open').forEach(function (el) { if (el !== badge) el.classList.remove('is-open'); });
     if (badge) badge.classList.toggle('is-open');
   });
 
@@ -485,7 +495,7 @@
             state.upgrades[u.id] = 1;
             save();
             draw();
-            if (u === COMPACTOR) { say(VAULT.words.opened); vaultBtn.focus({ preventScroll: true }); }
+            if (u === COMPACTOR) { say(VAULT.words.opened); tabs.treasury.focus({ preventScroll: true }); }
           });
           item.name.textContent = u.name;
           item.effect.textContent = u.effect || '';
@@ -542,11 +552,41 @@
       floor.appendChild(spot);
     }
   }
-  var vaultBtn = $('.ck-vault');
-  floor.after(vaultBtn);
+
+  /* ---------------- the tabs at the top. Each one shows up once it's unlocked ---------------- */
+  var TABS = {
+    pizzeria: function () { return true; },
+    treasury: function () { return has(COMPACTOR); },
+    explorer: function () { return false; }       // not made yet: say what unlocks it here
+  };
+  var tabBar = document.querySelector('.ck-rooms'), tabs = {}, tab = 'pizzeria';
+  Object.keys(TABS).forEach(function (id) {
+    var btn = tabs[id] = tabBar.querySelector('[data-tab="' + id + '"]');
+    btn.textContent = WORDS.tabs[id];
+    btn.addEventListener('click', function () { openTab(id); });
+  });
+  function openTab(id) {
+    if (id === tab) return;
+    tab = id;
+    document.querySelectorAll('[data-room]').forEach(function (room) { room.hidden = room.dataset.room !== id; });
+    document.dispatchEvent(new Event('pizza-tab'));         // treasury.js fills in its own
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    draw();
+  }
+  function drawTabs() {
+    var open = 0;
+    Object.keys(TABS).forEach(function (id) {
+      var unlocked = TABS[id]();
+      if (unlocked) open++;
+      tabs[id].hidden = !unlocked;
+      tabs[id].setAttribute('aria-current', id === tab);
+    });
+    tabBar.hidden = open < 2;       // nothing to switch to yet
+    if (!TABS[tab]()) openTab('pizzeria');      // started over in another window
+  }
   function drawVault() {
     $('.ck-compactor').hidden = !drawCompactor();
-    vaultBtn.hidden = !has(COMPACTOR);
+    drawTabs();
     drawDancers();
     document.dispatchEvent(new Event('pizza-drawn'));       // treasury.js draws the rest
   }
@@ -587,6 +627,7 @@
   });
   // a number that floats up from the pizza
   function float(text, x, y, special) {
+    if (!stage.clientWidth) return;       // on another tab
     if (special !== 'is-special' && stage.querySelectorAll('.ck-plus').length > 25) return;
     var plus = document.createElement('span');
     plus.className = 'ck-plus ' + (special || '');
@@ -600,7 +641,7 @@
   pizza.addEventListener('click', function (e) {
     var b = bonuses();
     var lucky = Math.random() < b.luckyChance;
-    var n = perClick(b) * (lucky ? b.luckyTimes : 1);
+    var n = perClick(b) * (1 + b.power.clicks / 100) * (lucky ? b.luckyTimes : 1);
     earn(n);
     draw();
     if (window.PIZZA_SOUND) PIZZA_SOUND.click(lucky);
@@ -786,10 +827,13 @@
   // what treasury.js needs. state is replaced now and then, so always ask for it
   window.PIZZA_VAULT = {
     people: PEOPLE,
-    button: vaultBtn,
+    button: tabs.treasury,
+    tab: function () { return tab; },
     state: function () { return state; },
     pay: pay,
     ability: abilityOf,
+    power: powerOf,
+    secondsPerKey: secondsPerKey,
     team: team,
     changed: function () { save(); draw(); }
   };
@@ -802,6 +846,16 @@
     setName: setName,
     fmt: fmt
   };
+
+  /* TESTING: free pizzas. Only shows on localhost. Delete this block when done */
+  if (location.hostname === 'localhost') {
+    var freeBtn = document.createElement('button');
+    freeBtn.type = 'button';
+    freeBtn.textContent = 'TEST: +25 million pizzas';
+    freeBtn.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;padding:10px 14px;border:0;border-radius:8px;background:#ffd23f;color:#111;font:600 14px Inter,sans-serif;cursor:pointer';
+    freeBtn.addEventListener('click', function () { earn(25000000); save(); draw(); });
+    document.body.appendChild(freeBtn);
+  }
 
   draw();
   if (!document.hidden) resume();
