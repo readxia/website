@@ -17,11 +17,19 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   stepEvery: 130,          // ms between steps while an arrow key is held
 
   /* ---------------- fighting ---------------- */
-  eatHeals: 20,            // health from eating a pizza...
-  eatShare: 8,             // ...or this % of all your health, if that's more
-  eatEvery: 5,             // seconds before you can eat again
+  eatHeals: 10,            // health from eating a pizza...
+  eatShare: 5,             // ...or this % of all your health, if that's more
+  eatEvery: 6,             // seconds before you can eat again
   weaponsUsed: 4,          // only this many of the strongest weapons in the bag are used in a battle
-  fists: { id: "fists", name: "Bare hands", damage: 1, every: 2 },     // fills in when there are fewer than that
+  fists: { id: "fists", name: "Bare hands", damage: 1, every: 2, accuracy: 95, crit: 3 },     // fills in when there are fewer than that
+
+  // Hitting: the mascot's attack x the weapon's accuracy, plus a bit of luck, minus the enemy's dexterity (dodge).
+  // Critical hits: the weapon's crit plus the mascot's luck. They always land, whatever the enemy's dexterity
+  luckHits: 0.1,           // % more chance to hit for every point of luck
+  luckCrits: 0.4,          // % more chance of a critical hit for every point of luck
+  critTimes: 2,            // a critical hit does this many times the damage
+  enemyCrit: 8,            // % of enemy hits that are critical. An enemy can have its own: crit: 20
+  enemyCritTimes: 1.5,
 
   itemChance: 35,          // % chance of finding an item after a battle that isn't the last one
   goodItems: 2,            // items at the very end of a place. Luck can add one more
@@ -31,11 +39,11 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   // what a battle pays (3x for the last one). An item's "from" is one of these lines, counted from 1
   tiers: [
     { away: 5, hp: 20, damage: 9, golden: [5, 12] },
-    { away: 20, hp: 50, damage: 13, golden: [12, 28] },
-    { away: 35, hp: 110, damage: 21, golden: [25, 60] },
-    { away: 50, hp: 230, damage: 32, golden: [50, 110] },
-    { away: 65, hp: 460, damage: 46, golden: [90, 200] },
-    { away: 90, hp: 900, damage: 68, golden: [170, 360] }
+    { away: 20, hp: 50, damage: 10, golden: [12, 28] },
+    { away: 35, hp: 110, damage: 12, golden: [25, 60] },
+    { away: 50, hp: 230, damage: 18, golden: [50, 110] },
+    { away: 65, hp: 460, damage: 22, golden: [90, 200] },
+    { away: 90, hp: 900, damage: 27, golden: [170, 360] }
   ],
   deeper: 15,              // % more health for enemies with every battle deeper into a place
   dungeonGolden: 2,        // the dungeons pay this many times more
@@ -65,13 +73,13 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
 
   /* ---------------- backpacks: how much weight you can carry. Kept forever, even if you don't make it ---------------- */
   backpacks: [
-    { name: "Just pockets", carries: 10, cost: 0 },
-    { name: "School backpack", carries: 16, cost: 150 },
-    { name: "Hiking backpack", carries: 24, cost: 450 },
-    { name: "Delivery backpack", carries: 34, cost: 1100 },
-    { name: "Bigger on the inside", carries: 48, cost: 2600 },
-    { name: "Stolen shopping cart", carries: 66, cost: 6000 },
-    { name: "Somebody else's van", carries: 90, cost: 14000 }
+    { name: "Just pockets", carries: 6, cost: 0 },
+    { name: "School backpack", carries: 10, cost: 250 },
+    { name: "Hiking backpack", carries: 15, cost: 800 },
+    { name: "Delivery backpack", carries: 21, cost: 2200 },
+    { name: "Bigger on the inside", carries: 28, cost: 5500 },
+    { name: "Stolen shopping cart", carries: 36, cost: 12000 },
+    { name: "Somebody else's van", carries: 45, cost: 25000 }
   ],
 
   /* ---------------- items ----------------
@@ -84,9 +92,14 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
                       counts, it always comes along, and it's kept forever
      damage + every:  a weapon. Damage per hit, and seconds until it can be used again. One of each per trip
                       (see weaponsUsed for how many work in a battle)
+     accuracy + crit: a weapon's ratings, in %. See "Hitting" at the top
      health:          body armor. Extra health. Only the best one in the bag counts
-     heals:           used up in one go. Health back
-     cooldown:        seconds before the next one of those */
+     eats:            how many pizzas can be eaten at once in a battle, each with its own timer. Kept forever, like gas
+     flare:           one use, out on the map. Takes the mascot home with everything
+     perk:            a permanent upgrade. Has to be brought home and used there, then it counts for every mascot
+                      forever. stat: accuracy is the one shown as attack. adds: how much each one adds.
+                      most: how many there are
+     alien:           can only be found, never bought or sold. See "finds" for where */
   items: [
     { id: "gas-bucket", name: "Gas bucket", joke: "Technically a bucket", cost: 40, gas: 15 },
     { id: "jerry-can", name: "Jerry can", joke: "Jerry would like it back", cost: 160, gas: 35 },
@@ -97,31 +110,44 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     { id: "heated-trunk", name: "Heated trunk", joke: "Somewhere, a car is missing one", cost: 600, pizzas: 90 },
     { id: "rolling-oven", name: "Oven on wheels", joke: "One wheel screams", cost: 1800, pizzas: 160 },
 
-    { id: "water-bottle", name: "Water bottle", joke: "Hydration is a weapon. Not a good one", cost: 15, weight: 1, heals: 30, cooldown: 8, from: 1 },
-    { id: "first-aid", name: "First aid kit", joke: "Mostly stickers", cost: 60, weight: 2, heals: 90, cooldown: 12, from: 2 },
-    { id: "grandma-soup", name: "Grandma's soup", joke: "Cures everything. Nobody asks why", cost: 180, weight: 3, heals: 220, cooldown: 16, from: 4 },
-    { id: "blue-lasagna", name: "Blue lasagna", joke: "It wasn't blue yesterday", cost: 480, weight: 4, heals: 450, cooldown: 18, from: 5 },
-    { id: "bone-broth", name: "Bone broth", joke: "Don't ask whose", cost: 1100, weight: 5, heals: 900, cooldown: 22, from: 6 },
 
-    { id: "plastic-knife", name: "Plastic knife", joke: "Free with any order", cost: 20, weight: 1, damage: 2, every: 2, from: 1 },
-    { id: "metal-fork", name: "Metal fork", joke: "The dishwasher is missing one", cost: 45, weight: 2, damage: 4, every: 3, from: 1 },
-    { id: "pizza-cutter", name: "Pizza cutter", joke: "Rolls for damage", cost: 120, weight: 3, damage: 7, every: 4, from: 2 },
-    { id: "frying-pan", name: "Frying pan", joke: "Makes the sound you're thinking of", cost: 240, weight: 5, damage: 11, every: 5, from: 2 },
-    { id: "rolling-pin", name: "Rolling pin", joke: "Grandma's favorite", cost: 380, weight: 5, damage: 16, every: 6, from: 3 },
-    { id: "pizza-peel", name: "Pizza peel", joke: "It's basically an oar", cost: 600, weight: 6, damage: 23, every: 7, from: 3 },
-    { id: "meat-hammer", name: "Meat hammer", joke: "There's hair on it", cost: 1000, weight: 6, damage: 36, every: 7, from: 4 },
-    { id: "cleaver", name: "Butcher's cleaver", joke: "It hums when somebody's near", cost: 1800, weight: 6, damage: 52, every: 7, from: 5 },
-    { id: "pizza-saw", name: "Pizza chainsaw", joke: "Sixteen slices a second", cost: 3400, weight: 8, damage: 80, every: 8, from: 6 },
-    { id: "flamethrower", name: "Wood-fired flamethrower", joke: "900 degrees, crispy crust", cost: 7000, weight: 9, damage: 125, every: 9, from: 6 },
-    { id: "mezzaluna", name: "Mezzaluna", joke: "Two handles, no regrets", sells: 250, weight: 3, damage: 8, every: 2.5, from: 3 },
-    { id: "meteor-stone", name: "Meteor pizza stone", joke: "Still warm from space", sells: 500, weight: 7, damage: 45, every: 10, from: 4 },
+    { id: "second-stomach", name: "Second stomach", joke: "The first one is on break", cost: 3000, eats: 2 },
+    { id: "third-stomach", name: "Third stomach", joke: "The doctor stopped counting", cost: 9000, eats: 3 },
+    { id: "bottomless-stomach", name: "Bottomless stomach", joke: "Something in there says thank you", cost: 22000, eats: 4 },
 
-    { id: "apron", name: "Leather apron", joke: "Wipes clean", cost: 130, weight: 3, health: 65, from: 2 },
-    { id: "box-armor", name: "Pizza box armor", joke: "Corrugated for your safety", cost: 500, weight: 5, health: 135, from: 3 },
-    { id: "steel-jacket", name: "Steel delivery jacket", joke: "Thirty minutes or it's dented", cost: 1500, weight: 7, health: 220, from: 4 },
-    { id: "freezer-door", name: "Freezer door", joke: "Something is scratching on it", cost: 4000, weight: 9, health: 370, from: 5 },
-    { id: "oven-suit", name: "Walking oven", joke: "Preheated. You are the pizza", cost: 9500, weight: 11, health: 600, from: 6 },
-    { id: "iron-apron", name: "Cast iron apron", joke: "Do not swim", sells: 450, weight: 8, health: 270, from: 4 },
+    { id: "plastic-knife", name: "Plastic knife", joke: "Free with any order", cost: 20, weight: 1, damage: 2, every: 2, accuracy: 95, crit: 8, from: 1 },
+    { id: "metal-fork", name: "Metal fork", joke: "The dishwasher is missing one", cost: 45, weight: 2, damage: 4, every: 3, accuracy: 92, crit: 8, from: 1 },
+    { id: "pizza-cutter", name: "Pizza cutter", joke: "Rolls for damage", cost: 120, weight: 3, damage: 7, every: 4, accuracy: 90, crit: 12, from: 2 },
+    { id: "frying-pan", name: "Frying pan", joke: "Makes the sound you're thinking of", cost: 240, weight: 5, damage: 11, every: 5, accuracy: 88, crit: 8, from: 2 },
+    { id: "rolling-pin", name: "Rolling pin", joke: "Grandma's favorite", cost: 380, weight: 5, damage: 16, every: 6, accuracy: 88, crit: 10, from: 3 },
+    { id: "pizza-peel", name: "Pizza peel", joke: "It's basically an oar", cost: 600, weight: 6, damage: 23, every: 7, accuracy: 85, crit: 10, from: 3 },
+    { id: "meat-hammer", name: "Meat hammer", joke: "There's hair on it", cost: 1000, weight: 6, damage: 36, every: 7, accuracy: 85, crit: 14, from: 4 },
+    { id: "cleaver", name: "Butcher's cleaver", joke: "It hums when somebody's near", cost: 1800, weight: 6, damage: 52, every: 7, accuracy: 88, crit: 18, from: 5 },
+    { id: "pizza-saw", name: "Pizza chainsaw", joke: "Sixteen slices a second", cost: 3400, weight: 8, damage: 80, every: 8, accuracy: 85, crit: 15, from: 6 },
+    { id: "flamethrower", name: "Wood-fired flamethrower", joke: "900 degrees, crispy crust", cost: 7000, weight: 9, damage: 125, every: 9, accuracy: 92, crit: 10, from: 6 },
+    { id: "mezzaluna", name: "Mezzaluna", joke: "Two handles, no regrets", sells: 250, weight: 3, damage: 8, every: 2.5, accuracy: 95, crit: 20, from: 3 },
+    { id: "meteor-stone", name: "Meteor pizza stone", joke: "Still warm from space", sells: 500, weight: 7, damage: 45, every: 10, accuracy: 75, crit: 25, from: 4 },
+
+    // not from around here. Nobody sells these
+    { id: "energy-whip", name: "Energy whip", joke: "It cracks before you swing it", alien: true, weight: 4, damage: 22, every: 2.5, accuracy: 95, crit: 20, from: 3 },
+    { id: "energy-spear", name: "Energy spear", joke: "The handle was made for more fingers", alien: true, weight: 5, damage: 41, every: 4, accuracy: 94, crit: 15, from: 3 },
+    { id: "laser-gun", name: "Laser gun", joke: "The label isn't in any language", alien: true, weight: 5, damage: 34, every: 3, accuracy: 98, crit: 12, from: 4 },
+    { id: "tesla-rifle", name: "Tesla rifle", joke: "Your fillings hum when you hold it", alien: true, weight: 7, damage: 75, every: 6, accuracy: 92, crit: 18, from: 5 },
+    { id: "rail-beam", name: "Rail beam", joke: "It was pointed at us", alien: true, weight: 9, damage: 137, every: 9, accuracy: 90, crit: 25, from: 5 },
+
+    { id: "flare-gun", name: "Flare gun", joke: "Somebody will come. Probably the right somebody", flare: true, sells: 90, weight: 2, from: 1 },
+
+    { id: "recipe-page", name: "Family recipe page", joke: "The secret ingredient is crossed out", perk: true, weight: 1, stat: "health", adds: 2, most: 10 },
+    { id: "lucky-wishbone", name: "Lucky wishbone", joke: "It was already broken. You got the big half", perk: true, weight: 1, stat: "luck", adds: 1, most: 10 },
+    { id: "boxing-glove", name: "Old boxing glove", joke: "There's still a hand in it. It's teaching you", perk: true, weight: 1, stat: "accuracy", adds: 1, most: 10 },
+    { id: "ballet-shoe", name: "Bloody ballet shoe", joke: "Your feet know the steps now", perk: true, weight: 1, stat: "dexterity", adds: 1, most: 10 },
+
+    { id: "apron", name: "Leather apron", joke: "Wipes clean", cost: 130, weight: 3, health: 20, from: 2 },
+    { id: "box-armor", name: "Pizza box armor", joke: "Corrugated for your safety", cost: 500, weight: 5, health: 45, from: 3 },
+    { id: "steel-jacket", name: "Steel delivery jacket", joke: "Thirty minutes or it's dented", cost: 1500, weight: 7, health: 80, from: 4 },
+    { id: "freezer-door", name: "Freezer door", joke: "Something is scratching on it", cost: 4000, weight: 9, health: 130, from: 5 },
+    { id: "oven-suit", name: "Walking oven", joke: "Preheated. You are the pizza", cost: 9500, weight: 11, health: 200, from: 6 },
+    { id: "iron-apron", name: "Cast iron apron", joke: "Do not swim", sells: 450, weight: 8, health: 95, from: 4 },
 
     // only good for selling
     { id: "silver-spoon", name: "Silver spoon", joke: "Somebody was born with this", sells: 25, weight: 1, from: 1 },
@@ -136,10 +162,19 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     { id: "breathing-box", name: "Breathing pizza box", joke: "Don't open it. Don't close it either", sells: 950, weight: 6, from: 6 }
   ],
 
+  // % chance of finding the special things after a battle, on top of the normal items. Luck adds to it.
+  // end: the last battle of a place. dungeon: the last battle of a mystery dungeon. wild: out in the dark
+  finds: {
+    perks: { battle: 2, wild: 4, end: 11, dungeon: 50 },
+    aliens: { battle: 0, wild: 5, end: 10, dungeon: 100 },     // one they don't have yet, if there is one
+    flares: { battle: 0, wild: 1.5, end: 3, dungeon: 0 }
+  },
+
   // items that used to be in the game, and what they cost. Anybody who still had one gets this back
   removed: {
     "hot-sauce": 30, "flour-bomb": 85, "ghost-pepper": 220, "pressure-cooker": 550, "propane-tank": 1200,
     "oven-mitts": 50, "steel-gloves": 210, "oven-gauntlets": 650, "chain-gloves": 1500, "borrowed-hands": 3600,
+    "water-bottle": 15, "first-aid": 60, "grandma-soup": 180, "blue-lasagna": 480, "bone-broth": 1100,
     "colander": 90, "stock-pot": 270, "oven-helmet": 800, "welding-mask": 1900, "pig-head": 4200
   },
 
@@ -152,7 +187,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     { name: "Gas", about: "Walk further. Yours forever", what: "gas", kept: true },
     { name: "Pizzas", about: "Walk further, eat more. Yours forever", what: "pizzas", kept: true },
     { name: "Weapons", about: "Your 4 strongest are used in a battle", what: "damage" },
-    { name: "Healing", about: "One use, in a fight or on the road", what: "heals" },
+    { name: "Stomachs", about: "Eat more pizzas at once in a battle. Yours forever", what: "eats", kept: true },
     { name: "Body armor", about: "More health. Only your best one counts", what: "health" }
   ],
 
@@ -166,7 +201,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "suburb", letter: "s", name: "Suburb house", color: "#6fae5c", battles: 2,
       story: "The lawn is perfect. The lights are off. The doorbell plays a song you half remember.",
-      loot: ["gold-tooth", "silver-spoon", "water-bottle", "plastic-knife", "metal-fork"],
+      loot: ["gold-tooth", "silver-spoon", "plastic-knife", "metal-fork"],
       good: ["wedding-ring", "music-box", "garden-gnome", "metal-fork", "pizza-cutter", "cleaver"],
       enemies: [
         { id: "neighbor", name: "The smiling neighbor", hp: 1, damage: 1, every: 3, dodge: 5, intro: [
@@ -184,8 +219,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "apartment", letter: "a", name: "Apartments", color: "#c98a4a", battles: 3,
       story: "Every buzzer has the same name on it. The elevator only goes down.",
-      loot: ["gold-tooth", "water-bottle", "plastic-knife", "metal-fork", "silver-spoon"],
-      good: ["wedding-ring", "jar-of-eyes", "pizza-cutter", "frying-pan", "blue-lasagna", "meat-hammer"],
+      loot: ["gold-tooth", "plastic-knife", "metal-fork", "silver-spoon"],
+      good: ["wedding-ring", "jar-of-eyes", "pizza-cutter", "frying-pan", "meat-hammer"],
       enemies: [
         { id: "landlord", name: "The landlord", hp: 1.2, damage: 1.2, every: 3.6, dodge: 0, intro: [
           "The landlord is chewing on something. He says you owe him eleven years of rent, and he's taking it out of you.",
@@ -205,7 +240,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "mansion", letter: "m", name: "Mansion", color: "#9a7bd0", battles: 3,
       story: "Forty bedrooms, one pizza. The butler already knows your name.",
-      loot: ["wedding-ring", "silver-spoon", "silver-spoon", "first-aid", "briefcase"],
+      loot: ["wedding-ring", "silver-spoon", "silver-spoon", "briefcase"],
       good: ["music-box", "wax-head", "oil-painting", "briefcase", "mezzaluna", "box-armor", "rolling-pin", "iron-apron", "cleaver"],
       enemies: [
         { id: "butler", name: "The butler", hp: 1, damage: 1.1, every: 2.6, dodge: 20, intro: [
@@ -225,7 +260,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "crack", letter: "c", name: "Crack house", color: "#8d8a72", battles: 2,
       story: "The windows are boarded up from the inside. They ordered eleven pizzas.",
-      loot: ["gold-tooth", "plastic-knife", "metal-fork", "water-bottle"],
+      loot: ["gold-tooth", "plastic-knife", "metal-fork"],
       good: ["wedding-ring", "jar-of-eyes", "breathing-box", "pizza-cutter", "briefcase", "frying-pan", "garden-gnome", "meat-hammer", "pizza-saw"],
       enemies: [
         { id: "lookout", name: "The lookout", hp: 0.9, damage: 0.9, every: 2, dodge: 20, intro: [
@@ -245,7 +280,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "school", letter: "S", name: "School", color: "#d8a23a", battles: 3,
       story: "It's Sunday. Every light is on and the bell won't stop.",
-      loot: ["gold-tooth", "water-bottle", "plastic-knife", "metal-fork"],
+      loot: ["gold-tooth", "plastic-knife", "metal-fork"],
       good: ["music-box", "wax-head", "apron", "rolling-pin", "frying-pan", "meat-hammer"],
       enemies: [
         { id: "janitor", name: "The janitor", hp: 1.1, damage: 1, every: 2.8, dodge: 10, intro: [
@@ -265,8 +300,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "hospital", letter: "h", name: "Hospital", color: "#5fb8c4", battles: 3,
       story: "The waiting room is full of mannequins. One of them blinked.",
-      loot: ["gold-tooth", "water-bottle", "first-aid", "first-aid"],
-      good: ["jar-of-eyes", "breathing-box", "first-aid", "grandma-soup", "apron", "box-armor", "mezzaluna", "blue-lasagna", "bone-broth", "cleaver"],
+      loot: ["gold-tooth"],
+      good: ["jar-of-eyes", "breathing-box", "apron", "box-armor", "mezzaluna", "cleaver"],
       enemies: [
         { id: "surgeon", name: "Unlicensed surgeon", hp: 0.9, damage: 1.4, every: 3, dodge: 10, intro: [
           "He found the scrubs in a bin and the scalpel in a patient. He says you're next, and that it won't hurt him at all.",
@@ -285,7 +320,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "office", letter: "o", name: "Office building", color: "#7f93b8", battles: 3,
       story: "Floor 13 ordered a pizza. The building has twelve floors.",
-      loot: ["wedding-ring", "water-bottle", "briefcase", "metal-fork"],
+      loot: ["wedding-ring", "briefcase", "metal-fork"],
       good: ["wax-head", "breathing-box", "briefcase", "steel-jacket", "pizza-peel", "box-armor", "rolling-pin", "meteor-stone", "freezer-door"],
       enemies: [
         { id: "intern", name: "The intern", hp: 0.8, damage: 0.7, every: 1.6, dodge: 15, intro: [
@@ -307,7 +342,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   /* ---------------- who comes out of the dark between places ---------------- */
   wild: {
     name: "The dark", color: "#3d4a3a",
-    loot: ["gold-tooth", "wedding-ring", "music-box", "jar-of-eyes", "silver-spoon", "water-bottle", "first-aid", "garden-gnome", "grandma-soup", "blue-lasagna"],
+    loot: ["gold-tooth", "wedding-ring", "music-box", "jar-of-eyes", "silver-spoon", "garden-gnome"],
     enemies: [
       { id: "drifter", name: "The drifter", hp: 1.1, damage: 1, every: 3.2, dodge: 0, intro: [
         "Something under a wet blanket has been following you for a while. It's faster now.",
@@ -339,7 +374,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
      The letter is its place on the map */
   dungeons: [
     {
-      letter: "1", name: "The Grease Trap", harder: 1, color: "#6b8f2f",
+      letter: "1", name: "The Grease Trap", harder: 1.6, color: "#6b8f2f",
       story: "A drain cover in the middle of a field. Something down there is still hungry.",
       enemies: [
         { id: "ratking", name: "Man who says he is a rat", hp: 0.8, damage: 0.6, every: 1.8, dodge: 15, intro: [
@@ -357,7 +392,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
       ]
     },
     {
-      letter: "2", name: "The Frozen Aisle", harder: 1, color: "#58a9d6",
+      letter: "2", name: "The Frozen Aisle", harder: 1.33, color: "#58a9d6",
       story: "A freezer door standing alone in the trees. The hum gets louder when you look at it.",
       enemies: [
         { id: "frostclerk", name: "Frostbitten clerk", hp: 1, damage: 0.9, every: 2.4, dodge: 10, intro: [
@@ -375,7 +410,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
       ]
     },
     {
-      letter: "3", name: "The Burnt Basement", harder: 0.95, color: "#e0632b",
+      letter: "3", name: "The Burnt Basement", harder: 1.2, color: "#e0632b",
       story: "Stairs going down, warm to the touch. Somebody forgot a pizza in 1987.",
       enemies: [
         { id: "charred", name: "Burnt line cook", hp: 1, damage: 1, every: 2.4, dodge: 10, intro: [
@@ -393,7 +428,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
       ]
     },
     {
-      letter: "4", name: "The Last Topping", harder: 0.85, color: "#a04be0",
+      letter: "4", name: "The Last Topping", harder: 1.03, color: "#a04be0",
       story: "A pizza box the size of a house. It's open a crack. It's breathing.",
       enemies: [
         { id: "olive", name: "The olive man", hp: 1, damage: 0.8, every: 1.8, dodge: 20, intro: [
@@ -423,15 +458,20 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     // the tab
     title: "The Deliverer",
     stats: {                  // shown when the mouse rests on one
-      accuracy: "How many of their attacks hit. Quick enemies are harder to hit",
+      accuracy: "How good they are at hitting. The weapon's accuracy and the enemy's dexterity count too",
       health: "What they start with, before armor",
       dexterity: "How many enemy attacks they dodge",
-      luck: "This much more golden pizzas from battles, and a better chance of finding items"
+      luck: "More critical hits, more golden pizzas from battles, and a better chance of finding items"
     },
+    statNames: { accuracy: "attack", health: "health", dexterity: "dexterity", luck: "luck" },
+    swing: "{n} dmg / swing",
+    missed: "missed",
+    dodged: "dodged",
+    critical: "Critical! ",
     who: "Who's delivering?",
     whoNone: "You need a mascot first. Open some chests in the treasury.",
     out: "{who} is still out there, {n} from home.",
-    packAbout: "Tap to pack or unpack. What goes along is lost if they don't come back.",
+    packAbout: "Tap to pack, unpack or use. What goes along is lost if they don't come back.",
     empty: "Nothing here. The machine has things.",
     bagEmpty: "Nothing packed. Brave.",
     shop: "Golden pizza machine",
@@ -462,8 +502,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     beaten: "{enemy} was too much.",
     gaveUp: "{who} sat down and didn't get up again.",
     lostAll: "Everything they carried is gone, and so is what they found.",
-    haven: "Gas, pizzas and health are full again. They won't let you in twice.",
-    havenDoor: "The lights are on and it smells normal in here. They'll let you rest, but only once per delivery.",
+    haven: "Gas and pizzas are full again. They won't let you in twice.",
+    havenDoor: "The lights are on and it smells normal in here. They'll fill up your gas and pizzas, but only once per delivery. Eat first if you're hurt.",
     havenRest: "Go in and rest",
     havenPass: "Keep walking",
     havenUsed: "You already rested here. Nobody opens the door this time.",
@@ -478,6 +518,14 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     leaveHungry: "You're out of gas or pizzas. Leaving now means not making it.",
     cleared: "{place} is clear! It's a safe haven now, and there's a safe path to it.",
     foundBlack: "You found... ???",
+    perk: "+{n} {stat} forever, once used at home",
+    perkTitle: "{name}: {have} of {all} used, +{n} {stat}",
+    perkUse: "use",
+    perkUsed: "{name}: every mascot has +{n} {stat} now, forever.",
+    perkFull: "You already used all {all} of those.",
+    eat: "Eat a pizza",
+    flare: "one use. Takes you home with everything",
+    fire: "fire",
     tooFull: "{n} over what the backpack holds. Drop something."
   }
 };

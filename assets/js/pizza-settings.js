@@ -360,18 +360,18 @@ window.PIZZA_SETTINGS = {
 
     // in every chest. These are who you get when the 50/50 is lost
     // stats count on deliveries, and are shown in the game exactly as they are here:
-    //   accuracy    % of attacks that hit. Quick enemies take some off
+    //   accuracy    shown as "attack": how good they are at hitting. Weapons and enemies count too
     //   health      what they start with, before any armor
     //   dexterity   % of enemy attacks they dodge (75 at most)
-    //   luck        % more golden pizzas from battles, and that much more chance of finding an item
+    //   luck        more critical hits, % more golden pizzas from battles, and that much more chance of finding an item
     standard: [
-      { id: "diavola", name: "Orange", about: "Character coming soon", stats: { accuracy: 95, health: 72, dexterity: 20, luck: 10 }, power: { kind: "clicks", start: 25, level: 10, max: 200 } },
-      { id: "quattro", name: "Yellow", about: "Character coming soon", stats: { accuracy: 83, health: 72, dexterity: 16, luck: 35 }, power: { kind: "arcade", start: 25, level: 15, max: 300 } },
-      { id: "burrata", name: "Light Blue", about: "Character coming soon", stats: { accuracy: 80, health: 112, dexterity: 12, luck: 20 }, power: { kind: "night", start: 50, level: 25, max: 500 } },
-      { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 83, health: 80, dexterity: 32, luck: 10 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
-      { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 77, health: 120, dexterity: 8, luck: 25 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
-      { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 83, health: 80, dexterity: 20, luck: 25 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
-      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 80, health: 64, dexterity: 28, luck: 30 }, power: { kind: "rumble", start: 15, level: 5, max: 90 } },
+      { id: "diavola", name: "Orange", about: "Character coming soon", stats: { accuracy: 95, health: 44, dexterity: 20, luck: 10 }, power: { kind: "clicks", start: 25, level: 10, max: 200 } },
+      { id: "quattro", name: "Yellow", about: "Character coming soon", stats: { accuracy: 83, health: 44, dexterity: 16, luck: 35 }, power: { kind: "arcade", start: 25, level: 15, max: 300 } },
+      { id: "burrata", name: "Light Blue", about: "Character coming soon", stats: { accuracy: 80, health: 68, dexterity: 12, luck: 20 }, power: { kind: "night", start: 50, level: 25, max: 500 } },
+      { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 83, health: 48, dexterity: 32, luck: 10 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
+      { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 77, health: 72, dexterity: 8, luck: 25 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
+      { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 83, health: 48, dexterity: 20, luck: 25 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
+      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 80, health: 38, dexterity: 28, luck: 30 }, power: { kind: "rumble", start: 15, level: 5, max: 90 } },
     ],
 
     // each chest's own limited mascot
@@ -380,19 +380,19 @@ window.PIZZA_SETTINGS = {
         id: "royal",
         name: "Royal Crust Chest",
         color: "#d3202c",
-        limited: { id: "margherita", name: "Red", about: "Character coming soon", stats: { accuracy: 95, health: 104, dexterity: 20, luck: 20 }, power: { kind: "chests", start: 100, level: 25, max: 900 } }
+        limited: { id: "margherita", name: "Red", about: "Character coming soon", stats: { accuracy: 95, health: 62, dexterity: 20, luck: 20 }, power: { kind: "chests", start: 100, level: 25, max: 900 } }
       },
       {
         id: "midnight",
         name: "Midnight Truffle Chest",
         color: "#8a5cf0",
-        limited: { id: "truffle", name: "Purple", about: "Character coming soon", stats: { accuracy: 86, health: 72, dexterity: 36, luck: 35 }, power: { kind: "hits", start: 10, level: 3, max: 100 } }
+        limited: { id: "truffle", name: "Purple", about: "Character coming soon", stats: { accuracy: 86, health: 44, dexterity: 36, luck: 35 }, power: { kind: "hits", start: 10, level: 3, max: 100 } }
       },
       {
         id: "garden",
         name: "Secret Garden Chest",
         color: "#35a566",
-        limited: { id: "basil", name: "Green", about: "Character coming soon", stats: { accuracy: 83, health: 88, dexterity: 20, luck: 50 }, power: { kind: "grows", start: 30, level: 10, max: 300 } }
+        limited: { id: "basil", name: "Green", about: "Character coming soon", stats: { accuracy: 83, health: 52, dexterity: 20, luck: 50 }, power: { kind: "grows", start: 30, level: 10, max: 300 } }
       },
     ],
 

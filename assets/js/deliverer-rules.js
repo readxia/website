@@ -11,14 +11,15 @@
   var SIZE = 100, HEX = SIZE * SIZE / 4;
   var ITEMS = {}, PLACES = {}, home = { x: 50, y: 50 };
   SET.items.forEach(function (item) { ITEMS[item.id] = item; });
+  var PERKS = SET.items.filter(function (item) { return item.perk; });
   // what each shelf of the machine sells, from the cheapest to the strongest
   function wares(shelf) {
     return SET.items.filter(function (item) { return item.cost && item[shelf.what]; })
       .sort(function (a, b) { return a.cost - b.cost; });
   }
-  // gas tanks and pizza bags. They aren't in the backpack: d.gear says how far up each list they are
-  var GEAR = { gas: wares({ what: 'gas' }), pizzas: wares({ what: 'pizzas' }) };
-  function isGear(item) { return !!(item.gas || item.pizzas); }
+  // gas tanks, pizza bags and stomachs. They aren't in the backpack: d.gear says how far up each list they are
+  var GEAR = { gas: wares({ what: 'gas' }), pizzas: wares({ what: 'pizzas' }), eats: wares({ what: 'eats' }) };
+  function isGear(item) { return !!(item.gas || item.pizzas || item.eats); }
 
   /* ---------------- the map ---------------- */
   function tile(x, y) { return x < 0 || y < 0 || x >= SIZE || y >= SIZE ? '' : (ROWS[y] || '')[x] || '.'; }
@@ -65,6 +66,7 @@
     var e = place.enemies[n];
     return {
       id: e.id, name: e.name, intro: e.intro, every: e.every, dodge: e.dodge,
+      crit: e.crit === undefined ? SET.enemyCrit : e.crit,
       hp: Math.round(place.tier.hp * e.hp * place.harder * (1 + n * SET.deeper / 100)),
       damage: Math.max(1, Math.round(place.tier.damage * e.damage * place.harder))
     };
@@ -144,13 +146,23 @@
   function carries(d, what) { return SET[what] + (d.gear[what] ? GEAR[what][d.gear[what] - 1][what] : 0); }
   function maxGas(d) { return carries(d, 'gas'); }
   function maxPizzas(d) { return carries(d, 'pizzas'); }
+  // how many pizzas can be eaten at once
+  function maxEats(d) { return d.gear.eats ? GEAR.eats[d.gear.eats - 1].eats : 1; }
   function having(bag, what) { return SET.items.filter(function (item) { return bag[item.id] && item[what]; }); }
-  // the strongest ones, going by damage per second
+  // the strongest ones, going by damage per second with their own accuracy and crit
+  function power(w) { return w.damage / w.every * (w.accuracy + (SET.critTimes - 1) * w.crit); }
   function weapons(bag) {
-    return [SET.fists].concat(having(bag, 'damage')).sort(function (a, b) { return b.damage / b.every - a.damage / a.every; }).slice(0, SET.weaponsUsed);
+    return [SET.fists].concat(having(bag, 'damage')).sort(function (a, b) { return power(b) - power(a); }).slice(0, SET.weaponsUsed);
   }
   // health from a pizza
   function eatHeals(most) { return Math.max(SET.eatHeals, Math.round(most * SET.eatShare / 100)); }
+  // a mascot with every permanent upgrade that was used
+  function boosted(d, who) {
+    if (!who) return who;
+    var stats = Object.assign({}, who.stats);
+    PERKS.forEach(function (p) { stats[p.stat] += p.adds * (d.perks[p.id] || 0); });
+    return Object.assign({}, who, { stats: stats });
+  }
   function maxHealth(who, bag) {
     // only the best armor counts
     return who.stats.health + having(bag, 'health').reduce(function (most, a) { return Math.max(most, a.health); }, 0);
@@ -164,8 +176,23 @@
   function sells(item) { return item.cost ? 0 : item.sells || 0; }       // 0: the machine won't take it
 
   /* ---------------- fighting. Chances are in % ---------------- */
-  function hitChance(who, enemy) {
-    return Math.max(10, Math.min(100, who.stats.accuracy - enemy.dodge));
+  function critChance(who, weapon) { return Math.min(100, weapon.crit + who.stats.luck * SET.luckCrits); }
+  // critical hits always land, so they count too
+  function hitChance(who, weapon, enemy) {
+    var hit = who.stats.accuracy * weapon.accuracy / 100 + who.stats.luck * SET.luckHits - enemy.dodge;
+    return Math.max(10, critChance(who, weapon), Math.min(100, hit));
+  }
+  // one attack: { damage, crit }. 0 damage is a miss
+  function strike(who, weapon, enemy, random) {
+    var roll = random() * 100, crit = roll < critChance(who, weapon);
+    if (roll >= hitChance(who, weapon, enemy)) return { damage: 0, crit: false };
+    return { damage: Math.round(weapon.damage * (crit ? SET.critTimes : 1)), crit: crit };
+  }
+  // the same for an attack on the mascot. These can always be dodged
+  function strikeBack(who, enemy, random) {
+    if (random() * 100 < dodgeChance(who)) return { damage: 0, crit: false };
+    var crit = random() * 100 < enemy.crit;
+    return { damage: Math.round(enemy.damage * (crit ? SET.enemyCritTimes : 1)), crit: crit };
   }
   function dodgeChance(who) { return Math.min(75, who.stats.dexterity); }
 
@@ -180,11 +207,37 @@
     return { golden: Math.round(golden), items: items };
   }
 
+  // uses up a permanent upgrade that's at home. False when there's none, or enough of them already
+  function usePerk(d, item) {
+    if (!item.perk || !d.items[item.id] || (d.perks[item.id] || 0) >= item.most) return false;
+    add(d.items, item.id, -1);
+    d.perks[item.id] = (d.perks[item.id] || 0) + 1;
+    return true;
+  }
+  // the special things after the nth battle, as ids
+  function finds(d, place, n, who, random) {
+    var last = !place.wild && n === place.enemies.length - 1;
+    var spot = place.wild ? 'wild' : !last ? 'battle' : place.dungeon ? 'dungeon' : 'end';
+    function one(chances, list) {
+      if (random() * 100 >= chances[spot] * (1 + who.stats.luck / 100) || !list.length) return null;
+      return list[Math.floor(random() * list.length)].id;
+    }
+    var aliens = SET.items.filter(function (i) { return i.alien && i.from <= place.level; });
+    function have(id) { return (d.items[id] || 0) + (d.run && d.run.bag[id] || 0); }
+    var missing = aliens.filter(function (i) { return !have(i.id); });
+    return [
+      one(SET.finds.aliens, missing.length ? missing : aliens),
+      one(SET.finds.perks, PERKS.filter(function (p) { return (d.perks[p.id] || 0) + have(p.id) < p.most; })),
+      one(SET.finds.flares, SET.items.filter(function (i) { return i.flare; }))
+    ].filter(Boolean);
+  }
+
   /* ---------------- the save ---------------- */
   function fresh() {
     return {
       machine: 0, items: {}, pack: 0,       // pack: which backpack
-      gear: { gas: 0, pizzas: 0 },          // which gas tank and pizza bag, counted from 1
+      gear: { gas: 0, pizzas: 0, eats: 0 }, // which gas tank, pizza bag and stomach, counted from 1
+      perks: {},                            // how many of each permanent upgrade were used
       bought: {},                           // what was ever bought in the machine. It unlocks what comes after
       map: '', paths: '',                   // what's been seen, and the safe paths
       places: {}, black: {},                // places: battles won in each. black: the dungeons' pizzas
@@ -256,11 +309,15 @@
     d.items = cleanBag(raw.items);
     d.pack = whole(raw.pack, SET.backpacks.length - 1);
     if (raw.gear) {
-      ['gas', 'pizzas'].forEach(function (what) { d.gear[what] = whole(raw.gear[what], GEAR[what].length); });
+      Object.keys(GEAR).forEach(function (what) { d.gear[what] = whole(raw.gear[what], GEAR[what].length); });
       d.refund = whole(raw.refund, 1e9);
     } else tradeGear(d, raw);
     d.refund += payBack(raw.items) + payBack(raw.run && raw.run.bag);
     d.bought = cleanBought(raw);
+    PERKS.forEach(function (p) {
+      var n = whole(raw.perks && raw.perks[p.id], p.most);
+      if (n) d.perks[p.id] = n;
+    });
     d.map = writeMap(readMap(raw.map));
     d.places = cleanPlaces(raw.places);
     d.paths = cleanPaths(raw.paths, d.places);
@@ -311,13 +368,12 @@
     return run;
   }
   function isSafe(run, place) { return (run.places[place.key] || 0) >= place.enemies.length; }
-  // place: the haven, which can't be used again on this delivery
-  function rest(d, who, place) {
+  // place: the haven, which can't be used again on this delivery. Only pizzas give health back
+  function rest(d, place) {
     var run = d.run;
     run.used[place.key] = 1;
     run.gas = maxGas(d);
     run.pizzas = maxPizzas(d);
-    run.hp = maxHealth(who, run.bag);
   }
 
   window.PIZZA_DELIVERY = {
@@ -325,9 +381,9 @@
     tile: tile, key: key, steps: steps, enemyAt: enemyAt, tierAt: tierAt,
     meets: meets, wildAt: wildAt, pave: pave, eatHeals: eatHeals,
     readMap: readMap, writeMap: writeMap, look: look,
-    weight: weight, maxGas: maxGas, maxPizzas: maxPizzas, weapons: weapons, having: having, maxHealth: maxHealth,
+    weight: weight, maxGas: maxGas, maxPizzas: maxPizzas, maxEats: maxEats, boosted: boosted, finds: finds, perks: PERKS, usePerk: usePerk, weapons: weapons, having: having, maxHealth: maxHealth,
     wares: wares, gear: GEAR,
-    stat: stat, add: add, sells: sells, hitChance: hitChance, dodgeChance: dodgeChance, loot: loot,
+    stat: stat, add: add, sells: sells, hitChance: hitChance, critChance: critChance, strike: strike, strikeBack: strikeBack, loot: loot,
     fresh: fresh, clean: clean, embark: embark, bank: bank, isSafe: isSafe, rest: rest
   };
 })();

@@ -334,6 +334,19 @@
     tone('square', 90, 40, SET.effectsVolume * 0.25, ctx.currentTime, 0.18);
     tone('triangle', 1568, 1568, SET.effectsVolume * 0.35, ctx.currentTime + 0.16, 0.25);
   }
+  // a hit in a battle. who got hit: 'them', 'you', or 'miss' for nobody. crit: a much bigger one
+  function hit(who, crit) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var now = ctx.currentTime, vol = SET.effectsVolume, wobble = 0.9 + Math.random() * 0.2;
+    if (who === 'miss') return breath(now, 0.2, vol * 0.5, 1100 * wobble);        // a swoosh
+    var you = who === 'you', long = crit ? 0.3 : 0.16;
+    tone('sine', (you ? 130 : 230) * wobble, you ? 38 : 65, vol * (crit ? 1 : 0.7), now, long);    // the thud
+    breath(now, crit ? 0.14 : 0.07, vol * (crit ? 1.3 : 0.8), (you ? 650 : 1700) * wobble);       // the smack
+    if (!crit) return;
+    if (you) tone('sawtooth', 95, 32, vol * 0.4, now + 0.03, 0.4);
+    else [1760, 2637].forEach(function (f, i) { tone('triangle', f, f, vol * 0.35, now + 0.04 + i * 0.06, 0.3); });
+  }
   /* ---------------- the people out there in The Deliverer ----------------
      Each noise is a throat (a buzzing sound that slides through the pitches) and a mouth (a filter) */
   function throat(type, pitches, long, vol, mouth, narrow, shake, shakes, late) {
@@ -480,6 +493,7 @@
     controls: controls,
     reward: reward,
     crunch: crunch,
+    hit: hit,
     creepy: creepy,
     dread: dread,
     music: function (name) { wanted = name; update(); }

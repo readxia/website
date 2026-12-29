@@ -15,7 +15,8 @@
 
   // the save is replaced now and then, so always ask for it
   function D() { return VAULT.state().deliverer; }
-  function person(id) { return VAULT.people.find(function (p) { return p.id === id; }); }
+  // with the permanent upgrades counted in
+  function person(id) { return RULES.boosted(D(), VAULT.people.find(function (p) { return p.id === id; })); }
   function mine() { return VAULT.people.filter(function (p) { return VAULT.state().people[p.id]; }); }
 
   /* ---------------- small helpers for drawing ---------------- */
@@ -43,14 +44,16 @@
   function fill(text, values) {
     return Object.keys(values).reduce(function (t, k) { return t.split('{' + k + '}').join(values[k]); }, text);
   }
-  // what an item does, in a few words. How much damage something does only shows when it hits somebody
+  // what an item does, in a few words
   function does(item) {
     var out = [];
-    if (item.damage) return item.joke;
+    if (item.damage) return fill(WORDS.swing, { n: item.damage });
     if (item.gas) out.push('+' + item.gas + ' gas');
     if (item.pizzas) out.push('+' + item.pizzas + ' pizzas');
     if (item.health) out.push('+' + item.health + ' health');
-    if (item.heals) out.push('heals ' + item.heals + ', one use');
+    if (item.eats) out.push('eat ' + item.eats + ' pizzas at once');
+    if (item.flare) out.push(WORDS.flare);
+    if (item.perk) out.push(fill(WORDS.perk, { n: item.adds, stat: WORDS.statNames[item.stat] }));
     if (!out.length) out.push('worth ' + RULES.sells(item) + ' golden pizzas');
     return out.join(', ');
   }
@@ -58,6 +61,8 @@
     var b = button('dl-item', '', onClick), text = el('span');
     text.append(el('b', '', item.name + (count > 1 ? ' \u00d7' + count : '')), el('span', 'dl-does', does(item)), el('small', '', 'weight ' + item.weight));
     b.title = item.joke;
+    b.classList.toggle('is-alien', !!item.alien);
+    b.classList.toggle('is-perk', !!item.perk);
     b.append(art(item.id), text);
     return b;
   }
@@ -87,7 +92,7 @@
     var d = D();
     tidy();
     // only made again when something on it changes, so a button never vanishes mid-click
-    var sign = JSON.stringify([d.items, d.gear, d.bought, d.pack, d.places, d.black, d.mascot, d.kit, d.run && [d.run.x, d.run.y], d.map, d.paths, VAULT.state().people]);
+    var sign = JSON.stringify([d.items, d.gear, d.perks, d.bought, d.pack, d.places, d.black, d.mascot, d.kit, d.run && [d.run.x, d.run.y], d.map, d.paths, VAULT.state().people]);
     if (sign !== drawn || !ui) { drawn = sign; build(); }
     if (d.refund) {                 // see tradeGear and payBack in deliverer-rules.js
       VAULT.state().goldenPizzas += d.refund;
@@ -140,11 +145,13 @@
         b.dataset.k = 'who-' + p.id;
         b.title = p.name;
         b.setAttribute('aria-label', p.name);
-        b.setAttribute('aria-pressed', p === who);
+        b.setAttribute('aria-pressed', !!who && p.id === who.id);
         b.append(pic('mascots/' + p.id));
         row.append(b);
       });
       crew.append(el('h3', '', who ? WORDS.who + ' ' + who.name : WORDS.who), row);
+      var perks = perkRow(d);
+      if (perks.firstChild) crew.append(perks);
       if (who) crew.append(statBars(who)); else crew.append(el('p', 'tr-quiet', WORDS.whoNone));
 
       var bag = el('div', 'dl-panel dl-bag'), home = el('div', 'dl-panel'), inBag = el('div', 'dl-rows'), atHome = el('div', 'dl-rows');
@@ -155,7 +162,13 @@
         if (kit[item.id]) inBag.append(slim(item, kit[item.id], 'kit-', function () { RULES.add(D().kit, item.id, -1); say(''); VAULT.changed(); }));
         if (n < 1) return;
         var line = el('div', 'dl-row');
-        line.append(slim(item, n, 'inv-', function () { packItem(item); }));
+        line.append(slim(item, n, 'inv-', function () { if (item.perk) usePerk(item); else packItem(item); }));
+        if (item.perk) {
+          var use = button('dl-small dl-use', WORDS.perkUse, function () { usePerk(item); });
+          use.dataset.k = 'use-' + item.id;
+          use.setAttribute('aria-label', 'Use one ' + item.name);
+          line.append(use);
+        }
         if (sells) {
           var sell = button('dl-small', 'sell \u00b7 ' + sells, function () { sellItem(item); });
           sell.dataset.k = 'sell-' + item.id;
@@ -260,16 +273,38 @@
     var b = button('dl-item', '', onClick), text = el('span');
     text.append(el('b', '', item.name + (count > 1 ? ' \u00d7' + count : '')), el('span', 'dl-does', does(item)));
     b.title = item.joke;
+    b.classList.toggle('is-alien', !!item.alien);
+    b.classList.toggle('is-perk', !!item.perk);
     b.dataset.k = key + item.id;
-    b.append(art(item.id), text, el('small', '', 'weight ' + item.weight));
+    b.append(art(item.id), text);
+    if (!item.perk) b.append(el('small', '', 'weight ' + item.weight));
     return b;
+  }
+  // the permanent upgrades, once any were used
+  function perkWords(text, p, have) { return fill(text, { name: p.name, have: have, all: p.most, n: have * p.adds, stat: WORDS.statNames[p.stat] }); }
+  function usePerk(p) {
+    if (!RULES.usePerk(D(), p)) return say(perkWords(WORDS.perkFull, p, p.most));
+    say(perkWords(WORDS.perkUsed, p, D().perks[p.id]));
+    if (sound) sound.reward(false);
+    VAULT.changed();
+  }
+  function perkRow(d) {
+    var row = el('div', 'dl-perks');
+    RULES.perks.forEach(function (p) {
+      var have = d.perks[p.id], chip = el('span');
+      if (!have) return;
+      chip.title = perkWords(WORDS.perkTitle, p, have);
+      chip.append(art(p.id), el('b', '', have + ' / ' + p.most));
+      row.append(chip);
+    });
+    return row;
   }
   function statBars(p) {
     var box = el('span', 'dl-stats'), healthiest = Math.max.apply(null, VAULT.people.map(function (o) { return o.stats.health; }));
     STATS.forEach(function (s) {
       var row = el('span');
       row.title = WORDS.stats[s];
-      row.append(el('small', '', s), meter(p.stats[s] / (s === 'health' ? healthiest : 100)), el('b', '', RULES.stat(p, s)));
+      row.append(el('small', '', WORDS.statNames[s]), meter(p.stats[s] / (s === 'health' ? healthiest : 100)), el('b', '', RULES.stat(p, s)));
       box.append(row);
     });
     return box;
@@ -666,20 +701,14 @@
   }
   function focusOn(b) { b.dataset.first = ''; return b; }
 
-  // what they're carrying, with buttons to drop it. changed runs after anything is
-  function bagList(run, changed) {
+  // what they're carrying, with buttons to drop it. changed runs after anything is.
+  // fire: what a flare gun does, where it can be used
+  function bagList(run, changed, fire) {
     var box = el('div', 'dl-list'), who = person(run.who);
     Object.keys(run.bag).forEach(function (id) {
-      var item = ITEMS[id], row = el('div', 'dl-row'), card = itemCard(item, run.bag[id], function () { if (item.heals) drink(); });
-      function drink() {
-        var most = RULES.maxHealth(who, run.bag);
-        if (run.hp >= most) return;
-        RULES.add(run.bag, id, -1);
-        run.hp = Math.min(most, run.hp + item.heals);
-        changed();
-      }
+      var item = ITEMS[id], row = el('div', 'dl-row'), card = itemCard(item, run.bag[id], function () {});
       row.append(card);
-      if (item.heals) row.append(button('dl-small', 'use', drink));
+      if (item.flare && fire) row.append(button('tr-gold', WORDS.fire, function () { RULES.add(run.bag, id, -1); fire(); }));
       row.append(button('dl-small', 'drop', function () {
         RULES.add(run.bag, id, -1);
         run.hp = Math.min(run.hp, RULES.maxHealth(who, run.bag));
@@ -702,7 +731,7 @@
       var up = button('dl-small', sure ? 'Really give up? Everything is lost' : 'Give up', function () {
         if (sure) { closeScene(); die(fill(WORDS.gaveUp, { who: person(run.who).name })); } else { sure = true; draw(); }
       });
-      scene.box.replaceChildren(el('h2', '', loadText(run)), bagList(run, function () { VAULT.changed(); draw(); }),
+      scene.box.replaceChildren(el('h2', '', loadText(run)), bagList(run, function () { VAULT.changed(); draw(); }, comeHome),
         focusOn(button('tr-gold', 'Close', closeScene)), up);
     }
     draw();
@@ -730,7 +759,7 @@
     var run = D().run;
     run.at = null;
     if (rested) {
-      RULES.rest(D(), person(run.who), place);
+      RULES.rest(D(), place);
       if (sound) sound.ding(true);
     }
     VAULT.changed();
@@ -781,7 +810,7 @@
 
     var acts = el('div', 'dl-acts'), moves = [];
     scene.keys = {};
-    function move(id, name, every, use, left) {
+    function move(id, name, every, use, left, about) {
       var key = String(moves.length + 1), m = { wait: 0, every: every, left: left };
       m.go = function () {
         if (done || wait > 0 || m.wait > 0 || (left && !left())) return;
@@ -793,7 +822,9 @@
       m.shade = el('i');
       m.count = el('em');
       if (id === 'fists') m.btn.append(el('span', 'dl-fist', '\u270a')); else m.btn.append(id === 'pizza' ? pic('../pizza') : art(id));
-      m.btn.append(el('b', '', name), m.count, m.shade);
+      var text = el('b', '', name);
+      if (about) text.append(el('small', '', about));
+      m.btn.append(text, m.count, m.shade);
       if (moves.length < 9) { m.btn.append(el('kbd', '', key)); scene.keys[key] = m.go; }
       moves.push(m);
       acts.append(m.btn);
@@ -802,14 +833,15 @@
     RULES.weapons(run.bag).forEach(function (w) {
       move(w.id, w.name, w.every, function () {
         lunge(you.img, 1);
-        if (Math.random() * 100 < RULES.hitChance(who, enemy)) hurt(w.damage); else pop(them, 'dodged', 'is-miss');
-      });
+        var hit = RULES.strike(who, w, enemy, Math.random);
+        if (sound) sound.hit(hit.damage ? 'them' : 'miss', hit.crit);
+        if (hit.damage) hurt(hit); else pop(them, WORDS.missed, 'is-miss');
+      }, null, fill(WORDS.swing, { n: w.damage }));
     });
-    move('pizza', 'Eat a pizza', SET.eatEvery, function () { run.pizzas--; heal(RULES.eatHeals(most)); }, function () { return run.pizzas; });
-    RULES.having(run.bag, 'heals').forEach(function (h) {
-      move(h.id, h.name, h.cooldown, function () { RULES.add(run.bag, h.id, -1); heal(h.heals); },
-        function () { return run.bag[h.id] || 0; });
-    });
+    // one for every stomach, each with its own timer
+    for (var s = 0; s < RULES.maxEats(D()); s++) {
+      move('pizza', WORDS.eat, SET.eatEvery, function () { run.pizzas--; heal(RULES.eatHeals(most)); }, function () { return run.pizzas; });
+    }
 
     function pop(who, text, className) {
       var p = el('span', 'dl-pop ' + className, text);
@@ -826,10 +858,10 @@
       pop(you, '+' + n, 'is-heal');
       if (sound) sound.click();
     }
-    function hurt(n) {
-      hp = Math.max(0, hp - n);
-      pop(them, '-' + n, 'is-hit');
-      if (sound) sound.click();
+    function popHit(who, hit) { pop(who, (hit.crit ? WORDS.critical : '') + '-' + hit.damage, hit.crit ? 'is-hit is-crit' : 'is-hit'); }
+    function hurt(hit) {
+      hp = Math.max(0, hp - hit.damage);
+      popHit(them, hit);
       if (!hp) win();
     }
     function win() {
@@ -838,7 +870,7 @@
       var got = RULES.loot(place, n, who, Math.random);
       if (run.wild) run.wild.won = 1; else run.places[place.key] = n + 1;
       run.golden += got.golden;
-      run.found = got.items;
+      run.found = RULES.finds(D(), place, n, who, Math.random).concat(got.items);
       if (place.dungeon && RULES.isSafe(run, place)) run.black[place.dungeon] = 1;
       if (RULES.isSafe(run, place)) {
         T.seen = RULES.readMap(run.map);
@@ -874,11 +906,12 @@
         next += enemy.every;
         lunge(them.img, -1);
         if (sound && Math.random() < 0.5) sound.creepy(noise, 0.55);
-        if (Math.random() * 100 < RULES.dodgeChance(who)) pop(you, 'dodged', 'is-miss');
+        var hit = RULES.strikeBack(who, enemy, Math.random);
+        if (sound) sound.hit(hit.damage ? 'you' : 'miss', hit.crit);
+        if (!hit.damage) pop(you, WORDS.dodged, 'is-miss');
         else {
-          run.hp = Math.max(0, run.hp - enemy.damage);
-          pop(you, '-' + enemy.damage, 'is-hit');
-          if (sound) sound.crunch();
+          run.hp = Math.max(0, run.hp - hit.damage);
+          popHit(you, hit);
           if (!run.hp) { done = true; draw(); return die(fill(WORDS.beaten, { enemy: enemy.name })); }
         }
       }
@@ -938,7 +971,7 @@
       run.at = run.wild = null;
       run.found = [];
       run.quiet = 0;
-      if (safe) RULES.rest(D(), who, place);
+      if (safe) RULES.rest(D(), place);
       VAULT.changed();
       closeScene();
       if (safe) note(WORDS.haven);
