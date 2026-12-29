@@ -499,8 +499,8 @@
     side.append(el('h2', '', who.name), rarity(), el('p', '', who.about),
       el('p', 'tr-quiet', (level ? WORDS.copies.replace('{n}', level).replace('{max}', SET.maxCopies) : WORDS.notYet) + ' \u00b7 ' +
         (who.chest ? WORDS.onlyIn.replace('{chest}', who.chest.name) : WORDS.everyChest)));
-    if (TRIP) {
-      side.append(el('p', 'tr-quiet', Object.keys(who.stats).map(function (s) { return s[0].toUpperCase() + s.slice(1) + ' ' + who.stats[s]; }).join(' \u00b7 ')));
+    if (window.PIZZA_DELIVERY) {
+      side.append(el('p', 'tr-quiet', Object.keys(who.stats).map(function (s) { return s[0].toUpperCase() + s.slice(1) + ' ' + PIZZA_DELIVERY.stat(who, s); }).join(' \u00b7 ')));
     }
     side.append(el('h3', '', level ? WORDS.atNow.replace('{n}', level) : WORDS.atOne), list, el('h3', '', WORDS.perLevel), table,
       el('p', 'tr-quiet', WORDS.afterMax.replace('{max}', SET.maxCopies).replace('{n}', golden(SET.extraCopyGolden))));

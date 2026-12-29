@@ -16,10 +16,15 @@ window.PIZZA_SETTINGS = {
 
   /* ---------------- pace of the whole game ---------------- */
 
-  pizzasPerClick: 1,       // what a click is worth at the very start
+  pizzasPerClick: 3,       // what a click is worth at the very start
   priceGrowth: 1.15,       // each helper costs this much more than the last one (1.15 = 15% more)
+  slowAfter: 100,          // from this many of a helper on, the next ones get...
+  slowGrowth: 1.08,        // ...only 8% more expensive each, so having 500 is possible
+  buyAmounts: [1, 10, 50], // how many helpers one click can buy
+  comboClicks: 40,         // clicks in a row for a full combo, once an upgrade starts them
+  comboLasts: 1.5,         // seconds without a click before it's gone
   revealAt: 0.5,           // things show up once you've baked this much of their cost (0.5 = half)
-  upgradesShown: 4,        // most upgrades listed at once, cheapest first
+  upgradesShown: 6,        // upgrades listed at once, cheapest first. That many spots are always there
   awayHours: 8,            // helpers keep baking this long after someone leaves
   awaySpeed: 1,            // how fast they bake while away (1 = full speed, 0.5 = half, 0 = not at all)
   deliveryEvery: 120,      // seconds between deliveries, once an upgrade starts them
@@ -28,7 +33,8 @@ window.PIZZA_SETTINGS = {
   fingersShown: 30,        // most Extra fingers drawn around the pizza
   helpersShown: 10,        // most of each other helper drawn under it
   bounce: 0.04,            // how much the pizza bounces when helpers bake (0.04 = 4%, 0 = never)
-  luckyTimes: 10,          // what a lucky click multiplies by, once an upgrade starts them
+  luckyChance: 3,          // % of clicks that are lucky at the very start. All the upgrades together make it 55
+  luckyTimes: 10,          // what a lucky click multiplies by
 
   /* ---------------- music and sounds ----------------
      While a music line is blank "", the game plays its own built-in tune.
@@ -41,6 +47,7 @@ window.PIZZA_SETTINGS = {
     miniGameMusic: "",
     musicVolume: 0.35,     // 0 = silent, 1 = full
     effectsVolume: 0.5,    // the ding
+    creepyVolume: 0.12,    // the people in The Deliverer: growls, whispers, screeches
     gunVolume: 0.4,        // each shot
     clickVolume: 0.35,     // clicking the pizza yourself
     popVolume: 0.15,       // helpers baking a pizza
@@ -89,6 +96,14 @@ window.PIZZA_SETTINGS = {
     miniGamesTitle: "Pizza Arcade",
     upgradesTitle: "Upgrades",
     helpersTitle: "Helpers",
+    buyAll: "Buy all",
+    buyAmount: "How many helpers to buy at once",
+    moreUpgrades: "+{n} waiting",
+    noUpgrades: "Buy helpers to get some",
+    nextUpgrade: "Next upgrade at {n}",
+    allUpgrades: "Every upgrade reached",
+    milestones: "{n} of {all} quantity upgrades. {x}\u00d7 as fast together",
+    combo: "Combo {n}\u00d7",
     boughtTitle: "Upgrades you own",
     boughtCount: "{n} of {all}",
     mysteryName: "???",
@@ -98,6 +113,7 @@ window.PIZZA_SETTINGS = {
     welcomeButton: "Back to work",
     delivery: "Delivery! +{n}",
     lucky: "Lucky! +{n}",
+    luckyNow: "{n}% lucky clicks",
     eruption: "Eruption! {n}\u00d7",
     erupting: "eruption {n}\u00d7, {time}s left",
     play: "Play",
@@ -113,20 +129,64 @@ window.PIZZA_SETTINGS = {
   },
 
   /* ---------------- click upgrades ----------------
-     Each can be bought once.
-     times:   multiplies what a click is worth (2 = double)
-     percent: each click also earns this % of your pizzas per second
-     Use either one, or both. */
+     Each can be bought once. The game writes the line saying what they do.
+     times:       multiplies what a click is worth (2 = double)
+     percent:     each click also earns this % of your pizzas per second
+     clickBoost:  every click is worth this % more in total
+     combo:       clicking fast builds up to this % more
+     luckyChance: this % more of your clicks are lucky, worth luckyTimes as much
+     luckyTimes:  lucky clicks are worth this much more */
 
   clickUpgrades: [
-    { id: "click1", name: "PRO X3 SUPERSTRIKE", joke: "Clicks are worth twice as much", cost: 100, times: 2 },
-    { id: "click2", name: "Artisan Mousepad", joke: "Clicks are worth twice as much", cost: 1500, times: 2 },
-    { id: "click3", name: "140ms reaction speed", joke: "Clicks also earn 2% of your per second", cost: 30_000, percent: 2 },
-    { id: "click4", name: "Gamer reflexes", joke: "Clicks earn another 3% of your per second", cost: 2_000_000, percent: 3 },
-    { id: "click5", name: "Pure aura", joke: "Clicks earn another 5% of your per second", cost: 100_000_000, percent: 5 },
-    { id: "click6", name: "Zero ping", joke: "Clicks earn another 3% of your per second", cost: 25_000_000_000, percent: 3 },
-    { id: "click7", name: "Aimbot (legal)", joke: "Clicks earn another 4% of your per second", cost: 10_000_000_000_000, percent: 4 },
-    { id: "click8", name: "Final boss fingers", joke: "Clicks earn another 5% of your per second", cost: 5_000_000_000_000_000, percent: 5 },
+    { id: "click1", name: "PRO X3 SUPERSTRIKE", joke: "The box says it's 3% lighter", cost: 100, times: 2 },
+    { id: "click2", name: "Artisan Mousepad", joke: "Hand stretched, stone baked", cost: 1000, times: 3 },
+    { id: "click3", name: "140ms reaction speed", joke: "On a good day", cost: 25_000, percent: 3 },
+    { id: "click4", name: "Gamer reflexes", joke: "Caught the falling slice", cost: 1_500_000, percent: 4 },
+    { id: "click5", name: "Pure aura", joke: "The pizza clicks itself out of respect", cost: 75_000_000, percent: 5 },
+    { id: "click6", name: "Zero ping", joke: "You live inside the server now", cost: 20_000_000_000, percent: 5 },
+    { id: "click7", name: "Aimbot (legal)", joke: "We asked", cost: 8_000_000_000_000, percent: 6 },
+    { id: "click8", name: "Final boss fingers", joke: "They have a health bar", cost: 4_000_000_000_000_000, percent: 7 },
+    { id: "click9", name: "Finger warm-up", joke: "Stretch first, champions do", cost: 5000, combo: 50 },
+    { id: "click10", name: "Energy drink", joke: "Pepperoni flavor", cost: 250_000, clickBoost: 25 },
+    { id: "click11", name: "Drum solo", joke: "The neighbors love it", cost: 12_000_000, combo: 50 },
+    { id: "click12", name: "Four-leaf basil", joke: "Found in the garden, obviously", cost: 1_000_000_000, luckyChance: 5 },
+    { id: "click13", name: "Mechanical switches", joke: "Clicky. So very clicky", cost: 400_000_000_000, clickBoost: 25 },
+    { id: "click14", name: "Lucky slice", joke: "Never eat it", cost: 100_000_000_000_000, luckyTimes: 5 },
+    { id: "click15", name: "Both hands", joke: "The other one was right there", cost: 200_000_000_000_000_000, clickBoost: 50 },
+    { id: "click16", name: "One with the pizza", joke: "It was clicking you the whole time", cost: 1e21, percent: 10 },
+    // these make more and more of your clicks lucky
+    { id: "click17", name: "Lucky penny", joke: "Found it in your own tip jar", cost: 400, luckyChance: 2 },
+    { id: "click18", name: "Wishbone", joke: "From the chicken pizza", cost: 60_000, luckyChance: 3 },
+    { id: "click19", name: "Horseshoe", joke: "The horse still delivers on time", cost: 6_000_000, luckyChance: 4 },
+    { id: "click20", name: "Fortune cookie", joke: "It says: click again", cost: 3_000_000_000_000, luckyChance: 6 },
+    { id: "click21", name: "Loaded dice", joke: "Every side is pepperoni", cost: 20_000_000_000_000_000, luckyChance: 7 },
+    { id: "click22", name: "Golden cat", joke: "It waves every time you click", cost: 5e19, luckyChance: 8 },
+  ],
+
+  /* ---------------- quantity upgrades ----------------
+     Every helper gets one of these at each number owned.
+     times: how much faster that helper gets. The price is what the next helper costs, times milestoneCost */
+
+  milestoneCost: 12,
+  milestones: [
+    { own: 10, times: 2, name: "Fresh", joke: "Still warm" },
+    { own: 20, times: 1.5, name: "Extra crispy", joke: "You can hear it from here" },
+    { own: 30, times: 1.5, name: "Family size", joke: "For a family of one" },
+    { own: 40, times: 1.5, name: "Stuffed crust", joke: "Stuffed with what? Don't worry" },
+    { own: 50, times: 1.5, name: "Wood fired", joke: "The smoke alarm agrees" },
+    { own: 60, times: 1.5, name: "Double cheese", joke: "Then double it again" },
+    { own: 70, times: 1.5, name: "Deep dish", joke: "Bring a spoon" },
+    { own: 80, times: 1.5, name: "Truffle", joke: "Costs more, smells like it" },
+    { own: 90, times: 1.5, name: "Award winning", joke: "You printed the award" },
+    { own: 100, times: 2.5, name: "Legendary", joke: "Songs will be sung about lunch" },
+    { own: 150, times: 2.5, name: "Golden", joke: "Please don't bite it" },
+    { own: 200, times: 2.5, name: "Diamond", joke: "Bad for the oven, great for business" },
+    { own: 250, times: 2.5, name: "Cosmic", joke: "Topped with stardust" },
+    { own: 300, times: 2.5, name: "Forbidden", joke: "Contains pineapple" },
+    { own: 350, times: 2.5, name: "Infinite", joke: "You counted twice" },
+    { own: 400, times: 2.5, name: "Interdimensional", joke: "Delivered before it's ordered" },
+    { own: 450, times: 2.5, name: "Mythical", joke: "Nobody will believe you" },
+    { own: 500, times: 10, name: "Final form", joke: "This was only the warm-up" },
   ],
 
   /* ---------------- mini games ----------------
@@ -135,6 +195,9 @@ window.PIZZA_SETTINGS = {
      So they stay worth playing however big the pizzeria gets. Every hit pays the same.
 
      rewardMinutes: minutes of baking an average round pays. Pricier games pay a little more.
+     upgrades:      bought once each, after the game itself. pays: this % more. golden: golden
+                    pizzas for every 10 hits. rush: seconds of eruption after a round with at
+                    least half of averageHits
      averageHits:   how many hits count as an average round. Someone who gets 2.5 times
                     that (125, 75 and 130, a top 5% player) earns 2.5 times as much. */
 
@@ -149,13 +212,19 @@ window.PIZZA_SETTINGS = {
       joke: "Shoot the pizzas!",
       cost: 10_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 2,
+      rewardMinutes: 3,
       averageHits: 50,
       seconds: 30,         // length of a round
       targets: 3,          // pizzas on screen at once
       columns: 5,          // size of the grid they pop up in
       rows: 5,
-      targetSize: 1.2      // 1.5 = 50% bigger, 0.5 = half the size
+      targetSize: 1.2,     // 1.5 = 50% bigger, 0.5 = half the size
+      upgrades: [
+        { name: "Bigger prize wall", joke: "The top shelf is still fake", cost: 150_000, pays: 50 },
+        { name: "Hot streak", joke: "The helpers were watching", cost: 50_000_000, rush: 20 },
+        { name: "Ticket machine", joke: "It only prints gold", cost: 1_000_000_000, golden: 2 },
+        { name: "Grid master", joke: "You see it when you close your eyes", cost: 100_000_000_000_000, pays: 100 }
+      ]
     },
 
     {
@@ -166,13 +235,19 @@ window.PIZZA_SETTINGS = {
       joke: "Test your pizza accuracy!",
       cost: 100_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 2.25,
+      rewardMinutes: 3.5,
       averageHits: 30,
       seconds: 30,
       targets: 5,
       width: 10,           // the part of the wall they show up on, in meters
       height: 4.5,
-      targetSize: 0.35
+      targetSize: 0.35,
+      upgrades: [
+        { name: "Sharper pepperoni", joke: "Aim for the middle one", cost: 1_500_000, pays: 50 },
+        { name: "Crowd goes wild", joke: "The crowd is ten toasters", cost: 150_000_000, rush: 25 },
+        { name: "Golden bullets", joke: "Terrible for the budget", cost: 3_000_000_000, golden: 3 },
+        { name: "One tap", joke: "They call it a hobby", cost: 500_000_000_000_000, pays: 100 }
+      ]
     },
 
     {
@@ -183,7 +258,7 @@ window.PIZZA_SETTINGS = {
       joke: "Tactical visor for pizzas!",
       cost: 1_000_000,
       pays: "Every shot that lands pays {n}",
-      rewardMinutes: 2.5,
+      rewardMinutes: 4,
       averageHits: 52,     // out of 270 shots
       seconds: 30,
       shotsPerSecond: 9,
@@ -193,7 +268,13 @@ window.PIZZA_SETTINGS = {
       jumpHeight: 1,       // meters
       jumpTime: 0.8,       // seconds in the air
       headHeight: 1.65,    // meters off the ground, like the head of someone standing
-      targetSize: 0.6
+      targetSize: 0.6,
+      upgrades: [
+        { name: "Smooth wrist", joke: "Buttered, even", cost: 15_000_000, pays: 50 },
+        { name: "Victory lap", joke: "Everybody jogs", cost: 500_000_000, rush: 30 },
+        { name: "Gold tracer rounds", joke: "You can see where the money went", cost: 10_000_000_000, golden: 3 },
+        { name: "Locked in", joke: "Hasn't blinked since Tuesday", cost: 2_000_000_000_000_000, pays: 100 }
+      ]
     },
   ],
 
@@ -278,16 +359,19 @@ window.PIZZA_SETTINGS = {
     },
 
     // in every chest. These are who you get when the 50/50 is lost
-    // stats are 0 to 10, and count on deliveries (deliverer-settings.js says what each one does):
-    // accuracy hits more, health is health, dexterity dodges more, luck finds more
+    // stats count on deliveries, and are shown in the game exactly as they are here:
+    //   accuracy    % of attacks that hit. Quick enemies take some off
+    //   health      what they start with, before any armor
+    //   dexterity   % of enemy attacks they dodge (75 at most)
+    //   luck        % more golden pizzas from battles, and that much more chance of finding an item
     standard: [
-      { id: "diavola", name: "Orange", about: "Character coming soon", stats: { accuracy: 9, health: 4, dexterity: 5, luck: 2 }, power: { kind: "clicks", start: 25, level: 10, max: 200 } },
-      { id: "quattro", name: "Yellow", about: "Character coming soon", stats: { accuracy: 5, health: 4, dexterity: 4, luck: 7 }, power: { kind: "arcade", start: 25, level: 15, max: 300 } },
-      { id: "burrata", name: "Light Blue", about: "Character coming soon", stats: { accuracy: 4, health: 9, dexterity: 3, luck: 4 }, power: { kind: "night", start: 50, level: 25, max: 500 } },
-      { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 5, health: 5, dexterity: 8, luck: 2 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
-      { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 3, health: 10, dexterity: 2, luck: 5 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
-      { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 5, health: 5, dexterity: 5, luck: 5 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
-      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 4, health: 3, dexterity: 7, luck: 6 }, power: { kind: "rumble", start: 15, level: 5, max: 90 } },
+      { id: "diavola", name: "Orange", about: "Character coming soon", stats: { accuracy: 95, health: 72, dexterity: 20, luck: 10 }, power: { kind: "clicks", start: 25, level: 10, max: 200 } },
+      { id: "quattro", name: "Yellow", about: "Character coming soon", stats: { accuracy: 83, health: 72, dexterity: 16, luck: 35 }, power: { kind: "arcade", start: 25, level: 15, max: 300 } },
+      { id: "burrata", name: "Light Blue", about: "Character coming soon", stats: { accuracy: 80, health: 112, dexterity: 12, luck: 20 }, power: { kind: "night", start: 50, level: 25, max: 500 } },
+      { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 83, health: 80, dexterity: 32, luck: 10 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
+      { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 77, health: 120, dexterity: 8, luck: 25 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
+      { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 83, health: 80, dexterity: 20, luck: 25 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
+      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 80, health: 64, dexterity: 28, luck: 30 }, power: { kind: "rumble", start: 15, level: 5, max: 90 } },
     ],
 
     // each chest's own limited mascot
@@ -296,19 +380,19 @@ window.PIZZA_SETTINGS = {
         id: "royal",
         name: "Royal Crust Chest",
         color: "#d3202c",
-        limited: { id: "margherita", name: "Red", about: "Character coming soon", stats: { accuracy: 9, health: 8, dexterity: 5, luck: 4 }, power: { kind: "chests", start: 100, level: 25, max: 900 } }
+        limited: { id: "margherita", name: "Red", about: "Character coming soon", stats: { accuracy: 95, health: 104, dexterity: 20, luck: 20 }, power: { kind: "chests", start: 100, level: 25, max: 900 } }
       },
       {
         id: "midnight",
         name: "Midnight Truffle Chest",
         color: "#8a5cf0",
-        limited: { id: "truffle", name: "Purple", about: "Character coming soon", stats: { accuracy: 6, health: 4, dexterity: 9, luck: 7 }, power: { kind: "hits", start: 10, level: 3, max: 100 } }
+        limited: { id: "truffle", name: "Purple", about: "Character coming soon", stats: { accuracy: 86, health: 72, dexterity: 36, luck: 35 }, power: { kind: "hits", start: 10, level: 3, max: 100 } }
       },
       {
         id: "garden",
         name: "Secret Garden Chest",
         color: "#35a566",
-        limited: { id: "basil", name: "Green", about: "Character coming soon", stats: { accuracy: 5, health: 6, dexterity: 5, luck: 10 }, power: { kind: "grows", start: 30, level: 10, max: 300 } }
+        limited: { id: "basil", name: "Green", about: "Character coming soon", stats: { accuracy: 83, health: 88, dexterity: 20, luck: 50 }, power: { kind: "grows", start: 30, level: 10, max: 300 } }
       },
     ],
 
@@ -425,7 +509,7 @@ window.PIZZA_SETTINGS = {
        deliverySeconds: 15   each delivery brings 15 more seconds' worth of pizzas
        deliverySooner: 40    40 seconds less between deliveries
        luckyChance: 3        3% more clicks are lucky
-       luckyTimes: 10        lucky clicks are worth 10x more than before (10x becomes 20x)
+       luckyTimes: 5         lucky clicks are worth 5x more than before (10x becomes 15x)
        mentor: 1             every one you own makes all the helpers above it in the shop 1% faster
        eruptSeconds: 15      eruptions last 15 more seconds. Mini games don't pay extra during one
        eruptTimes: 1         eruptions are 1x stronger than before (3x becomes 4x)
@@ -436,6 +520,7 @@ window.PIZZA_SETTINGS = {
   helpers: [
     {
       id: "finger",
+      clickMilestones: 5,  // each of its quantity upgrades also makes clicks worth 5% more
       aroundPizza: true,   // drawn in a ring around the pizza instead of under it
       name: "Extra finger",
       joke: "Clicks so you don't have to",
@@ -553,13 +638,13 @@ window.PIZZA_SETTINGS = {
       joke: "Nobody knows how it makes pizzas",
       cost: 400_000_000,
       perSecond: 60_000,
-      // is just lucky. Some of your clicks are suddenly worth a lot more
+      // is just lucky. More of your clicks are lucky, and lucky clicks are worth more
       upgrades: [
-        { own: 1, name: "Wipe your feet", joke: "Something happened when you did", cost: 2_000_000_000, luckyChance: 3 },
-        { own: 5, name: "Ancient barrel", joke: "It was under the mat the whole time", cost: 6_000_000_000, luckyTimes: 10 },
-        { own: 15, name: "Welcome home", joke: "The mat means it", cost: 30_000_000_000, luckyChance: 2 },
-        { own: 30, name: "Bonus stage", joke: "Nobody knows how you got here", cost: 300_000_000_000, luckyTimes: 20 },
-        { own: 60, name: "A mat for the mat", joke: "It was getting dirty", cost: 400_000_000_000_000, times: 5, luckyChance: 1 },
+        { own: 1, name: "Wipe your feet", joke: "Something happened when you did", cost: 2_000_000_000, luckyChance: 5 },
+        { own: 5, name: "Ancient barrel", joke: "It was under the mat the whole time", cost: 6_000_000_000, luckyTimes: 5 },
+        { own: 15, name: "Welcome home", joke: "The mat means it", cost: 30_000_000_000, luckyChance: 5 },
+        { own: 30, name: "Bonus stage", joke: "Nobody knows how you got here", cost: 300_000_000_000, luckyTimes: 10 },
+        { own: 60, name: "A mat for the mat", joke: "It was getting dirty", cost: 400_000_000_000_000, times: 5, luckyChance: 7 },
       ]
     },
 

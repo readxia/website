@@ -43,15 +43,14 @@
   function fill(text, values) {
     return Object.keys(values).reduce(function (t, k) { return t.split('{' + k + '}').join(values[k]); }, text);
   }
-  // what an item does, in a few words
+  // what an item does, in a few words. How much damage something does only shows when it hits somebody
   function does(item) {
     var out = [];
+    if (item.damage) return item.joke;
     if (item.gas) out.push('+' + item.gas + ' gas');
     if (item.pizzas) out.push('+' + item.pizzas + ' pizzas');
-    if (item.damage) out.push(item.damage + ' damage every ' + item.every + 's');
-    if (item.wear) out.push('+' + item.health + ' health (' + item.wear + ')');
+    if (item.health) out.push('+' + item.health + ' health');
     if (item.heals) out.push('heals ' + item.heals + ', one use');
-    if (item.throws) out.push(item.throws + ' damage, one use');
     if (!out.length) out.push('worth ' + RULES.sells(item) + ' golden pizzas');
     return out.join(', ');
   }
@@ -65,6 +64,7 @@
 
   /* ---------------- the tab ---------------- */
   var place = document.querySelector('.dl'), ui = null, drawn = '', message = '';
+  var shelfOpen = 0, view = 'pack';        // what's open in the machine, and which half shows on a phone
 
   function capacity() { return SET.backpacks[D().pack].carries; }
   // what was packed last time, as far as it's still there
@@ -87,128 +87,189 @@
     var d = D();
     tidy();
     // only made again when something on it changes, so a button never vanishes mid-click
-    var sign = JSON.stringify([d.items, d.pack, d.places, d.black, d.mascot, d.kit, d.run && [d.run.x, d.run.y], d.map, VAULT.state().people]);
+    var sign = JSON.stringify([d.items, d.gear, d.bought, d.pack, d.places, d.black, d.mascot, d.kit, d.run && [d.run.x, d.run.y], d.map, d.paths, VAULT.state().people]);
     if (sign !== drawn || !ui) { drawn = sign; build(); }
+    if (d.refund) {                 // see tradeGear and payBack in deliverer-rules.js
+      VAULT.state().goldenPizzas += d.refund;
+      say(fill(WORDS.traded, { n: fmt(d.refund) }));
+      d.refund = 0;
+      setTimeout(VAULT.changed);
+    }
     var golden = VAULT.state().goldenPizzas;
     setText(ui.golden, fmt(golden) + ' golden pizzas');
     ui.buys.forEach(function (b) { b.btn.setAttribute('aria-disabled', golden < b.cost); });
+    ui.shelves.forEach(function (s) { s.btn.classList.toggle('has-new', golden >= s.cost); });
   }
 
   function build() {
     var d = D(), who = person(d.mascot), kit = d.kit, load = RULES.weight(kit);
     var focused = place.contains(document.activeElement) && document.activeElement.dataset.k;
-    ui = { buys: [] };
-    var page = el('div', 'tr-in'), top = el('header', 'tr-top'), money = el('div', 'tr-money'), purse = el('span');
+    var scrolled = {};
+    place.querySelectorAll('[data-scroll]').forEach(function (e) { scrolled[e.dataset.scroll] = e.scrollTop; });
+    ui = { buys: [], shelves: [] };
+    // always on screen: the money, and the button that starts it all
+    var page = el('div', 'tr-in dl-page'), top = el('header', 'tr-top'), money = el('div', 'tr-money'), purse = el('span');
+    page.dataset.view = view;
     ui.golden = el('span');
     purse.append(pic('golden'), ui.golden);
     money.append(purse);
-    top.append(el('h2', '', WORDS.title), money);
-
-    // 1. who goes
-    var crew = el('div', 'dl-crew');
-    mine().forEach(function (p) {
-      var card = button('dl-who', '', function () { D().mascot = p.id; VAULT.changed(); });
-      card.dataset.k = 'who-' + p.id;
-      card.setAttribute('aria-pressed', p === who);
-      card.append(pic('mascots/' + p.id), el('b', '', p.name), statBars(p));
-      crew.append(card);
-    });
-    if (!who) crew.append(el('p', 'tr-quiet', WORDS.whoNone));
-
-    // 2. what comes along
-    var pack = el('div', 'dl-pack'), left = el('div', 'dl-shelf'), right = el('div', 'dl-shelf dl-bag');
-    left.append(el('h4', '', WORDS.inventory));
-    right.append(el('h4', '', SET.backpacks[d.pack].name + ' \u00b7 ' + load + ' / ' + capacity()));
-    right.append(meter(load / capacity(), 'dl-load'));
-    var any = false;
-    SET.items.forEach(function (item) {
-      var home = (d.items[item.id] || 0) - (kit[item.id] || 0);
-      if (home > 0) {
-        any = true;
-        var row = el('div', 'dl-row'), card = itemCard(item, home, function () { packItem(item); });
-        card.dataset.k = 'inv-' + item.id;
-        var sell = button('dl-small', 'sell \u00b7 ' + RULES.sells(item), function () { sellItem(item); });
-        sell.dataset.k = 'sell-' + item.id;
-        sell.setAttribute('aria-label', 'Sell one ' + item.name + ' for ' + RULES.sells(item) + ' golden pizzas');
-        row.append(card, sell);
-        left.append(row);
-      }
-      if (kit[item.id]) {
-        var packed = itemCard(item, kit[item.id], function () { RULES.add(D().kit, item.id, -1); VAULT.changed(); });
-        packed.dataset.k = 'kit-' + item.id;
-        right.append(packed);
-      }
-    });
-    if (!any) left.append(el('p', 'tr-quiet', WORDS.empty));
-    if (!Object.keys(kit).length) right.append(el('p', 'tr-quiet', WORDS.bagEmpty));
-    if (who) {
-      right.append(el('p', 'dl-sum', RULES.maxGas(kit) + ' gas \u00b7 ' + RULES.maxPizzas(kit) + ' pizzas \u00b7 ' + RULES.maxHealth(who, kit) + ' health'));
-      right.append(el('p', 'tr-quiet', 'Attack with: ' + RULES.weapons(kit).map(function (w) { return w.name.toLowerCase(); }).join(', ')));
-    }
     var go = button('tr-gold dl-go', d.run ? WORDS.resume : WORDS.deliver, deliver);
     go.dataset.k = 'go';
-    go.setAttribute('aria-disabled', !who);
-    pack.append(left, right);
-
-    // the machine
-    var shop = el('div', 'dl-shop');
-    var next = SET.backpacks[d.pack + 1];
-    if (next) {
-      var bag = el('div', 'dl-ware');
-      bag.append(art('pizza-bag'), el('b', '', next.name), el('span', 'dl-does', 'carries ' + next.carries + ' instead of ' + capacity()), el('small', '', 'Yours forever'),
-        buyButton('pack', next.cost, function () { D().pack++; }));
-      shop.append(bag);
-    }
-    SET.items.forEach(function (item) {
-      if (!item.cost) return;
-      var ware = el('div', 'dl-ware');
-      ware.append(art(item.id), el('b', '', item.name), el('span', 'dl-does', does(item)), el('small', '', 'weight ' + item.weight + ' \u00b7 ' + item.joke),
-        buyButton(item.id, item.cost, function () { RULES.add(D().items, item.id, 1); }));
-      shop.append(ware);
+    go.setAttribute('aria-disabled', !who && !d.run);
+    var views = el('div', 'dl-views');
+    [['pack', WORDS.viewPack], ['shop', WORDS.viewShop]].forEach(function (v) {
+      var b = button('', v[1], function () { view = v[0]; again(); });
+      b.dataset.k = 'view-' + v[0];
+      b.setAttribute('aria-pressed', view === v[0]);
+      views.append(b);
     });
-    var machineHead = el('div', 'dl-machine');
-    machineHead.append(art('machine'), el('p', 'tr-quiet', WORDS.shopAbout));
+    ui.say = el('p', 'tr-say', message);
+    ui.say.setAttribute('role', 'status');
+    top.append(el('h2', '', WORDS.title), ui.say, money, go, views);
+
+    // the left half: who goes, and what comes along
+    var left = el('div', 'dl-left');
+    if (d.run) {
+      var on = person(d.run.who), away = RULES.steps(d.run, RULES.home), out = el('div', 'dl-panel dl-out');
+      out.append(pic('mascots/' + on.id), el('p', '', fill(WORDS.out, { who: on.name, n: away + (away === 1 ? ' step' : ' steps') })));
+      left.append(out);
+    } else {
+      var crew = el('div', 'dl-panel'), row = el('div', 'dl-crew');
+      mine().forEach(function (p) {
+        var b = button('dl-who', '', function () { D().mascot = p.id; VAULT.changed(); });
+        b.dataset.k = 'who-' + p.id;
+        b.title = p.name;
+        b.setAttribute('aria-label', p.name);
+        b.setAttribute('aria-pressed', p === who);
+        b.append(pic('mascots/' + p.id));
+        row.append(b);
+      });
+      crew.append(el('h3', '', who ? WORDS.who + ' ' + who.name : WORDS.who), row);
+      if (who) crew.append(statBars(who)); else crew.append(el('p', 'tr-quiet', WORDS.whoNone));
+
+      var bag = el('div', 'dl-panel dl-bag'), home = el('div', 'dl-panel'), inBag = el('div', 'dl-rows'), atHome = el('div', 'dl-rows');
+      inBag.dataset.scroll = 'bag';
+      atHome.dataset.scroll = 'home';
+      SET.items.forEach(function (item) {
+        var n = (d.items[item.id] || 0) - (kit[item.id] || 0), sells = RULES.sells(item);
+        if (kit[item.id]) inBag.append(slim(item, kit[item.id], 'kit-', function () { RULES.add(D().kit, item.id, -1); say(''); VAULT.changed(); }));
+        if (n < 1) return;
+        var line = el('div', 'dl-row');
+        line.append(slim(item, n, 'inv-', function () { packItem(item); }));
+        if (sells) {
+          var sell = button('dl-small', 'sell \u00b7 ' + sells, function () { sellItem(item); });
+          sell.dataset.k = 'sell-' + item.id;
+          sell.setAttribute('aria-label', 'Sell one ' + item.name + ' for ' + sells + ' golden pizzas');
+          line.append(sell);
+        }
+        atHome.append(line);
+      });
+      if (!atHome.firstChild) atHome.append(el('p', 'tr-quiet', WORDS.empty));
+      if (!inBag.firstChild) inBag.append(el('p', 'tr-quiet', WORDS.bagEmpty));
+      bag.append(el('h3', '', SET.backpacks[d.pack].name + ' \u00b7 ' + load + ' / ' + capacity()), meter(load / capacity(), 'dl-load'), inBag);
+      if (who) {
+        bag.append(el('p', 'dl-sum', RULES.maxGas(d) + ' gas \u00b7 ' + RULES.maxPizzas(d) + ' pizzas \u00b7 ' + RULES.maxHealth(who, kit) + ' health'),
+          el('p', 'tr-quiet', 'Attack with: ' + RULES.weapons(kit).map(function (w) { return w.name.toLowerCase(); }).join(', ')));
+      }
+      home.append(el('h3', '', WORDS.inventory), atHome, el('p', 'tr-quiet', WORDS.packAbout));
+      var pack = el('div', 'dl-pack');
+      pack.append(bag, home);
+      left.append(crew, pack);
+    }
+
+    // the right half: the machine, one shelf at a time
+    var shop = el('div', 'dl-panel dl-shop'), shelves = el('div', 'dl-shelves'), wares = el('div', 'dl-rows');
+    wares.dataset.scroll = 'shelf-' + shelfOpen;
+    SET.shelves.forEach(function (shelf, i) {
+      var list = onShelf(d, shelf), newest = list[0], b = button('dl-shelf', '', function () { shelfOpen = i; again(); });
+      b.dataset.k = 'shelf-' + i;
+      b.setAttribute('aria-pressed', i === shelfOpen);
+      b.append(art(newest.id), el('span', '', shelf.name));
+      shelves.append(b);
+      // a dot when there's enough for something they never had
+      if (newest.buy && !(newest.item && d.bought[newest.id])) ui.shelves.push({ btn: b, cost: newest.cost });
+      if (i === shelfOpen) list.forEach(function (w) { wares.append(ware(w)); });
+    });
+    shop.append(el('h3', '', WORDS.shop), shelves, el('p', 'tr-quiet', SET.shelves[shelfOpen].about), wares);
+    if (wares.children.length === 1 && !SET.shelves[shelfOpen].kept) wares.append(el('p', 'tr-quiet', WORDS.shopAbout));
 
     // how far they've come
     var map = el('canvas', 'dl-map'), seen = RULES.readMap(d.map), black = el('div', 'dl-black'), about = el('div');
-    drawSmall(map, seen, d.places, RULES.home);
+    drawSmall(map, seen, d.places, RULES.home, RULES.readMap(d.paths));
     map.setAttribute('role', 'img');
     map.setAttribute('aria-label', 'The map so far');
     var count = 0;
     seen.forEach(function (s) { count += s; });
     var safe = Object.keys(d.places).filter(function (k) { return RULES.isSafe(d, RULES.places[k]); }).length;
+    // a secret until the first one is home, and even then only the ones they have
     SET.dungeons.forEach(function (dungeon) {
-      var slot = el('span', d.black[dungeon.letter] ? 'is-found' : '');
-      slot.append(art('black-matter'), el('small', '', d.black[dungeon.letter] ? dungeon.name : '???'));
+      if (!d.black[dungeon.letter]) return;
+      var slot = el('span', 'is-found');
+      slot.append(art('black-matter'), el('small', '', WORDS.black));
+      slot.title = WORDS.blackAbout;
       black.append(slot);
     });
-    var all = Object.keys(d.black).length >= SET.dungeons.length;
-    about.append(el('h3', '', WORDS.black), el('p', 'tr-quiet', all ? WORDS.blackAll : WORDS.blackAbout), black,
-      el('p', 'tr-quiet', fill(WORDS.progress, { map: +(count / seen.length * 100).toFixed(1), safe: safe === 1 ? '1 safe haven' : safe + ' safe havens' })));
-    var world = el('section', 'dl-world');
+    about.append(el('h3', '', WORDS.world), el('p', 'tr-quiet', fill(WORDS.progress, { map: +(count / seen.length * 100).toFixed(1), safe: safe === 1 ? '1 safe haven' : safe + ' safe havens' })));
+    if (black.firstChild) about.append(black);
+    var world = el('section', 'dl-panel dl-world'), right = el('div', 'dl-right'), desk = el('div', 'dl-desk');
     world.append(map, about);
-
-    ui.say = el('p', 'tr-say', message);
-    ui.say.setAttribute('role', 'status');
-    page.append(top, ui.say);
-    if (d.run) {
-      var on = person(d.run.who), away = RULES.steps(d.run, RULES.home);
-      page.append(el('p', 'dl-out', on.name + ' is still out there, ' + away + (away === 1 ? ' step' : ' steps') + ' from home.'), go);
-    } else {
-      page.append(el('h3', '', WORDS.who), crew, el('h3', '', WORDS.pack), el('p', 'tr-quiet', WORDS.packAbout), pack, go);
-    }
-    page.append(world, el('h3', '', WORDS.shop), machineHead, shop);
+    right.append(shop, world);
+    desk.append(left, right);
+    page.append(top, desk);
     place.replaceChildren(page);
+    place.querySelectorAll('[data-scroll]').forEach(function (e) { e.scrollTop = scrolled[e.dataset.scroll] || 0; });
     if (focused) {
-      var again = place.querySelector('[data-k="' + focused + '"]');
-      if (again) again.focus({ preventScroll: true });
+      var same = place.querySelector('[data-k="' + focused + '"]');
+      if (same) same.focus({ preventScroll: true });
     }
   }
+  function again() { drawn = ''; drawTab(); }
+
+  // what a shelf of the machine shows, the newest first: { id, name, does, cost, buy, item }
+  function onShelf(d, shelf) {
+    if (shelf.kept) {
+      // bought once: only what's next, or the best one when there's nothing left
+      var all = shelf.backpacks ? SET.backpacks.slice(1) : RULES.gear[shelf.what], level = shelf.backpacks ? d.pack : d.gear[shelf.what];
+      var next = all[level], show = next || all[level - 1];
+      return [{
+        id: shelf.backpacks ? 'backpack' : show.id, name: show.name, joke: show.joke, cost: show.cost,
+        does: (shelf.backpacks ? 'carries ' + show.carries : does(show)) + (next ? '' : '. ' + WORDS.allBought),
+        buy: next && function () { if (shelf.backpacks) D().pack++; else D().gear[shelf.what]++; }
+      }];
+    }
+    var out = [];
+    RULES.wares(shelf).every(function (item) {
+      out.unshift({
+        id: item.id, name: item.name, joke: item.joke, cost: item.cost, does: does(item), item: item,
+        buy: function () { RULES.add(D().items, item.id, 1); D().bought[item.id] = 1; }
+      });
+      return d.bought[item.id];             // the next one is a secret until then
+    });
+    return out;
+  }
+  function ware(w) {
+    var row = el('div', 'dl-ware'), text = el('span'), have = w.item && D().items[w.id];
+    if (w.joke) row.title = w.joke;
+    text.append(el('b', '', w.name), el('span', 'dl-does', w.does));
+    if (w.item) text.append(el('small', '', 'weight ' + w.item.weight + (have ? ' \u00b7 you have ' + have : '')));
+    row.append(art(w.id), text, w.buy ? buyButton(w.id, w.cost, w.buy) : el('b', 'dl-have', 'Yours'));
+    return row;
+  }
+  // an item in one short row, to pack or unpack
+  function slim(item, count, key, onClick) {
+    var b = button('dl-item', '', onClick), text = el('span');
+    text.append(el('b', '', item.name + (count > 1 ? ' \u00d7' + count : '')), el('span', 'dl-does', does(item)));
+    b.title = item.joke;
+    b.dataset.k = key + item.id;
+    b.append(art(item.id), text, el('small', '', 'weight ' + item.weight));
+    return b;
+  }
   function statBars(p) {
-    var box = el('span', 'dl-stats');
+    var box = el('span', 'dl-stats'), healthiest = Math.max.apply(null, VAULT.people.map(function (o) { return o.stats.health; }));
     STATS.forEach(function (s) {
       var row = el('span');
-      row.append(el('small', '', s), meter(p.stats[s] / 10), el('small', '', p.stats[s]));
+      row.title = WORDS.stats[s];
+      row.append(el('small', '', s), meter(p.stats[s] / (s === 'health' ? healthiest : 100)), el('b', '', RULES.stat(p, s)));
       box.append(row);
     });
     return box;
@@ -262,7 +323,7 @@
 
   /* ---------------- the map, small: one dot per square ---------------- */
   var GROUND = { '#': '#6d655c', t: '#24482c', f: '#4a7340', '.': '#35603a' };
-  function drawSmall(canvas, seen, places, at) {
+  function drawSmall(canvas, seen, places, at, paths) {
     canvas.width = canvas.height = SIZE;
     var g = canvas.getContext('2d');
     g.fillStyle = '#0d0b12';
@@ -270,7 +331,7 @@
     for (var i = 0; i < seen.length; i++) {
       if (!seen[i]) continue;
       var letter = RULES.tile(i % SIZE, Math.floor(i / SIZE));
-      g.fillStyle = GROUND[letter] || GROUND['#'];
+      g.fillStyle = paths[i] ? '#a9d8a0' : GROUND[letter] || GROUND['#'];
       g.fillRect(i % SIZE, Math.floor(i / SIZE), 1, 1);
     }
     Object.keys(RULES.places).forEach(function (k) {
@@ -304,7 +365,7 @@
     var run = D().run, box = el('dialog', 'dl-trip');
     box.setAttribute('aria-label', WORDS.title);
     T = {
-      box: box, canvas: el('canvas', 'dl-field'), seen: RULES.readMap(run.map), cam: { x: run.x, y: run.y },
+      box: box, canvas: el('canvas', 'dl-field'), seen: RULES.readMap(run.map), paths: RULES.readMap(run.paths), cam: { x: run.x, y: run.y },
       held: [], wait: 0, last: performance.now(), scene: null, over: false
     };
     T.hero = pic('mascots/' + run.who, 'dl-hero');
@@ -347,7 +408,7 @@
     if (sound) sound.music('mini');
     refresh();
     T.frame = requestAnimationFrame(frame);
-    if (run.at) enterPlace();
+    if (run.at || run.wild) enterPlace();
   }
   function closeTrip() {
     if (!T) return;
@@ -359,7 +420,7 @@
     document.documentElement.classList.remove('aim-open');
     if (t.box.open) t.box.close();
     t.box.remove();
-    if (sound) sound.music('main');
+    if (sound) { sound.dread(false); sound.music('main'); }
     VAULT.changed();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -401,6 +462,7 @@
     run.x = x;
     run.y = y;
     run.steps++;
+    run.quiet++;
     run.gas = Math.max(0, run.gas - 1);
     run.pizzas = Math.max(0, run.pizzas - 1);
     run.map = RULES.writeMap(RULES.look(T.seen, x, y));
@@ -409,23 +471,29 @@
     var place = RULES.places[RULES.key(x, y)];
     if (x === RULES.home.x && y === RULES.home.y) return comeHome();
     if (place && RULES.isSafe(run, place)) {
-      RULES.rest(run, person(run.who));
-      note(fill(WORDS.haven, { place: place.kind.name }));
-      if (sound) sound.ding(true);
+      if (!run.used[place.key]) run.at = place.key;           // asks first, because it only works once
+      else if (!run.gas || !run.pizzas) return die(run.gas ? WORDS.starvedPizza : WORDS.starvedGas);
+      else note(WORDS.havenUsed);
     } else if (place) {
       run.at = place.key;
       run.found = [];
     } else if (!run.gas) return die(WORDS.starvedGas);
     else if (!run.pizzas) return die(WORDS.starvedPizza);
+    else if (RULES.meets(run, T.paths, Math.random)) {
+      run.wild = { who: Math.floor(Math.random() * SET.wild.enemies.length), won: 0 };
+      run.quiet = 0;
+      run.found = [];
+      if (sound) sound.crunch();
+    }
     VAULT.changed();
     refresh();
-    if (run.at) enterPlace();
+    if (run.at || run.wild) enterPlace();
   }
-  // how far the nearest safe place that they know about is
+  // how far the nearest place to rest is, that they know about and didn't use yet
   function toSafety(run) {
     return Object.keys(run.places).reduce(function (least, k) {
       var p = RULES.places[k];
-      return RULES.isSafe(run, p) ? Math.min(least, RULES.steps(run, p)) : least;
+      return RULES.isSafe(run, p) && !run.used[k] ? Math.min(least, RULES.steps(run, p)) : least;
     }, RULES.steps(run, RULES.home));
   }
   function refresh() {
@@ -433,8 +501,8 @@
     if (!T || !run) return;
     var who = person(run.who), left = Math.min(run.gas, run.pizzas), far = toSafety(run);
     run.hp = Math.min(run.hp, RULES.maxHealth(who, run.bag));
-    setText(T.gauges.gas, run.gas + ' / ' + RULES.maxGas(run.bag));
-    setText(T.gauges.pizzas, run.pizzas + ' / ' + RULES.maxPizzas(run.bag));
+    setText(T.gauges.gas, run.gas + ' / ' + RULES.maxGas(D()));
+    setText(T.gauges.pizzas, run.pizzas + ' / ' + RULES.maxPizzas(D()));
     setText(T.gauges.health, run.hp + ' / ' + RULES.maxHealth(who, run.bag));
     setText(T.gauges.golden, fmt(run.golden));
     var worry = left <= far + 1 && far > 0;
@@ -443,13 +511,13 @@
     if (worry && !T.noted) { setText(T.note, fill(WORDS.lowSteps, { n: far, left: left })); }
     T.note.classList.toggle('is-low', worry && !T.noted);
     T.eat.setAttribute('aria-disabled', run.pizzas < 2 || run.hp >= RULES.maxHealth(who, run.bag));
-    drawSmall(T.small, T.seen, run.places, run);
+    drawSmall(T.small, T.seen, run.places, run, T.paths);
   }
   function eatOutside() {
     var run = D().run, most = run && RULES.maxHealth(person(run.who), run.bag);
     if (!run || T.over || T.scene || run.pizzas < 2 || run.hp >= most) return;     // the last one is for walking
     run.pizzas--;
-    run.hp = Math.min(most, run.hp + SET.eatHeals);
+    run.hp = Math.min(most, run.hp + RULES.eatHeals(most));
     if (sound) sound.click();
     VAULT.changed();
     note('');
@@ -518,10 +586,19 @@
           g.fill();
         }
       }
+      if (T.paths[y * SIZE + x]) {        // a safe path: joins up with the ones next to it
+        g.fillStyle = 'rgba(190, 240, 178, 0.75)';
+        var a = size * 0.36, b = size * 0.28;
+        g.fillRect(px + a, py + a, b, b);
+        if (T.paths[y * SIZE + x + 1] && x < SIZE - 1) g.fillRect(px + a + b, py + a, size - a - b, b);
+        if (T.paths[y * SIZE + x - 1] && x) g.fillRect(px, py + a, a, b);
+        if (T.paths[(y + 1) * SIZE + x]) g.fillRect(px + a, py + a + b, b, size - a - b);
+        if (T.paths[(y - 1) * SIZE + x]) g.fillRect(px + a, py, b, a);
+      }
       if (letter === 'H' || RULES.places[RULES.key(x, y)]) here.push([x, y, px, py]);
     }
     here.forEach(function (p) {
-      var spot = RULES.places[RULES.key(p[0], p[1])], safe = !spot || RULES.isSafe(run, spot);
+      var spot = RULES.places[RULES.key(p[0], p[1])], safe = !spot || RULES.isSafe(run, spot), used = spot && run.used[spot.key];
       var img = picture(!spot ? 'home' : spot.dungeon ? 'dungeon' : spot.kind.id), big = size * 1.35;
       if (img.complete && img.naturalWidth) g.drawImage(img, p[2] + (size - big) / 2, p[3] + size - big, big, big);
       var label = !spot ? WORDS.home : spot.kind.name;
@@ -529,7 +606,7 @@
       g.textAlign = 'center';
       g.lineWidth = 3;
       g.strokeStyle = '#0d0b12';
-      g.fillStyle = safe ? '#8dffb0' : '#ffb3a6';
+      g.fillStyle = used ? '#a9a3b8' : safe ? '#8dffb0' : '#ffb3a6';
       g.strokeText(label, p[2] + size / 2, p[3] + size * 1.25);
       g.fillText(label, p[2] + size / 2, p[3] + size * 1.25);
     });
@@ -559,7 +636,7 @@
     T.over = true;
     VAULT.changed();
     say(fill(WORDS.died, { who: person(run.who).name }) + ' ' + why + ' ' + WORDS.lostAll);
-    if (sound) sound.crunch();
+    if (sound) { sound.dread(false); sound.crunch(); }
     var white = el('div', 'dl-white');
     white.append(el('h2', '', fill(WORDS.died, { who: person(run.who).name })), el('p', '', why), el('p', '', WORDS.lostAll));
     T.box.append(white);
@@ -605,8 +682,6 @@
       if (item.heals) row.append(button('dl-small', 'use', drink));
       row.append(button('dl-small', 'drop', function () {
         RULES.add(run.bag, id, -1);
-        run.gas = Math.min(run.gas, RULES.maxGas(run.bag));
-        run.pizzas = Math.min(run.pizzas, RULES.maxPizzas(run.bag));
         run.hp = Math.min(run.hp, RULES.maxHealth(who, run.bag));
         changed();
       }));
@@ -635,43 +710,81 @@
   }
 
   /* ---------------- at the door ---------------- */
+  // where they are right now: a place, or somewhere in the dark
+  function where(run) { return run.wild ? RULES.wildAt(run) : RULES.places[run.at]; }
   function enterPlace() {
-    var run = D().run, place = RULES.places[run.at];
-    if (run.found.length || RULES.isSafe(run, place)) return spoils('');       // the page was closed while picking things up
-    var scene = openScene(), won = run.places[place.key] || 0;
+    var run = D().run, place = where(run);
+    if (run.found.length || run.wild && run.wild.won) return spoils('');       // the page was closed while picking things up
+    if (run.wild) return meet();
+    var scene = openScene(), won = run.places[place.key] || 0, safe = RULES.isSafe(run, place), house = art(place.kind.id);
     scene.back.style.setProperty('--c', place.kind.color);
-    var house = art(place.kind.id);
     house.className = 'dl-house';
-    scene.box.append(house, el('h2', '', place.kind.name), el('p', '', place.kind.story),
-      el('p', 'tr-quiet', (place.enemies.length - won) + (place.enemies.length - won === 1 ? ' battle' : ' battles') + ' inside'),
-      focusOn(button('tr-gold', won ? WORDS.enterAgain : place.dungeon ? WORDS.enterDungeon : WORDS.enter, fight)));
+    scene.box.append(house, el('h2', '', place.kind.name), el('p', '', safe ? WORDS.havenDoor : place.kind.story));
+    if (safe) {
+      scene.box.append(focusOn(button('tr-gold', WORDS.havenRest, function () { leaveHaven(place, true); })));
+      if (run.gas && run.pizzas) scene.box.append(button('dl-small', WORDS.havenPass, function () { leaveHaven(place, false); }));
+    } else scene.box.append(focusOn(button('tr-gold', won ? WORDS.enterAgain : place.dungeon ? WORDS.enterDungeon : WORDS.enter, meet)));
     scene.show();
+  }
+  function leaveHaven(place, rested) {
+    var run = D().run;
+    run.at = null;
+    if (rested) {
+      RULES.rest(D(), person(run.who), place);
+      if (sound) sound.ding(true);
+    }
+    VAULT.changed();
+    closeScene();
+    if (rested) note(WORDS.haven);
+  }
+  // what happened right before the battle
+  function meet() {
+    var run = D().run, place = where(run), enemy = RULES.enemyAt(place, run.places[place.key] || 0);
+    var scene = openScene('dl-meet'), who = pic('deliverer/enemy-' + enemy.id);
+    var line = enemy.intro[Math.floor(Math.random() * enemy.intro.length)], shown = 0;
+    var story = el('p', 'dl-story', line);
+    story.setAttribute('role', 'status');
+    scene.back.style.setProperty('--c', place.kind.color);
+    scene.box.append(who, story);
+    // goes on by itself, from wherever they're standing right now
+    function start() { if (T && T.scene === scene) fight(who.getBoundingClientRect()); }
+    function skip() { if (shown > 0.6) start(); }          // not with the click that got them here
+    scene.back.addEventListener('click', skip);
+    scene.keys = { Enter: skip, ' ': skip };
+    scene.tick = function (seconds) {
+      shown += seconds;
+      if (shown > SET.introSeconds + line.length * SET.introPerLetter) start();
+    };
+    scene.show();
+    if (sound) {
+      sound.dread(true);
+      sound.creepy(/scream|screech|shriek/i.test(line) ? 'screech' : SET.noises[enemy.id], 1);
+    }
   }
 
   /* ---------------- a battle ---------------- */
-  function fight() {
-    var run = D().run, place = RULES.places[run.at], n = run.places[place.key] || 0, who = person(run.who);
+  // from: where the enemy was standing on the screen before this
+  function fight(from) {
+    var run = D().run, place = where(run), n = run.places[place.key] || 0, who = person(run.who);
     var enemy = RULES.enemyAt(place, n), hp = enemy.hp, next = enemy.every, done = false, most = RULES.maxHealth(who, run.bag);
-    var scene = openScene('dl-fight');
+    var scene = openScene('dl-fight'), wait = 1, noise = SET.noises[enemy.id];       // wait: seconds until it really starts
     scene.back.style.setProperty('--c', place.kind.color);
 
     function side(className, name, src) {
-      var box = el('div', className), bar = meter(1, 'dl-hp'), text = el('b'), img = pic(src);
+      var box = el('div', className), bar = meter(1, 'dl-hp'), text = el('b', '', '\u00a0'), img = pic(src);
       box.append(el('h3', '', name), bar, text, img);
       return { box: box, bar: bar.firstChild, text: text, img: img };
     }
     var you = side('dl-you', who.name, 'mascots/' + who.id), them = side('dl-them', enemy.name, 'deliverer/enemy-' + enemy.id);
-    var timer = meter(0, 'dl-timer'), arena = el('div', 'dl-arena');
-    them.box.insertBefore(timer, them.img);
-    them.box.insertBefore(el('small', '', enemy.attack + ' \u00b7 ' + enemy.damage + ' damage every ' + enemy.every + 's'), them.img);
+    var arena = el('div', 'dl-arena');
     arena.append(you.box, them.box);
 
     var acts = el('div', 'dl-acts'), moves = [];
     scene.keys = {};
-    function move(id, name, about, every, use, left) {
+    function move(id, name, every, use, left) {
       var key = String(moves.length + 1), m = { wait: 0, every: every, left: left };
       m.go = function () {
-        if (done || m.wait > 0 || (left && !left())) return;
+        if (done || wait > 0 || m.wait > 0 || (left && !left())) return;
         m.wait = every;
         use();
         draw();
@@ -679,28 +792,22 @@
       m.btn = button('dl-act', '', m.go);
       m.shade = el('i');
       m.count = el('em');
-      var words = el('span');
-      words.append(el('b', '', name), el('small', '', about));
       if (id === 'fists') m.btn.append(el('span', 'dl-fist', '\u270a')); else m.btn.append(id === 'pizza' ? pic('../pizza') : art(id));
-      m.btn.append(words, m.count, m.shade);
+      m.btn.append(el('b', '', name), m.count, m.shade);
       if (moves.length < 9) { m.btn.append(el('kbd', '', key)); scene.keys[key] = m.go; }
       moves.push(m);
       acts.append(m.btn);
       return m;
     }
     RULES.weapons(run.bag).forEach(function (w) {
-      move(w.id, w.name, '-' + w.damage + ' \u00b7 ' + w.every + 's', w.every, function () {
+      move(w.id, w.name, w.every, function () {
         lunge(you.img, 1);
         if (Math.random() * 100 < RULES.hitChance(who, enemy)) hurt(w.damage); else pop(them, 'dodged', 'is-miss');
       });
     });
-    RULES.having(run.bag, 'throws').forEach(function (t) {
-      move(t.id, t.name, '-' + t.throws + ' \u00b7 never misses', t.cooldown, function () { RULES.add(run.bag, t.id, -1); hurt(t.throws); },
-        function () { return run.bag[t.id] || 0; });
-    });
-    move('pizza', 'Eat a pizza', '+' + SET.eatHeals + ' health', SET.eatEvery, function () { run.pizzas--; heal(SET.eatHeals); }, function () { return run.pizzas; });
+    move('pizza', 'Eat a pizza', SET.eatEvery, function () { run.pizzas--; heal(RULES.eatHeals(most)); }, function () { return run.pizzas; });
     RULES.having(run.bag, 'heals').forEach(function (h) {
-      move(h.id, h.name, '+' + h.heals + ' health', h.cooldown, function () { RULES.add(run.bag, h.id, -1); heal(h.heals); },
+      move(h.id, h.name, h.cooldown, function () { RULES.add(run.bag, h.id, -1); heal(h.heals); },
         function () { return run.bag[h.id] || 0; });
     });
 
@@ -727,11 +834,17 @@
     }
     function win() {
       done = true;
+      if (sound) sound.creepy(noise, 0.8);
       var got = RULES.loot(place, n, who, Math.random);
-      run.places[place.key] = n + 1;
+      if (run.wild) run.wild.won = 1; else run.places[place.key] = n + 1;
       run.golden += got.golden;
       run.found = got.items;
       if (place.dungeon && RULES.isSafe(run, place)) run.black[place.dungeon] = 1;
+      if (RULES.isSafe(run, place)) {
+        T.seen = RULES.readMap(run.map);
+        run.paths = RULES.writeMap(T.paths = RULES.pave(run.places, RULES.readMap(run.paths), T.seen));
+        run.map = RULES.writeMap(T.seen);
+      }
       VAULT.changed();
       if (!still) them.img.animate([{ opacity: 1 }, { opacity: 0, transform: 'rotate(80deg) translateY(2rem)' }], { duration: 600, fill: 'forwards' });
       T.timer = setTimeout(function () { if (T) spoils(fill(WORDS.beat, { enemy: enemy.name }), got.golden); }, 750);
@@ -740,8 +853,6 @@
       you.bar.style.transform = 'scaleX(' + run.hp / most + ')';
       them.bar.style.transform = 'scaleX(' + hp / enemy.hp + ')';
       setText(you.text, run.hp + ' / ' + most);
-      setText(them.text, hp + ' / ' + enemy.hp);
-      timer.firstChild.style.transform = 'scaleX(' + (1 - Math.max(0, next) / enemy.every) + ')';
       moves.forEach(function (m) {
         m.shade.style.transform = 'scaleY(' + Math.max(0, m.wait) / m.every + ')';
         if (m.left) setText(m.count, '\u00d7' + m.left());
@@ -756,11 +867,13 @@
         if (!now) return;
         run = now;
       }
+      if (wait > 0) { wait -= seconds; return; }
       moves.forEach(function (m) { m.wait = Math.max(0, m.wait - seconds); });
       next -= seconds;
       if (next <= 0) {
         next += enemy.every;
         lunge(them.img, -1);
+        if (sound && Math.random() < 0.5) sound.creepy(noise, 0.55);
         if (Math.random() * 100 < RULES.dodgeChance(who)) pop(you, 'dodged', 'is-miss');
         else {
           run.hp = Math.max(0, run.hp - enemy.damage);
@@ -771,17 +884,25 @@
       }
       draw();
     };
-    scene.box.append(el('p', 'tr-quiet', place.kind.name + ' \u00b7 battle ' + (n + 1) + ' of ' + place.enemies.length), arena, acts);
+    scene.box.append(el('p', 'tr-quiet', place.kind.name), arena, acts);
     draw();
     scene.show();
+    // steps out of the dark, to their side
+    var to = them.img.getBoundingClientRect();
+    if (from && to.height && !still) {
+      them.img.animate([{
+        transform: 'translate(' + (from.left + from.width / 2 - to.left - to.width / 2) + 'px,' + (from.top + from.height / 2 - to.top - to.height / 2) + 'px) scale(' + from.height / to.height + ')',
+        filter: 'brightness(0.32) contrast(1.3)'
+      }, { transform: 'none', filter: 'brightness(1) contrast(1)' }], { duration: 1000, easing: 'ease-in-out' });
+    }
   }
 
   /* ---------------- after a battle: what to take, and whether to go on ---------------- */
   function spoils(title, golden) {
-    var run = D().run, place = RULES.places[run.at], safe = RULES.isSafe(run, place), who = person(run.who);
+    var run = D().run, place = where(run), wild = place.wild, safe = RULES.isSafe(run, place), who = person(run.who);
     var scene = openScene(), warn = '';
     scene.back.style.setProperty('--c', place.kind.color);
-    if (sound) sound.reward(safe);
+    if (sound) { sound.dread(false); sound.reward(safe); }
     function draw() {
       run = D().run;
       var box = scene.box, found = el('div', 'dl-list');
@@ -805,21 +926,22 @@
       box.append(el('p', 'tr-say', warn));
       box.append(el('p', 'dl-sum', run.hp + ' / ' + RULES.maxHealth(who, run.bag) + ' health \u00b7 ' + run.gas + ' gas \u00b7 ' + run.pizzas + ' pizzas'));
       box.append(el('h3', '', loadText(run)), bagList(run, function () { warn = ''; VAULT.changed(); draw(); }));
-      var foot = el('div', 'tr-buttons dl-foot'), hungry = !safe && (!run.gas || !run.pizzas);
-      if (!safe) foot.append(focusOn(button('tr-gold', WORDS.deeper, function () { run.found = []; fight(); })));
-      var out = button(safe ? 'tr-gold' : 'dl-small', WORDS.leave, leave);
-      foot.append(safe ? focusOn(out) : out);
+      var foot = el('div', 'tr-buttons dl-foot'), hungry = !safe && !wild && (!run.gas || !run.pizzas);
+      if (!safe && !wild) foot.append(focusOn(button('tr-gold', WORDS.deeper, function () { run.found = []; meet(); })));
+      var out = button(safe || wild ? 'tr-gold' : 'dl-small', wild ? WORDS.walkOn : WORDS.leave, leave);
+      foot.append(safe || wild ? focusOn(out) : out);
       if (hungry) box.append(el('p', 'dl-warn', WORDS.leaveHungry));
       box.append(foot);
     }
     function leave() {
       run = D().run;
-      run.at = null;
+      run.at = run.wild = null;
       run.found = [];
-      if (safe) RULES.rest(run, who);
+      run.quiet = 0;
+      if (safe) RULES.rest(D(), who, place);
       VAULT.changed();
       closeScene();
-      if (safe) note(fill(WORDS.haven, { place: place.kind.name }));
+      if (safe) note(WORDS.haven);
       else if (!run.gas) return die(WORDS.starvedGas);
       else if (!run.pizzas) return die(WORDS.starvedPizza);
       refresh();
@@ -834,7 +956,7 @@
     if (VAULT.tab() !== 'explorer' || beyond.firstChild) return;
     var ring = el('div', 'dl-portal');
     SET.dungeons.forEach(function () { ring.append(art('black-matter')); });
-    beyond.append(ring, el('h2', '', 'The four pizzas are pulling at each other'), el('p', 'tr-quiet', 'Something is opening on the other side. Coming soon.'));
+    beyond.append(ring, el('h2', '', WORDS.beyond), el('p', 'tr-quiet', WORDS.beyondAbout));
   }
 
   document.addEventListener('pizza-drawn', function () { drawTab(); drawBeyond(); });

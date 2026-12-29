@@ -21,6 +21,7 @@
   var SAVE_EVERY = 5000;                        // ms
 
   var UPGRADES = CLICK_UPGRADES.slice();
+  CLICK_UPGRADES.forEach(function (u) { u.effect = describe(u, ''); });
   HELPERS.forEach(function (h) {
     h.upgrades.forEach(function (u, i) {
       u.id = h.id + '-' + (i + 1);
@@ -29,7 +30,32 @@
       u.effect = describe(u, h.name);
       UPGRADES.push(u);
     });
+    // the same ones for every helper, for owning 10, 20, 30...
+    h.milestones = SET.milestones.map(function (m) {
+      var u = {
+        id: h.id + '-at-' + m.own, helper: h.id, own: m.own, times: m.times, joke: m.joke, tag: String(m.own), picture: pictureOf(h),
+        name: m.name + ' ' + h.name.toLowerCase(), cost: Math.ceil(listPrice(h, m.own) * SET.milestoneCost)
+      };
+      if (h.clickMilestones) u.clickBoost = h.clickMilestones;
+      u.effect = describe(u, h.name);
+      UPGRADES.push(u);
+      return u;
+    });
   });
+  // the arcade's own, once a mini game is bought
+  GAMES.forEach(function (g) {
+    (g.upgrades || []).forEach(function (u, i) {
+      u.id = g.id + '-game-' + (i + 1);
+      u.game = g;
+      u.picture = pictureOf(g);
+      u.effect = describe(u, g.name);
+      UPGRADES.push(u);
+    });
+  });
+  // what a helper costs when you have n of them, before discounts. Slower after SET.slowAfter
+  function listPrice(h, n) {
+    return h.cost * Math.pow(SET.priceGrowth, Math.min(n, SET.slowAfter)) * Math.pow(SET.slowGrowth, Math.max(0, n - SET.slowAfter));
+  }
   var VAULT = SET.treasury, COMPACTOR = VAULT.compactor;
   var ALL_UPGRADES = UPGRADES.concat(COMPACTOR);
   // the rules of deliverer.js. Missing if one of its settings has a typo, and then that part stays closed
@@ -39,7 +65,7 @@
   function addPeople(list, chest) {
     list.forEach(function (who) {
       who.chest = chest;
-      who.stats = Object.assign({ accuracy: 5, health: 5, dexterity: 5, luck: 5 }, who.stats);
+      who.stats = Object.assign({ accuracy: 83, health: 80, dexterity: 20, luck: 25 }, who.stats);
       PEOPLE.push(who);
     });
   }
@@ -50,6 +76,13 @@
   function describe(u, name) {
     var out = [];
     if (u.times) out.push(name + ' bakes ' + u.times + '\u00d7 as fast');
+    if (u.times && !name) out[0] = 'Clicks are worth ' + u.times + '\u00d7 as much';
+    if (u.percent) out.push('Clicks also earn ' + u.percent + '% of your per second');
+    if (u.clickBoost) out.push('Clicks are worth ' + u.clickBoost + '% more');
+    if (u.combo) out.push('Clicking fast builds a combo, up to ' + u.combo + '% more');
+    if (u.pays) out.push(name + ' pays ' + u.pays + '% more');
+    if (u.golden) out.push(u.golden + ' golden pizzas for every ' + SET.treasury.goldenHits + ' hits in ' + name);
+    if (u.rush) out.push('A good round of ' + name + ' makes every helper ' + SET.eruptTimes + '\u00d7 as fast for ' + u.rush + ' seconds');
     if (u.clickAdd) out.push('Each ' + name + ' adds ' + u.clickAdd + ' to every click');
     if (u.clickPercent) out.push('Each ' + name + ' adds ' + u.clickPercent + '% of your per second to every click');
     if (u.selfBoost) out.push('Each ' + name + ' makes all of them ' + u.selfBoost + '% faster');
@@ -152,21 +185,30 @@
 
   function owned(id) { return state.owned[id] || 0; }
   function has(u) { return !!state.upgrades[u.id]; }
-  function bought(h) { return h.upgrades.filter(has); }
+  function named(h) { return h.upgrades.filter(has); }
+  function bought(h) { return named(h).concat(h.milestones.filter(has)); }
 
   // everything the bought helper upgrades add up to, apart from a helper's own speed
   function bonuses() {
     var b = {
       clickAdd: 0, clickShare: 0, boostAll: 1, price: 1, packs: 0,
       awayHours: SET.awayHours, awaySpeed: SET.awaySpeed,
-      deliverySeconds: 0, deliveryEvery: SET.deliveryEvery, luckyChance: 0, luckyTimes: SET.luckyTimes,
-      mentor: {}, eruptSeconds: 0, eruptEvery: SET.eruptEvery, eruptTimes: SET.eruptTimes, gamePay: 1, mascots: 1
+      deliverySeconds: 0, deliveryEvery: SET.deliveryEvery, luckyChance: SET.luckyChance / 100, luckyTimes: SET.luckyTimes,
+      mentor: {}, eruptSeconds: 0, eruptEvery: SET.eruptEvery, eruptTimes: SET.eruptTimes, gamePay: 1, mascots: 1,
+      clickBoost: 1, combo: 0
     };
+    CLICK_UPGRADES.filter(has).forEach(function (u) {
+      b.clickBoost += (u.clickBoost || 0) / 100;
+      b.combo += (u.combo || 0) / 100;
+      b.luckyChance += (u.luckyChance || 0) / 100;
+      b.luckyTimes += u.luckyTimes || 0;
+    });
     HELPERS.forEach(function (h, i) {
       var n = owned(h.id);
       b.packs += n;
       bought(h).forEach(function (u) {
         b.clickAdd += (u.clickAdd || 0) * n;
+        b.clickBoost += (u.clickBoost || 0) / 100;
         b.clickShare += (u.clickPercent || 0) * n / 100;
         b.boostAll += (u.boostAll || 0) * n / 100;
         b.price *= 1 - (u.discount || 0) / 100;
@@ -196,10 +238,15 @@
     b.gamePay += b.power.arcade / 100;
     b.deliveryEvery = Math.max(5, b.deliveryEvery);
     b.eruptEvery = Math.max(30, b.eruptEvery);
-    b.rush = rushLeft > 0 && b.eruptSeconds ? b.eruptTimes : 1;
+    b.rush = rushLeft > 0 ? b.eruptTimes : 1;
     return b;
   }
-  function price(h, b) { return Math.ceil(h.cost * Math.pow(SET.priceGrowth, owned(h.id)) * b.price); }
+  // what the next n cost together
+  function price(h, b, n) {
+    var sum = 0;
+    for (var i = 0; i < (n || 1); i++) sum += Math.ceil(listPrice(h, owned(h.id) + i) * b.price);
+    return sum;
+  }
   function rateOf(h, b) {
     var times = 1, self = 1, pack = 1;
     bought(h).forEach(function (u) {
@@ -241,13 +288,14 @@
       times *= u.times || 1;
       share += (u.percent || 0) / 100;
     });
-    return ((SET.pizzasPerClick + b.clickAdd) * times + share * perSecond(b)) * (1 + b.power.clicks / 100);
+    return ((SET.pizzasPerClick + b.clickAdd) * times + share * perSecond(b)) * (1 + b.power.clicks / 100) * b.clickBoost;
   }
   // an average round pays g.rewardMinutes of the helpers' baking plus nonstop clicking, lucky clicks included
   function perHit(g, b) {
     b = Object.assign({}, b, { rush: 1 });        // eruptions don't count, or everyone would wait for one to play
-    var click = perClick(b) * (1 + b.luckyChance * (b.luckyTimes - 1));
-    return g.rewardMinutes * 60 * (perSecond(b) + SET.focusedClicks * click) / g.averageHits * b.gamePay;
+    var click = perClick(b) * (1 + b.luckyChance * (b.luckyTimes - 1)) * (1 + b.combo);
+    var extra = (g.upgrades || []).filter(has).reduce(function (sum, u) { return sum + (u.pays || 0) / 100; }, 1);
+    return g.rewardMinutes * 60 * (perSecond(b) + SET.focusedClicks * click) / g.averageHits * b.gamePay * extra;
   }
   // every limited mascot speeds it up, and it's instant with all of them
   function secondsPerKey() {
@@ -302,16 +350,20 @@
   }
   function goldenText(n) { return fmt(n) + ' ' + (n === 1 ? VAULT.words.goldenOne : VAULT.words.golden); }
   // what the mascots add to a mini game round
-  function goldenRound(hits) {
+  function gameSum(g, what) { return (g.upgrades || []).filter(has).reduce(function (sum, u) { return sum + (u[what] || 0); }, 0); }
+  function goldenRound(g, hits) {
     var p = powers();
-    return Math.floor(hits / VAULT.goldenHits) * p.hits + (hits >= VAULT.goldenHits ? p.rounds : 0);
+    return Math.floor(hits / VAULT.goldenHits) * (p.hits + gameSum(g, 'golden')) + (hits >= VAULT.goldenHits ? p.rounds : 0);
   }
   function isOffered(u) {
     if (has(u)) return false;
+    if (u.game) return !!state.games[u.game.id] && state.total >= u.cost * SET.revealAt;
     return u.helper ? owned(u.helper) >= u.own : state.total >= u.cost * SET.revealAt;
   }
 
-  var UNITS = ['million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion'];
+  var UNITS = ['million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion',
+    'nonillion', 'decillion', 'undecillion', 'duodecillion', 'tredecillion', 'quattuordecillion', 'quindecillion', 'sexdecillion',
+    'septendecillion', 'octodecillion', 'novemdecillion', 'vigintillion'];
   function fmt(n, decimals) {
     if (n < 1e6) {
       return n < 1000 && decimals
@@ -326,7 +378,7 @@
   /* ---------------- drawing ---------------- */
   var $ = function (sel) { return game.querySelector(sel); };
   var countEl = $('.ck-count b'), rateEl = $('.ck-rate'), pizza = $('.ck-pizza'), stage = $('.ck-stage');
-  var helpersEl = $('.ck-helpers'), upgradesEl = $('.ck-upgrades'), upgradesBox = $('.ck-upgrades-box');
+  var helpersEl = $('.ck-helpers'), upgradesEl = $('.ck-upgrades');
   var msgEl = $('.ck-msg'), resetBtn = $('.ck-reset');
   $('.ck-unit').textContent = WORDS.unit;
   $('.ck-games-title').textContent = WORDS.miniGamesTitle;
@@ -395,10 +447,25 @@
     return true;
   }
 
+  // how many helpers one click buys
+  var buying = 1, amounts = $('.ck-amounts');
+  amounts.setAttribute('aria-label', WORDS.buyAmount);
+  SET.buyAmounts.forEach(function (n) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = '\u00d7' + n;
+    b.setAttribute('aria-pressed', n === buying);
+    b.addEventListener('click', function () {
+      buying = n;
+      [].forEach.call(amounts.children, function (other) { other.setAttribute('aria-pressed', other === b); });
+      draw();
+    });
+    amounts.appendChild(b);
+  });
   var helperItems = HELPERS.map(function (h) {
     var item = makeItem(h, function () {
-      if (!pay(price(h, bonuses()))) return;
-      state.owned[h.id] = owned(h.id) + 1;
+      if (!pay(price(h, bonuses(), buying))) return;
+      state.owned[h.id] = owned(h.id) + buying;
       save();
       draw();
     });
@@ -407,19 +474,30 @@
     item.box.className = 'ck-helper';
     item.badges = document.createElement('div');
     item.badges.className = 'ck-badges';
-    item.badges.hidden = true;
+    item.pics = document.createElement('span');
+    item.next = document.createElement('small');
+    item.badges.append(item.pics, item.next);
     item.box.append(item.btn, item.badges);
     helpersEl.appendChild(item.box);
     return item;
   });
   function drawBadges(h, item) {
-    var mine = bought(h), key = mine.map(function (u) { return u.id; }).join();
+    var mine = named(h), steps = h.milestones.filter(has), key = mine.concat(steps).map(function (u) { return u.id; }).join();
+    // always there, so nothing below it moves when the first upgrade is bought
+    var next = h.milestones.find(function (u) { return u.own > owned(h.id); });
+    setText(item.next, next ? WORDS.nextUpgrade.replace('{n}', next.own) : WORDS.allUpgrades);
     if (key === item.shown) return;
     item.shown = key;
     setLook(item.pic, h, lookOf(h));
-    item.badges.textContent = '';
-    item.badges.hidden = !mine.length;
-    mine.forEach(function (u) { item.badges.appendChild(makeBadge(u)); });
+    item.pics.textContent = '';
+    mine.forEach(function (u) { item.pics.appendChild(makeBadge(u)); });
+    if (steps.length) {            // all of these together in one badge
+      var times = steps.reduce(function (all, u) { return all * u.times; }, 1), last = steps[steps.length - 1];
+      var all = makeBadge({ picture: last.picture, name: last.name, joke: last.joke,
+        effect: WORDS.milestones.replace('{n}', steps.length).replace('{all}', h.milestones.length).replace('{x}', fmt(times)) });
+      all.appendChild(document.createElement('em')).textContent = '\u00d7' + fmt(times);
+      item.pics.appendChild(all);
+    }
   }
   function makeBadge(u) {
     var badge = document.createElement('button'), pic = document.createElement('img'), tip = document.createElement('span');
@@ -472,7 +550,8 @@
       script.play(g, function (hits) {
         var won = hits * perHit(g, bonuses());
         earn(won);
-        var gold = earnGolden(goldenRound(hits));
+        var gold = earnGolden(goldenRound(g, hits));
+        if (hits >= g.averageHits / 2) rushLeft = Math.max(rushLeft, gameSum(g, 'rush'));
         var record = hits > (state.best[g.id] || 0);
         if (record) state.best[g.id] = hits;
         save();
@@ -573,42 +652,67 @@
     }, wait * 1000);
   }
 
-  // a list of upgrades to buy. Returns the function that draws it
-  function upgradeList(upgradesEl, all, most) {
-    var shownUpgrades = null;
-    var upgradeItems = [];
-    return function () {
-      var offered = all.filter(isOffered).sort(function (a, b) { return a.cost - b.cost; }).slice(0, most);
-      var key = offered.map(function (u) { return u.id; }).join();
-      // only rebuilt when the list changes, so a button never vanishes mid-click
-      if (key !== shownUpgrades) {
-        shownUpgrades = key;
-        var focused = upgradesEl.contains(document.activeElement);
-        upgradesEl.textContent = '';
-        upgradeItems = offered.map(function (u) {
-          var item = makeItem(u, function () {
-            if (state.upgrades[u.id] || !pay(u.cost)) return;
-            state.upgrades[u.id] = 1;
-            save();
-            draw();
-            if (u === COMPACTOR) { say(VAULT.words.opened); tabs.treasury.focus({ preventScroll: true }); }
-          });
-          item.name.textContent = u.name;
-          item.effect.textContent = u.effect || '';
-          item.note.textContent = u.joke;
-          setPrice(item.price, u.cost);
-          item.cost = u.cost;
-          upgradesEl.appendChild(item.btn);
-          return item;
-        });
-        if (focused) (upgradesEl.firstChild || pizza).focus({ preventScroll: true });
-      }
-      upgradeItems.forEach(function (it) { setAffordable(it.btn, state.pizzas >= it.cost); });
-      return offered.length;
-    };
+  /* The upgrades have a place of their own that never changes size, so nothing under it moves.
+     Each one keeps its spot until it's bought. The cheapest ones show, the rest wait their turn */
+  function buyUpgrade(u) {
+    if (!isOffered(u) || !pay(u.cost)) return false;
+    state.upgrades[u.id] = 1;
+    return true;
   }
-  var drawUpgrades = upgradeList(upgradesEl, UPGRADES, SET.upgradesShown);
-  var drawCompactor = upgradeList($('.ck-compactor'), [COMPACTOR], 1);
+  var FOR_SALE = UPGRADES.concat(COMPACTOR);
+  var spots = [];
+  while (spots.length < SET.upgradesShown) spots.push(makeSpot());
+  function makeSpot() {
+    var spot = { u: undefined };
+    var item = spot.item = makeItem({ picture: 'assets/pizza.svg' }, function () {
+      var u = spot.u;
+      if (!u || !buyUpgrade(u)) return;
+      save();
+      draw();
+      if (u === COMPACTOR) { say(VAULT.words.opened); tabs.treasury.focus({ preventScroll: true }); }
+    });
+    item.btn.classList.add('is-upgrade');
+    spot.tag = document.createElement('em');
+    item.btn.appendChild(spot.tag);
+    upgradesEl.appendChild(item.btn);
+    return spot;
+  }
+  function fillSpot(spot, u) {
+    if (spot.u === u) return;
+    spot.u = u;
+    var item = spot.item;
+    item.btn.classList.toggle('is-empty', !u);
+    item.btn.classList.toggle('is-compactor', u === COMPACTOR);
+    item.btn.title = u ? u.name + '. ' + u.effect + '. ' + u.joke : '';
+    item.name.textContent = u ? u.name : '';
+    item.effect.textContent = u ? u.effect : '';
+    item.price.textContent = u ? fmt(u.cost) : '';
+    spot.tag.textContent = u && u.tag || '';
+    item.pic.style.visibility = u ? '' : 'hidden';
+    if (u) item.pic.src = pictureOf(u);
+  }
+  var buyAll = $('.ck-buy-all');
+  function cheapest() { return FOR_SALE.filter(isOffered).sort(function (a, b) { return a.cost - b.cost; }); }
+  buyAll.addEventListener('click', function () {
+    var got = cheapest().filter(function (u) { return u !== COMPACTOR && buyUpgrade(u); }).length;
+    if (!got) return;
+    save();
+    draw();
+  });
+  function drawUpgrades() {
+    var offered = cheapest(), show = offered.slice(0, spots.length);
+    if (offered.indexOf(COMPACTOR) >= spots.length) show[spots.length - 1] = COMPACTOR;       // it opens the treasury, so it always shows
+    var fresh = show.filter(function (u) { return !spots.some(function (s) { return s.u === u; }); });
+    spots.forEach(function (s) {
+      if (show.indexOf(s.u) < 0) fillSpot(s, fresh.shift() || null);
+      setAffordable(s.item.btn, !!s.u && state.pizzas >= s.u.cost);
+    });
+    var more = offered.length - show.length, left = state.pizzas;
+    var can = offered.filter(function (u) { return u !== COMPACTOR && (left -= u.cost) >= 0; }).length;
+    setText($('.ck-more'), more ? WORDS.moreUpgrades.replace('{n}', more) : offered.length ? '' : WORDS.noUpgrades);
+    setText(buyAll, WORDS.buyAll + (can ? ' (' + can + ')' : ''));
+    setAffordable(buyAll, can > 0);
+  }
 
   /* ---------------- every mascot the player has, dancing by the pizza ---------------- */
   var floor = document.createElement('div'), dancers = [], dancing = '';
@@ -663,6 +767,7 @@
     document.dispatchEvent(new Event('pizza-tab'));         // treasury.js and deliverer.js fill in their own
     window.scrollTo({ top: 0, behavior: 'instant' });
     draw();
+    showWelcome();
   }
   function drawTabs() {
     var open = 0;
@@ -676,7 +781,6 @@
     if (!TABS[tab]()) openTab('pizzeria');      // started over in another window
   }
   function drawVault() {
-    $('.ck-compactor').hidden = !drawCompactor();
     drawTabs();
     drawDancers();
     document.dispatchEvent(new Event('pizza-drawn'));       // treasury.js draws the rest
@@ -687,12 +791,14 @@
     var rate = perSecond(b);
     setText(countEl, fmt(state.pizzas));
     setText(rateEl, fmt(rate, true) + ' ' + WORDS.perSecond +
-      (b.rush > 1 ? ' \u00b7 ' + WORDS.erupting.replace('{n}', b.rush).replace('{time}', Math.ceil(rushLeft)) : ''));
+      (b.rush > 1 ? ' \u00b7 ' + WORDS.erupting.replace('{n}', b.rush).replace('{time}', Math.ceil(rushLeft)) : '') +
+      ' \u00b7 ' + WORDS.luckyNow.replace('{n}', Math.round(b.luckyChance * 100)));
     rateEl.classList.toggle('is-erupting', b.rush > 1);
 
     // show what you've reached, plus the next one as a mystery
     var mystery = false;
     HELPERS.forEach(function (h, i) {
+      var cost = price(h, b, buying);
       var item = helperItems[i];
       var known = owned(h.id) > 0 || state.total >= h.cost * SET.revealAt;
       item.box.hidden = !known && mystery;
@@ -703,15 +809,17 @@
       setText(item.effect, known ? '+' + fmt(rateOf(h, b), true) + ' ' + WORDS.perSecond + ' each' : '');
       setText(item.note, known ? h.joke : WORDS.mysteryJoke);
       if (owned(h.id)) setAmount(item.owned, String(owned(h.id)), WORDS.owned); else setText(item.owned, '');
-      setPrice(item.price, price(h, b));
-      setAffordable(item.btn, state.pizzas >= price(h, b));
+      item.badges.hidden = !known;
+      setPrice(item.price, cost);
+      setAffordable(item.btn, state.pizzas >= cost);
     });
     drawName();
     drawTeams();
-    upgradesBox.hidden = !drawUpgrades();
+    drawUpgrades();
     drawVault();
     drawBought();
     drawGames(b);
+    drawCombo(b);
   }
 
   /* ---------------- clicking the pizza ---------------- */
@@ -731,10 +839,26 @@
     plus.addEventListener('animationend', function () { plus.remove(); });
     stage.appendChild(plus);
   }
+  // clicking fast makes every click worth more, until you stop
+  var combo = 0, lastClick = 0, comboEl = document.createElement('span');
+  comboEl.className = 'ck-combo';
+  comboEl.setAttribute('aria-hidden', 'true');
+  stage.appendChild(comboEl);
+  function comboNow(b, clicked) {
+    var now = Date.now();
+    if (now - lastClick > SET.comboLasts * 1000) combo = 0;
+    if (clicked) { lastClick = now; if (b.combo) combo = Math.min(SET.comboClicks, combo + 1); }
+    return 1 + b.combo * combo / SET.comboClicks;
+  }
+  function drawCombo(b) {
+    var x = comboNow(b);
+    comboEl.classList.toggle('is-on', x > 1);
+    if (x > 1) setText(comboEl, WORDS.combo.replace('{n}', x.toFixed(2)));
+  }
   pizza.addEventListener('click', function (e) {
     var b = bonuses();
     var lucky = Math.random() < b.luckyChance;
-    var n = perClick(b) * (lucky ? b.luckyTimes : 1);
+    var n = perClick(b) * (lucky ? b.luckyTimes : 1) * comboNow(b, true);
     earn(n);
     var dropped = Math.random() * 100 < b.power.drops ? earnGolden(1) : 0;
     draw();
@@ -765,12 +889,12 @@
   /* ---------------- eruptions (also only while the page is open) ---------------- */
   var sinceEruption = 0;
   function erupt(seconds, b) {
-    if (!b.eruptSeconds) { sinceEruption = rushLeft = 0; return; }
-    rushLeft = Math.max(0, rushLeft - seconds);
+    rushLeft = Math.max(0, rushLeft - seconds);       // a mini game can start one too
+    if (!b.eruptSeconds) { sinceEruption = 0; return; }
     sinceEruption += seconds;
     if (sinceEruption < b.eruptEvery) return;
     sinceEruption = 0;
-    rushLeft = b.eruptSeconds;
+    rushLeft = Math.max(rushLeft, b.eruptSeconds);
     float(WORDS.eruption.replace('{n}', b.eruptTimes), stage.clientWidth / 2, stage.clientHeight * 0.45, 'is-special is-eruption');
     var volcano = teams.find(function (t) { return t.helper.upgrades.some(function (u) { return u.eruptSeconds; }); });
     volcano.pics.forEach(function (pic) {
@@ -853,12 +977,17 @@
   /* ---------------- running, pausing, coming back ---------------- */
   var running = false, last = 0, lastSave = 0;
 
-  // covers the game until it's closed with the button, Esc or a click outside it
   var welcome = null, welcomeTotal = 0, welcomeKeys = 0, welcomeGolden = 0;
   function welcomeBack(baked, keys, gold) {
-    welcomeTotal += baked;          // left again without closing it: add the two together
+    welcomeTotal += baked;          // left again without seeing or closing it: add them together
     welcomeKeys += keys;
     welcomeGolden += gold;
+    showWelcome();
+  }
+  // covers the game until it's closed with the button, Esc or a click outside it.
+  // Only in the pizzeria: on the other tabs it waits until they're back there
+  function showWelcome() {
+    if (tab !== 'pizzeria' || !welcomeTotal) return;
     if (!welcome) {
       welcome = document.createElement('dialog');
       welcome.className = 'ck-welcome';

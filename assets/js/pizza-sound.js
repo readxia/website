@@ -205,7 +205,7 @@
       src.buffer = buffer;
       src.loop = true;
       gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.setTargetAtTime(SET.musicVolume, ctx.currentTime, 0.25);
+      gain.gain.setTargetAtTime(drone ? 0 : SET.musicVolume, ctx.currentTime, 0.25);
       src.connect(gain); gain.connect(ctx.destination);
       src.start();
       playing = { name: name, src: src, gain: gain };
@@ -244,15 +244,17 @@
   // a gunshot in three layers: a sharp crack, a burst of air and a low punch.
   // rapid: shorter and lighter, for the rifle
   var hiss = null;
+  function makeHiss() {
+    if (hiss) return;
+    hiss = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.4), ctx.sampleRate);
+    var d = hiss.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
   function shot(rapid) {
     if (!ctx || !on.effects || ctx.state !== 'running') return;
     var now = ctx.currentTime, vol = SET.gunVolume * (rapid ? 0.6 : 1);
     var pitch = 0.94 + Math.random() * 0.12;                  // no two shots quite the same
-    if (!hiss) {
-      hiss = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.4), ctx.sampleRate);
-      var d = hiss.getChannelData(0);
-      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
+    makeHiss();
     burst('highpass', 2200, 2200, vol * 0.7, now, 0.03, pitch);
     burst('lowpass', 5000, 500, vol, now, rapid ? 0.09 : 0.2, pitch);
 
@@ -332,6 +334,104 @@
     tone('square', 90, 40, SET.effectsVolume * 0.25, ctx.currentTime, 0.18);
     tone('triangle', 1568, 1568, SET.effectsVolume * 0.35, ctx.currentTime + 0.16, 0.25);
   }
+  /* ---------------- the people out there in The Deliverer ----------------
+     Each noise is a throat (a buzzing sound that slides through the pitches) and a mouth (a filter) */
+  function throat(type, pitches, long, vol, mouth, narrow, shake, shakes, late) {
+    var at = ctx.currentTime + (late || 0), osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    var lfo = ctx.createOscillator(), depth = ctx.createGain(), off = 0.92 + Math.random() * 0.16;       // never quite the same
+    osc.type = type;
+    osc.frequency.setValueCurveAtTime(new Float32Array(pitches.map(function (p) { return p * off; })), at, long);
+    lfo.frequency.value = shakes;
+    depth.gain.value = shake;
+    lfo.connect(depth); depth.connect(osc.frequency);
+    filter.type = 'bandpass';
+    filter.frequency.value = mouth;
+    filter.Q.value = narrow;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(vol, at + long * 0.15);
+    gain.gain.setValueAtTime(vol, at + long * 0.6);
+    gain.gain.linearRampToValueAtTime(0, at + long);
+    osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    [osc, lfo].forEach(function (o) { o.start(at); o.stop(at + long + 0.02); });
+  }
+  function breath(at, long, vol, mouth) {
+    var src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    src.buffer = hiss;
+    src.loop = true;
+    filter.type = 'bandpass';
+    filter.frequency.value = mouth;
+    filter.Q.value = 2.5;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(vol, at + long * 0.4);
+    gain.gain.linearRampToValueAtTime(0, at + long);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(at, Math.random() * 0.3); src.stop(at + long + 0.02);
+  }
+  var NOISES = {
+    screech: function (v) {
+      throat('sawtooth', [700, 1500, 1900, 1750, 2100, 1300, 600], 1.1, v * 0.55, 2100, 1.2, 130, 37);
+      throat('sawtooth', [760, 1420, 2050, 1650, 1980, 1200, 500], 1.0, v * 0.4, 2900, 1.5, 170, 53);
+      breath(ctx.currentTime + 0.05, 0.95, v * 0.5, 3200);
+    },
+    growl: function (v) {
+      throat('sawtooth', [75, 92, 80, 62], 1.2, v * 2, 330, 1, 22, 26);
+      throat('square', [112, 130, 118, 90], 1.1, v * 0.8, 620, 2, 30, 31);
+    },
+    moan: function (v) {
+      throat('sawtooth', [150, 190, 172, 120, 98], 1.7, v * 1.8, 520, 2.5, 7, 5);
+      breath(ctx.currentTime + 0.3, 1.3, v * 0.35, 900);
+    },
+    whisper: function (v) {
+      for (var i = 0, at = ctx.currentTime; i < 8; i++) {
+        var long = 0.07 + Math.random() * 0.13;
+        breath(at, long, v * (0.9 + Math.random() * 0.6), 1500 + Math.random() * 2600);
+        at += long + Math.random() * 0.07;
+      }
+    },
+    giggle: function (v) {
+      for (var i = 0; i < 6; i++) {
+        var p = 620 - i * 38 + Math.random() * 60;
+        throat('triangle', [p, p * 1.25, p * 0.85], 0.11, v * 1.3, 900, 1, 12, 30, i * 0.15 + Math.random() * 0.03);
+      }
+    }
+  };
+  function creepy(kind, loud) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    (NOISES[kind] || NOISES.moan)(SET.creepyVolume * (loud || 1));
+  }
+  // something low and out of tune under a battle, instead of the music
+  var drone = null;
+  function dread(start) {
+    if (!ctx || !start === !drone || start && !on.effects) return;
+    var now = ctx.currentTime;
+    if (start) {
+      var all = ctx.createGain(), slow = ctx.createOscillator(), swell = ctx.createGain();
+      all.gain.setValueAtTime(0, now);
+      all.gain.linearRampToValueAtTime(SET.creepyVolume * 0.25, now + 2);
+      slow.frequency.value = 0.13;
+      swell.gain.value = SET.creepyVolume * 0.09;
+      slow.connect(swell); swell.connect(all.gain);
+      all.connect(ctx.destination);
+      drone = { all: all, parts: [slow] };
+      [[55, 'triangle', 1], [58.6, 'triangle', 0.8], [110, 'sine', 0.6], [155.9, 'sine', 0.35], [1244, 'sine', 0.025], [1251, 'sine', 0.025]].forEach(function (p) {
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = p[1];
+        osc.frequency.value = p[0];
+        gain.gain.value = p[2];
+        osc.connect(gain); gain.connect(all);
+        drone.parts.push(osc);
+      });
+      drone.parts.forEach(function (o) { o.start(now); });
+    } else {
+      var old = drone;
+      drone = null;
+      old.all.gain.cancelScheduledValues(now);
+      old.all.gain.setTargetAtTime(0, now, 0.25);
+      old.parts.forEach(function (o) { o.stop(now + 1.5); });
+    }
+    if (playing) playing.gain.gain.setTargetAtTime(start ? 0 : SET.musicVolume, now, 0.5);
+  }
   function tone(type, from, to, vol, at, long) {
     var osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = type;
@@ -380,6 +480,8 @@
     controls: controls,
     reward: reward,
     crunch: crunch,
+    creepy: creepy,
+    dread: dread,
     music: function (name) { wanted = name; update(); }
   };
 })();
