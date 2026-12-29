@@ -319,11 +319,11 @@
       tone('triangle', f * wobble, f * wobble, vol * 0.3, now + 0.035 + i * 0.07, lucky ? 0.22 : 0.09);
     });
   }
-  // opening a chest: the better the best thing in it, the longer the shimmer. stars is 5, 4 or 3
-  function reward(stars) {
+  // opening a chest: a legendary mascot gets a longer shimmer
+  function reward(legendary) {
     if (!ctx || !on.effects || ctx.state !== 'running') return;
-    [1047, 1319, 1568, 2093, 2637, 3136, 4186].slice(0, stars === 5 ? 7 : stars === 4 ? 4 : 2).forEach(function (f, i) {
-      tone('triangle', f, f, SET.effectsVolume * 0.4, ctx.currentTime + i * 0.08, stars === 5 ? 0.7 : 0.4);
+    [1047, 1319, 1568, 2093, 2637, 3136, 4186].slice(0, legendary ? 7 : 2).forEach(function (f, i) {
+      tone('triangle', f, f, SET.effectsVolume * 0.4, ctx.currentTime + i * 0.08, legendary ? 0.7 : 0.4);
     });
   }
   // the compactor crushing pizzas

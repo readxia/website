@@ -20,7 +20,7 @@
  */
 
 var SHOWN = 10;            // players on the leaderboard
-var MAX_SCORE = 1e18;      // anything higher is treated as cheating
+var MAX_SCORE = 1e30;      // anything higher is treated as cheating
 var MAX_PLAYERS = 5000;    // stops someone filling the sheet with junk
 // each mini game's id in pizza-settings.js, and the most hits anyone could really get.
 // Only ever add new ones at the end, so they keep their columns

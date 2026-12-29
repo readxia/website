@@ -7,9 +7,9 @@
      remember what someone bought.
    - To add a helper or a click upgrade, copy a whole { ... } block and give it a new id.
    - Pictures are in assets/pizza, named after the id: finger.svg is the Extra finger, and
-     finger-1.svg to finger-4.svg are its upgrades in order. Replace a file to change one,
+     finger-1.svg to finger-5.svg are its upgrades in order. Replace a file to change one,
      or add picture: "assets/my-photo.webp" to anything to use a different file.
-   - finger-look-1.svg to finger-look-4.svg are what an Extra finger turns into once each of
+   - finger-look-1.svg to finger-look-5.svg are what an Extra finger turns into once each of
      its upgrades is bought. The latest one shows. A helper with its own picture keeps it.
 */
 window.PIZZA_SETTINGS = {
@@ -23,6 +23,8 @@ window.PIZZA_SETTINGS = {
   awayHours: 8,            // helpers keep baking this long after someone leaves
   awaySpeed: 1,            // how fast they bake while away (1 = full speed, 0.5 = half, 0 = not at all)
   deliveryEvery: 120,      // seconds between deliveries, once an upgrade starts them
+  eruptEvery: 300,         // seconds between eruptions, once an upgrade starts them
+  eruptTimes: 3,           // how much faster every helper bakes during one
   fingersShown: 30,        // most Extra fingers drawn around the pizza
   helpersShown: 10,        // most of each other helper drawn under it
   bounce: 0.04,            // how much the pizza bounces when helpers bake (0.04 = 4%, 0 = never)
@@ -79,7 +81,7 @@ window.PIZZA_SETTINGS = {
     title: "Pizza Clicker",              // the big title, until someone names their pizzeria
     nameButton: "name your pizzeria",
     nameHint: "Pizzeria name",
-    tabs: { pizzeria: "Pizzeria", treasury: "Treasury", explorer: "Explorer" },
+    tabs: { pizzeria: "Pizzeria", treasury: "Treasury", deliverer: "The Deliverer", explorer: "Explorer" },
     unit: "pizzas",
     unitOne: "pizza",
     owned: "owned",
@@ -96,6 +98,8 @@ window.PIZZA_SETTINGS = {
     welcomeButton: "Back to work",
     delivery: "Delivery! +{n}",
     lucky: "Lucky! +{n}",
+    eruption: "Eruption! {n}\u00d7",
+    erupting: "eruption {n}\u00d7, {time}s left",
     play: "Play",
     needsMouse: "Needs a mouse or a touch screen",
     miniGamePaid: "You earned {n} pizzas!",
@@ -120,6 +124,9 @@ window.PIZZA_SETTINGS = {
     { id: "click3", name: "140ms reaction speed", joke: "Clicks also earn 2% of your per second", cost: 30_000, percent: 2 },
     { id: "click4", name: "Gamer reflexes", joke: "Clicks earn another 3% of your per second", cost: 2_000_000, percent: 3 },
     { id: "click5", name: "Pure aura", joke: "Clicks earn another 5% of your per second", cost: 100_000_000, percent: 5 },
+    { id: "click6", name: "Zero ping", joke: "Clicks earn another 3% of your per second", cost: 25_000_000_000, percent: 3 },
+    { id: "click7", name: "Aimbot (legal)", joke: "Clicks earn another 4% of your per second", cost: 10_000_000_000_000, percent: 4 },
+    { id: "click8", name: "Final boss fingers", joke: "Clicks earn another 5% of your per second", cost: 5_000_000_000_000_000, percent: 5 },
   ],
 
   /* ---------------- mini games ----------------
@@ -127,7 +134,7 @@ window.PIZZA_SETTINGS = {
      Rounds pay in minutes of baking: everything the helpers make, plus clicking nonstop.
      So they stay worth playing however big the pizzeria gets. Every hit pays the same.
 
-     rewardMinutes: minutes of baking an average round pays. Pricier games pay more.
+     rewardMinutes: minutes of baking an average round pays. Pricier games pay a little more.
      averageHits:   how many hits count as an average round. Someone who gets 2.5 times
                     that (125, 75 and 130, a top 5% player) earns 2.5 times as much. */
 
@@ -142,7 +149,7 @@ window.PIZZA_SETTINGS = {
       joke: "Shoot the pizzas!",
       cost: 10_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 1,
+      rewardMinutes: 2,
       averageHits: 50,
       seconds: 30,         // length of a round
       targets: 3,          // pizzas on screen at once
@@ -159,7 +166,7 @@ window.PIZZA_SETTINGS = {
       joke: "Test your pizza accuracy!",
       cost: 100_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 1.5,
+      rewardMinutes: 2.25,
       averageHits: 30,
       seconds: 30,
       targets: 5,
@@ -192,25 +199,45 @@ window.PIZZA_SETTINGS = {
 
   /* ---------------- pizza compactor and treasury ----------------
      Buying the compactor once opens the treasury. It turns pizzas into keys, one at a
-     time, and keys open chests. A chest holds a character or some golden pizzas.
-     Chances are in %. Every chest shares the same counts towards a guaranteed character, so
+     time, and keys open chests. A chest holds a legendary mascot or some golden pizzas.
+     Chances are in %. Every chest shares the same count towards a guaranteed legendary, so
      nothing is lost by switching chests. sharedPity: false gives each chest its own count.
 
-     The player picks a team. Only the team dances by the pizza and uses its abilities.
-     bakes is how much of your helpers' speed each level adds. A 5 star at level 10 adds 50%.
-     Every 5 star also has a power of their own. start is how strong it is at level 1, and
-     level is what each level after that adds. The kinds, all in % unless it says otherwise:
-       games     mini games pay more (100 = twice as much)
-       clicks    clicks are worth more (400 = 5 times as much). Doesn't change what mini games pay
-       bakes     helpers bake more, on top of bakes below
-       lucky     more clicks are lucky
-       away      helpers bake more while the player's away
-       delivery  more seconds of baking in every delivery
-       keys      the compactor takes less time (keep it under 90)
-     Two of the same kind add up.
-     A level is one copy of the character.
+     Every key costs a little more than the last one (keyGrowth), so a bigger pizzeria
+     always means more keys.
 
-     Pictures are assets/pizza/characters/<id>.svg, drawn by tools/draw-characters.py.
+     Every mascot the player has dances by the pizza and helps all the time.
+     bakes is how much of your helpers' speed a mascot adds in total at each level, 1 to 10.
+     Every mascot also has a power of their own. start is how strong it is at level 1, level is
+     what each level after that adds, and max is what the last level gives instead.
+     Two of the same kind add up.
+
+     Kinds that help bake pizzas, for the standard mascots:
+       clicks    % more from every click on the pizza
+       arcade    % more from mini games
+       night     % faster baking while the player's away
+       freight   seconds of baking in every delivery. Deliveries come even without the bullet train's upgrades
+       cheaper   every helper costs this % less (keep it well under 100)
+       ovens     % more baking, multiplied on top of everything else
+       rumble    seconds longer eruptions. They come even without the volcano's upgrades
+     Kinds that give golden pizzas, for the limited mascots:
+       chests    % more golden pizzas in chests (100 = twice as many)
+       hits      golden pizzas for every goldenHits hits in a mini game round
+       grows     golden pizzas a minute, whether the player is here or away
+     Kinds nobody has right now:
+       jackpot   % chance for the golden pizzas in a chest to be a jackpot, worth jackpotTimes as many
+       keyback   % chance a chest gives its key back
+       rounds    golden pizzas for a mini game round with at least goldenHits hits
+       delivery  golden pizzas in every delivery
+       drops     % chance a click on the pizza drops a golden pizza
+       dreams    golden pizzas a minute, only while the player's away
+       keys      the compactor takes this % less time
+
+     Each limited mascot also makes keys limitedFaster % faster. Having all of them makes keys instant.
+     While away, golden pizzas stop after as many hours as the helpers do.
+     A level is one copy of the mascot.
+
+     Pictures are assets/pizza/mascots/<id>.svg, drawn by tools/draw-mascots.py.
      Don't change an id: saved games use it to remember who someone has. */
 
   treasury: {
@@ -221,93 +248,73 @@ window.PIZZA_SETTINGS = {
       effect: "Opens the treasury. Crushes pizzas into keys",
       cost: 250_000_000
     },
-    pizzasPerKey: 10_000_000,
+    pizzasPerKey: 10_000_000,  // price of the first key
+    keyGrowth: 1.006,          // each key costs this much more than the last one (1.006 = 0.6% more)
+    finalKeyGrowth: 1.0005,    // the same, once every limited mascot is maxed (0.05% more), so everyone can be
     secondsPerKey: 10,         // how long the compactor takes for each key
+    limitedFaster: 33,         // % less time per key for each limited mascot. Instant with all of them
 
-    fiveStar: 0.6,             // % chance of a 5 star from any chest
-    fiveStarBy: 100,           // a 5 star is certain by this many chests
-    risesFrom: 84,             // from this chest on, the 5 star chance climbs...
+    legendary: 0.6,            // % chance of a legendary mascot from any chest
+    legendaryBy: 100,          // a legendary is certain by this many chests
+    firstBy: 10,               // the very first mascot comes by this many chests. The game never says so
+    risesFrom: 84,             // from this chest on, the chance climbs...
     risesBy: 6,                // ...by this many % with every chest
-    fourStar: 5.1,             // % chance of a 4 star
-    fourStarBy: 10,            // a 4 star or better is certain by this many chests
-    limitedChance: 50,         // % chance it's the chest's own character. After a miss, the next one is certain
+    limitedChance: 50,         // % chance it's the chest's own mascot. After a miss, the next one is certain
     sharedPity: true,
 
-    goldenFrom: 1,             // golden pizzas when it isn't a character
+    goldenFrom: 1,             // golden pizzas when it isn't a mascot
     goldenTo: 10,
-    maxCopies: 10,             // copies of a character you can have
+    goldenHits: 10,            // mini game hits needed for the hits and rounds powers
+    jackpotTimes: 10,          // what a jackpot multiplies by
+    maxCopies: 10,             // copies of a mascot you can have
     extraCopyGolden: 100,      // golden pizzas for a copy after that
 
-    bakes: { 5: 5, 4: 1 },     // % of your helpers' speed each level adds, by stars
-    teamSize: 4,               // how many characters can be on the team
+    retiredGolden: 20,         // golden pizzas for each copy a saved game has of a mascot that's no longer here
 
-    // in every chest. These are who you get when the 50/50 is lost
-    standard: {
-      five: [
-        { id: "diavola", name: "Diavola", about: "Extra spicy, zero apologies", power: { kind: "lucky", start: 2, level: 0.2 } },
-        { id: "quattro", name: "Quattro", about: "Four cheeses, one spotlight", power: { kind: "games", start: 25, level: 3 } },
-        { id: "burrata", name: "Burrata", about: "Soft on the inside, softer on the outside", power: { kind: "away", start: 50, level: 10 } },
-        { id: "napoli", name: "Captain Napoli", about: "Has never once been lost at sea, officially", power: { kind: "delivery", start: 10, level: 2 } },
-        { id: "calzone", name: "Don Calzone", about: "Knows how to fold, never does", power: { kind: "keys", start: 20, level: 3 } },
-      ],
-      four: [
-        { id: "pepper", name: "Pepper Rooney", about: "Everyone's first choice" },
-        { id: "bianca", name: "Bianca", about: "No red sauce, no regrets" },
-        { id: "marinara", name: "Marinara", about: "Goes with everything, answers to no one" },
-        { id: "anchovy", name: "Anchovy", about: "You didn't order her. She came anyway" },
-        { id: "ricotta", name: "Ricotta", about: "Light, fluffy, sold out" },
-        { id: "pina", name: "Piña", about: "Has heard your opinion about pineapple" },
-        { id: "capri", name: "Capri", about: "Always just back from vacation" },
-        { id: "calabria", name: "Calabria", about: "Leaves a burn, sends a rose" },
-        { id: "focaccia", name: "Focaccia", about: "Was here before pizza was cool" },
-        { id: "zola", name: "Zola", about: "An acquired taste, and she knows it" },
-        { id: "romano", name: "Romano", about: "Aged to perfection" },
-        { id: "sal", name: "Chef Sal", about: "Taste tests the taste tests" },
-        { id: "stromboli", name: "Stromboli", about: "Could erupt at any moment" },
-        { id: "oregano", name: "Oregano", about: "Sprinkles in, says nothing, leaves" },
-        { id: "chicago", name: "Chicago", about: "Three inches deep, emotionally" },
-      ]
+    // % of your helpers' speed a mascot adds in total at level 1, 2, 3... up to maxCopies
+    bakes: {
+      standard: [25, 55, 90, 130, 180, 240, 310, 390, 480, 1000],
+      limited: [10, 20, 35, 50, 70, 95, 125, 160, 200, 500]
     },
 
-    // each chest's own characters
+    // in every chest. These are who you get when the 50/50 is lost
+    // stats are 0 to 10, and count on deliveries (deliverer-settings.js says what each one does):
+    // accuracy hits more, health is health, dexterity dodges more, luck finds more
+    standard: [
+      { id: "diavola", name: "Orange", about: "Character coming soon", stats: { accuracy: 9, health: 4, dexterity: 5, luck: 2 }, power: { kind: "clicks", start: 25, level: 10, max: 200 } },
+      { id: "quattro", name: "Yellow", about: "Character coming soon", stats: { accuracy: 5, health: 4, dexterity: 4, luck: 7 }, power: { kind: "arcade", start: 25, level: 15, max: 300 } },
+      { id: "burrata", name: "Light Blue", about: "Character coming soon", stats: { accuracy: 4, health: 9, dexterity: 3, luck: 4 }, power: { kind: "night", start: 50, level: 25, max: 500 } },
+      { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 5, health: 5, dexterity: 8, luck: 2 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
+      { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 3, health: 10, dexterity: 2, luck: 5 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
+      { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 5, health: 5, dexterity: 5, luck: 5 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
+      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 4, health: 3, dexterity: 7, luck: 6 }, power: { kind: "rumble", start: 15, level: 5, max: 90 } },
+    ],
+
+    // each chest's own limited mascot
     chests: [
       {
         id: "royal",
         name: "Royal Crust Chest",
         color: "#d3202c",
-        five: { id: "margherita", name: "Queen Margherita", about: "The first slice is always hers", power: { kind: "games", start: 100, level: 10 } },
-        four: [
-          { id: "mozza", name: "Mozza", about: "Stretches before every shift" },
-          { id: "pomodora", name: "Pomodora", about: "Ripe, ready and a little saucy" },
-          { id: "olivia", name: "Olivia", about: "The pit is a personality trait" },
-          { id: "sircrust", name: "Sir Crust", about: "Sworn to protect the edge pieces" },
-        ]
+        limited: { id: "margherita", name: "Red", about: "Character coming soon", stats: { accuracy: 9, health: 8, dexterity: 5, luck: 4 }, power: { kind: "chests", start: 100, level: 25, max: 900 } }
       },
       {
         id: "midnight",
         name: "Midnight Truffle Chest",
         color: "#8a5cf0",
-        five: { id: "truffle", name: "Lady Truffle", about: "Found underground. Priced accordingly", power: { kind: "clicks", start: 400, level: 20 } },
-        four: [
-          { id: "porcini", name: "Porcini", about: "Only comes out after the rain" },
-          { id: "balsamica", name: "Balsamica", about: "Dark, sweet and reduced" },
-          { id: "fig", name: "Fig", about: "Runs the numbers and the room" },
-          { id: "ristretto", name: "Ristretto", about: "Short, strong and up all night" },
-        ]
+        limited: { id: "truffle", name: "Purple", about: "Character coming soon", stats: { accuracy: 6, health: 4, dexterity: 9, luck: 7 }, power: { kind: "hits", start: 10, level: 3, max: 100 } }
       },
       {
         id: "garden",
         name: "Secret Garden Chest",
         color: "#35a566",
-        five: { id: "basil", name: "Prince Basil", about: "Fresh every single morning", power: { kind: "bakes", start: 50, level: 5 } },
-        four: [
-          { id: "rosemary", name: "Rosemary", about: "Remembers your birthday and your order" },
-          { id: "saffron", name: "Saffron", about: "Worth more than the whole menu" },
-          { id: "rucola", name: "Rucola", about: "Peppery, and that's before coffee" },
-          { id: "thyme", name: "Thyme", about: "Never on time" },
-        ]
+        limited: { id: "basil", name: "Green", about: "Character coming soon", stats: { accuracy: 5, health: 6, dexterity: 5, luck: 10 }, power: { kind: "grows", start: 30, level: 10, max: 300 } }
       },
     ],
+
+    // Once a limited mascot is at the last level, their chest is gone. This one shows up when all
+    // of those chests are gone. Its legendaries are only ever mascots who still have levels to go
+    finalChest: { id: "final", name: "Last Slice Chest", color: "#2f7fd1" },
 
     words: {
       opened: "The compactor is running. The treasury is open! Its tab is at the top of the page.",
@@ -316,7 +323,9 @@ window.PIZZA_SETTINGS = {
       keys: "keys",
       golden: "golden pizzas",
       goldenOne: "golden pizza",
-      machine: "{n} pizzas make 1 key. Takes {time} each",
+      machine: "The next key takes {n} pizzas and {time}. Each one costs a bit more than the last",
+      machineInstant: "The next key takes {n} pizzas and no time at all. Each one costs a bit more than the last",
+      faster: "Keys take {n}% less time. Own all {all} limited mascots and they're instant",
       make: "Make {n}",
       makeAll: "Make all",
       openChest: "Open {n}",
@@ -325,49 +334,64 @@ window.PIZZA_SETTINGS = {
       madeKeys: "Clunk. {n} on the way.",               // {n} is like "3 keys"
       queue: "{n} on the way. Next in {next}, all done in {all}",
       idle: "The compactor is empty. It keeps working while you're away.",
+      idleInstant: "All three limited mascots are on it. Keys are instant!",
       takeBack: "Take back {n} pizzas",
       tookBack: "You got {n} pizzas back.",
       awayKeys: "The compactor finished {n}.",
+      awayGolden: "Your mascots made {n}.",                // {n} is like "40 golden pizzas"
+      gamePaid: "And {n}!",
+      jackpot: "Jackpot!",
+      keysBack: "{n} came back out of the chests.",       // {n} is like "2 keys"
       limited: "Limited",
-      fiveIn: "5 star guaranteed within {n}",             // {n} is like "40 chests"
-      fourIn: "4 star or better within {n}",
+      legendary: "Legendary",
+      chestGone: "{name} is level {max}! The {chest} has nothing left to give, so it's gone.",
+      finalOpened: "A new chest has arrived: the {chest}. Key prices barely go up from now on.",
+      finalTag: "Final chest",
+      finalAbout: "Every legendary in here is a mascot you haven't maxed out yet.",
+      finalLeft: "{n} of {all} mascots still have levels to go",
+      finalDone: "Every mascot is maxed out! Legendaries now turn into {n}.",      // {n} is like "100 golden pizzas"
+      sureIn: "Legendary guaranteed within {n}",          // {n} is like "40 chests"
       chest: "chest",
       chests: "chests",
-      even: "The next 5 star has a {chance}% chance to be {name}.",
-      sure: "The next 5 star is guaranteed to be {name}.",
-      info: "Characters and odds",
-      crew: "Your characters",
+      even: "The next legendary has a {chance}% chance to be {name}.",
+      sure: "The next legendary is guaranteed to be {name}.",
+      info: "Mascots and odds",
+      crew: "Your mascots",
       crewCount: "{n} of {all}",
       level: "Level {n}",
       notYet: "Not found yet",
       ability: "+{n}% baking",
       power: "Power: {power}",
       powers: {                                           // {n} is the number, {x} is how many times as much
-        games: "mini games pay {x}\u00d7",
-        clicks: "clicks are worth {x}\u00d7",
-        bakes: "another +{n}% baking",
-        lucky: "{n}% more clicks are lucky",
-        away: "+{n}% baking while you're away",
-        delivery: "deliveries bring {n} more seconds of baking",
+        chests: "{x}\u00d7 golden pizzas in chests",
+        hits: "{n} golden pizzas for every {hits} mini game hits",
+        grows: "grows {n} golden pizzas a minute, even while you're away",
+        jackpot: "{n}% of golden chests are a {jackpot}\u00d7 jackpot",
+        keyback: "{n}% chance a chest gives its key back",
+        rounds: "{n} golden pizzas for every mini game round with {hits}+ hits",
+        delivery: "{n} golden pizzas in every delivery",
+        drops: "{n}% of clicks drop a golden pizza",
+        dreams: "dreams up {n} golden pizzas a minute while you're away",
         keys: "keys take {n}% less time",
+        clicks: "clicks are worth {n}% more",
+        arcade: "mini games pay {n}% more",
+        night: "helpers bake {n}% faster while you're away",
+        freight: "every delivery brings {n} more seconds of baking",
+        cheaper: "every helper costs {n}% less",
+        ovens: "everything bakes {x}\u00d7 as fast",
+        rumble: "eruptions last {n} seconds longer",
       },
-      // clicking a character
+      // clicking a mascot
       perLevel: "Totals at each level (one copy = one level)",
       columns: ["Level", "Baking", "Power"],
-      powerShort: { games: "{x}\u00d7", clicks: "{x}\u00d7", bakes: "+{n}%", lucky: "{n}%", away: "+{n}%", delivery: "{n}s", keys: "-{n}%" },
+      powerShort: { chests: "{x}\u00d7", hits: "{n}", grows: "{n}/min", jackpot: "{n}%", keyback: "{n}%", rounds: "{n}", delivery: "{n}", drops: "{n}%", dreams: "{n}/min", keys: "-{n}%",
+        clicks: "+{n}%", arcade: "+{n}%", night: "+{n}%", freight: "+{n}s", cheaper: "-{n}%", ovens: "{x}\u00d7", rumble: "+{n}s" },
       atOne: "At level 1:",
       atNow: "Right now, at level {n}:",
       copies: "{n} of {max} copies found",
       everyChest: "Found in every chest",
       afterMax: "Every copy after level {max} turns into {n}.",       // {n} is like "100 golden pizzas"
       close: "Close",
-      team: "Your team",
-      pickTeam: "Choose your team",
-      teamNote: "Only your team dances by the pizza and uses its abilities. Tap someone to add or remove them.",
-      teamFull: "Your team is full. Take someone out first.",
-      onTeam: "On your team",
-      emptySpot: "Empty spot",
-      nobody: "Open a chest to find your first character.",
       isNew: "New!",
       levelUp: "Level {n}!",
       maxed: "Already level {max}: +{n}",                 // {n} is like "100 golden pizzas"
@@ -375,8 +399,9 @@ window.PIZZA_SETTINGS = {
       results: "You got",
       again: "Open {n} more",
       done: "Done",
-      standardFive: "Standard 5 stars, in every chest",
-      standardFour: "Standard 4 stars, in every chest",
+      retired: "Some mascots have left the treasury. You got {n} for your copies.",   // {n} is like "40 golden pizzas"
+      limitedOnes: "Limited mascots, each in one chest",
+      standardOnes: "Standard mascots, in every chest",
       onlyIn: "Only in the {chest}"
     }
   },
@@ -400,7 +425,13 @@ window.PIZZA_SETTINGS = {
        deliverySeconds: 15   each delivery brings 15 more seconds' worth of pizzas
        deliverySooner: 40    40 seconds less between deliveries
        luckyChance: 3        3% more clicks are lucky
-       luckyTimes: 10        lucky clicks are worth 10x more than before (10x becomes 20x) */
+       luckyTimes: 10        lucky clicks are worth 10x more than before (10x becomes 20x)
+       mentor: 1             every one you own makes all the helpers above it in the shop 1% faster
+       eruptSeconds: 15      eruptions last 15 more seconds. Mini games don't pay extra during one
+       eruptTimes: 1         eruptions are 1x stronger than before (3x becomes 4x)
+       eruptSooner: 60       60 seconds less between eruptions
+       gamePercent: 25       mini games pay 25% more
+       mascotBoost: 1        every one you own makes mascots bake 1% more */
 
   helpers: [
     {
@@ -416,6 +447,7 @@ window.PIZZA_SETTINGS = {
         { own: 20, name: "Double jointed", joke: "Please stop showing people", cost: 6000, clickAdd: 0.2 },
         { own: 50, name: "Piano lessons", joke: "Mom was right", cost: 400_000, clickPercent: 0.03 },
         { own: 100, name: "High five", joke: "It takes 100 fingers to do it properly", cost: 250_000_000, clickPercent: 0.05 },
+        { own: 150, name: "Hand model contract", joke: "Insured for more than the pizzeria", cost: 1_500_000_000_000, clickPercent: 0.04 },
       ]
     },
 
@@ -431,6 +463,7 @@ window.PIZZA_SETTINGS = {
         { own: 20, name: "One power strip", joke: "This is fine", cost: 12_000, selfBoost: 20 },
         { own: 35, name: "Industrial breaker", joke: "The lights dim when it's lunchtime", cost: 150_000, selfBoost: 50 },
         { own: 60, name: "Toaster hivemind", joke: "They have started making decisions", cost: 8_000_000, selfBoost: 100 },
+        { own: 120, name: "Toaster singularity", joke: "Everything is toast now", cost: 400_000_000_000, times: 100, selfBoost: 100 },
       ]
     },
 
@@ -446,6 +479,7 @@ window.PIZZA_SETTINGS = {
         { own: 15, name: "100% sugar", joke: "No regrets until 3am", cost: 250_000, boostAll: 0.3 },
         { own: 30, name: "Liter size", joke: "It comes with a handle", cost: 8_000_000, boostAll: 0.4 },
         { own: 60, name: "Buy one get one", joke: "So you bought sixty", cost: 900_000_000, boostAll: 0.5 },
+        { own: 110, name: "Boba reservoir", joke: "The whole city runs on tapioca", cost: 2_000_000_000_000, boostAll: 0.6 },
       ]
     },
 
@@ -461,6 +495,7 @@ window.PIZZA_SETTINGS = {
         { own: 20, name: "Hot snacks", joke: "You know the ones", cost: 2_000_000, times: 1.5, awaySpeed: 25 },
         { own: 35, name: "One on every corner", joke: "And one across from that one", cost: 30_000_000, times: 4, awayHours: 8 },
         { own: 60, name: "Never closes", joke: "Nobody remembers where the key is", cost: 2_000_000_000, times: 8, awaySpeed: 75 },
+        { own: 100, name: "Konbini inside a konbini", joke: "The small one is cheaper", cost: 3_000_000_000_000, times: 10, awayHours: 8 },
       ]
     },
 
@@ -476,6 +511,7 @@ window.PIZZA_SETTINGS = {
         { own: 15, name: "Wholesale cheese", joke: "Sold by the pallet", cost: 20_000_000, discount: 4 },
         { own: 30, name: "Knows a guy", joke: "Don't ask about the pepperoni", cost: 250_000_000, discount: 5 },
         { own: 50, name: "Owns the tomatoes", joke: "All of them", cost: 8_000_000_000, discount: 8 },
+        { own: 85, name: "Bought the farm", joke: "The cows report to you now", cost: 5_000_000_000_000, times: 20, discount: 10 },
       ]
     },
 
@@ -491,6 +527,7 @@ window.PIZZA_SETTINGS = {
         { own: 15, name: "Dining car", joke: "The whole car is ovens", cost: 150_000_000, deliverySeconds: 20 },
         { own: 30, name: "Express line", joke: "Skips all the small stations", cost: 1_500_000_000, deliverySooner: 40 },
         { own: 50, name: "Zero delays", joke: "They still apologize", cost: 40_000_000_000, deliverySeconds: 40, deliverySooner: 20 },
+        { own: 80, name: "Arrives yesterday", joke: "Please order tomorrow", cost: 40_000_000_000_000, times: 10, deliverySeconds: 45 },
       ]
     },
 
@@ -506,6 +543,7 @@ window.PIZZA_SETTINGS = {
         { own: 10, name: "Free samples", joke: "Going around twice is allowed", cost: 900_000_000, packBoost: 2 },
         { own: 25, name: "Giant parking lot", joke: "At least 5 times the size of the store", cost: 9_000_000_000, packBoost: 2 },
         { own: 50, name: "Executive member", joke: "2% back, 100% power", cost: 350_000_000_000, packBoost: 3 },
+        { own: 75, name: "The fifth story", joke: "It isn't on the map", cost: 150_000_000_000_000, times: 3, packBoost: 5 },
       ]
     },
 
@@ -521,6 +559,67 @@ window.PIZZA_SETTINGS = {
         { own: 5, name: "Ancient barrel", joke: "It was under the mat the whole time", cost: 6_000_000_000, luckyTimes: 10 },
         { own: 15, name: "Welcome home", joke: "The mat means it", cost: 30_000_000_000, luckyChance: 2 },
         { own: 30, name: "Bonus stage", joke: "Nobody knows how you got here", cost: 300_000_000_000, luckyTimes: 20 },
+        { own: 60, name: "A mat for the mat", joke: "It was getting dirty", cost: 400_000_000_000_000, times: 5, luckyChance: 1 },
+      ]
+    },
+
+    {
+      id: "university",
+      name: "Pizza university",
+      joke: "Majoring in cheese, minoring in crust",
+      cost: 7_000_000_000,
+      perSecond: 400_000,
+      // teaches. Each one speeds up all the cheaper helpers, the ones above it
+      upgrades: [
+        { own: 1, name: "Dough 101", joke: "Attendance is mandatory, so is seconds", cost: 30_000_000_000, mentor: 2 },
+        { own: 10, name: "Group project", joke: "The doormat did all the work", cost: 200_000_000_000, mentor: 3 },
+        { own: 25, name: "Unpaid internships", joke: "They get experience and one slice", cost: 3_000_000_000_000, mentor: 5 },
+        { own: 50, name: "PhD in pepperoni", joke: "Nine years, and still not a real doctor", cost: 150_000_000_000_000, mentor: 10 },
+      ]
+    },
+
+    {
+      id: "volcano",
+      name: "Pizza volcano",
+      joke: "The neighbors signed a waiver",
+      cost: 130_000_000_000,
+      perSecond: 3_000_000,
+      // erupts every few minutes, and everyone bakes faster until it's over
+      upgrades: [
+        { own: 1, name: "Small rumble", joke: "Probably fine", cost: 500_000_000_000, eruptSeconds: 20 },
+        { own: 10, name: "Mozzarella magma", joke: "Do not touch the cheese pull", cost: 4_000_000_000_000, times: 2, eruptTimes: 2 },
+        { own: 25, name: "Active again", joke: "The scientists have stopped picking up", cost: 60_000_000_000_000, times: 2, eruptSooner: 120 },
+        { own: 50, name: "Ring of fire", joke: "The other volcanoes wanted in", cost: 3_000_000_000_000_000, times: 2, eruptSeconds: 20, eruptTimes: 2 },
+      ]
+    },
+
+    {
+      id: "moon",
+      name: "Moon base",
+      joke: "It was cheese the whole time",
+      cost: 2_500_000_000_000,
+      perSecond: 25_000_000,
+      // has an arcade up there. Mini games pay more
+      upgrades: [
+        { own: 1, name: "One small slice", joke: "One giant leap for lunch", cost: 10_000_000_000_000, times: 1.5, gamePercent: 25 },
+        { own: 10, name: "Zero gravity toppings", joke: "The olives are up there somewhere", cost: 80_000_000_000_000, times: 2, gamePercent: 25 },
+        { own: 25, name: "Dark side kitchen", joke: "Extra crispy", cost: 1_200_000_000_000_000, times: 2, gamePercent: 50 },
+        { own: 50, name: "Owns the high tide", joke: "The beach has asked you to stop", cost: 60_000_000_000_000_000, times: 3, gamePercent: 100 },
+      ]
+    },
+
+    {
+      id: "parallel",
+      name: "Parallel pizzeria",
+      joke: "It's you, but with a better oven",
+      cost: 50_000_000_000_000,
+      perSecond: 250_000_000,
+      // brings in more of everyone. Each one makes your mascots bake more
+      upgrades: [
+        { own: 1, name: "Portal in the pantry", joke: "It was behind the flour", cost: 200_000_000_000_000, times: 1.5, mascotBoost: 1 },
+        { own: 10, name: "Evil twin", joke: "Puts pineapple on everything", cost: 1_600_000_000_000_000, times: 2, mascotBoost: 1 },
+        { own: 25, name: "Infinite menu", joke: "The waiter is still reading it", cost: 25_000_000_000_000_000, times: 2, mascotBoost: 2 },
+        { own: 50, name: "Every pizza at once", joke: "Past, present and pepperoni", cost: 400_000_000_000_000_000, times: 3, mascotBoost: 2 },
       ]
     },
   ]
