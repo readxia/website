@@ -82,7 +82,6 @@
     if (u.combo) out.push('Clicking fast builds a combo, up to ' + u.combo + '% more');
     if (u.pays) out.push(name + ' pays ' + u.pays + '% more');
     if (u.golden) out.push(u.golden + ' golden pizzas for every ' + SET.treasury.goldenHits + ' hits in ' + name);
-    if (u.rush) out.push('A good round of ' + name + ' makes every helper ' + SET.eruptTimes + '\u00d7 as fast for ' + u.rush + ' seconds');
     if (u.clickAdd) out.push('Each ' + name + ' adds ' + u.clickAdd + ' to every click');
     if (u.clickPercent) out.push('Each ' + name + ' adds ' + u.clickPercent + '% of your per second to every click');
     if (u.selfBoost) out.push('Each ' + name + ' makes all of them ' + u.selfBoost + '% faster');
@@ -94,9 +93,6 @@
     if (u.deliverySeconds) out.push('Regular deliveries bring ' + u.deliverySeconds + ' more seconds of baking');
     if (u.deliverySooner) out.push('Deliveries come ' + u.deliverySooner + ' seconds sooner');
     if (u.mentor) out.push('Each ' + name + ' makes every helper above it ' + u.mentor + '% faster');
-    if (u.eruptSeconds) out.push('Regular eruptions speed up every helper for ' + u.eruptSeconds + ' more seconds');
-    if (u.eruptTimes) out.push('Adds ' + u.eruptTimes + '\u00d7 to eruptions');
-    if (u.eruptSooner) out.push('Eruptions come ' + u.eruptSooner + ' seconds sooner');
     if (u.gamePercent) out.push('Mini games pay ' + u.gamePercent + '% more');
     if (u.mascotBoost) out.push('Each ' + name + ' makes your mascots bake ' + u.mascotBoost + '% more');
     if (u.luckyChance) out.push(u.luckyChance + '% more of your clicks are lucky');
@@ -181,7 +177,6 @@
 
   /* ---------------- the maths ---------------- */
   var state = fresh();
-  var rushLeft = 0;             // seconds left of an eruption
 
   function owned(id) { return state.owned[id] || 0; }
   function has(u) { return !!state.upgrades[u.id]; }
@@ -194,7 +189,7 @@
       clickAdd: 0, clickShare: 0, boostAll: 1, price: 1, packs: 0,
       awayHours: SET.awayHours, awaySpeed: SET.awaySpeed,
       deliverySeconds: 0, deliveryEvery: SET.deliveryEvery, luckyChance: SET.luckyChance / 100, luckyTimes: SET.luckyTimes,
-      mentor: {}, eruptSeconds: 0, eruptEvery: SET.eruptEvery, eruptTimes: SET.eruptTimes, gamePay: 1, mascots: 1,
+      mentor: {}, gamePay: 1, mascots: 1,
       clickBoost: 1, combo: 0
     };
     CLICK_UPGRADES.filter(has).forEach(function (u) {
@@ -221,9 +216,6 @@
         if (u.mentor) HELPERS.slice(0, i).forEach(function (above) {
           b.mentor[above.id] = (b.mentor[above.id] || 1) + u.mentor * n / 100;
         });
-        b.eruptSeconds += u.eruptSeconds || 0;
-        b.eruptEvery -= u.eruptSooner || 0;
-        b.eruptTimes += u.eruptTimes || 0;
         b.gamePay += (u.gamePercent || 0) / 100;
         b.mascots += (u.mascotBoost || 0) * n / 100;
       });
@@ -234,11 +226,9 @@
     b.price *= 1 - b.power.cheaper / 100;
     b.awaySpeed += b.power.night / 100;
     b.deliverySeconds += b.power.freight;
-    b.eruptSeconds += b.power.rumble;
+    b.luckyTimes += b.power.lucky;
     b.gamePay += b.power.arcade / 100;
     b.deliveryEvery = Math.max(5, b.deliveryEvery);
-    b.eruptEvery = Math.max(30, b.eruptEvery);
-    b.rush = rushLeft > 0 ? b.eruptTimes : 1;
     return b;
   }
   // what the next n cost together
@@ -270,17 +260,15 @@
   // everything the mascots' powers add up to, by kind
   function powers() {
     var all = { chests: 0, hits: 0, grows: 0, jackpot: 0, keyback: 0, rounds: 0, delivery: 0, drops: 0, dreams: 0, keys: 0,
-      clicks: 0, arcade: 0, night: 0, freight: 0, cheaper: 0, ovens: 0, rumble: 0 };
+      clicks: 0, arcade: 0, night: 0, freight: 0, cheaper: 0, ovens: 0, lucky: 0 };
     mascots().forEach(function (p) { all[p.power.kind] += powerOf(p, state.people[p.id]); });
     return all;
   }
   // everyone the player has found. They all help, all the time
   function mascots() { return PEOPLE.filter(function (p) { return state.people[p.id]; }); }
-  // without an eruption
-  function steadyRate(b) {
+  function perSecond(b) {
     return helpersBake(b) * mascots().reduce(function (sum, p) { return sum + abilityOf(p, b) / 100; }, 1) * (1 + b.power.ovens / 100);
   }
-  function perSecond(b) { return steadyRate(b) * b.rush; }
   function perClick(b) {
     var times = 1, share = b.clickShare;
     CLICK_UPGRADES.forEach(function (u) {
@@ -292,7 +280,6 @@
   }
   // an average round pays g.rewardMinutes of the helpers' baking plus nonstop clicking, lucky clicks included
   function perHit(g, b) {
-    b = Object.assign({}, b, { rush: 1 });        // eruptions don't count, or everyone would wait for one to play
     var click = perClick(b) * (1 + b.luckyChance * (b.luckyTimes - 1)) * (1 + b.combo);
     var extra = (g.upgrades || []).filter(has).reduce(function (sum, u) { return sum + (u.pays || 0) / 100; }, 1);
     return g.rewardMinutes * 60 * (perSecond(b) + SET.focusedClicks * click) / g.averageHits * b.gamePay * extra;
@@ -551,7 +538,6 @@
         var won = hits * perHit(g, bonuses());
         earn(won);
         var gold = earnGolden(goldenRound(g, hits));
-        if (hits >= g.averageHits / 2) rushLeft = Math.max(rushLeft, gameSum(g, 'rush'));
         var record = hits > (state.best[g.id] || 0);
         if (record) state.best[g.id] = hits;
         save();
@@ -652,8 +638,7 @@
     }, wait * 1000);
   }
 
-  /* The upgrades have a place of their own that never changes size, so nothing under it moves.
-     Each one keeps its spot until it's bought. The cheapest ones show, the rest wait their turn */
+  // the upgrades: small pictures, cheapest first. Pointing at one says what it is and what it costs
   function buyUpgrade(u) {
     if (!isOffered(u) || !pay(u.cost)) return false;
     state.upgrades[u.id] = 1;
@@ -661,35 +646,54 @@
   }
   var FOR_SALE = UPGRADES.concat(COMPACTOR);
   var spots = [];
-  while (spots.length < SET.upgradesShown) spots.push(makeSpot());
   function makeSpot() {
-    var spot = { u: undefined };
-    var item = spot.item = makeItem({ picture: 'assets/pizza.svg' }, function () {
-      var u = spot.u;
-      if (!u || !buyUpgrade(u)) return;
+    var btn = document.createElement('button'), pic = document.createElement('img'), tag = document.createElement('em'), tip = document.createElement('span');
+    var spot = { u: null, btn: btn, pic: pic, tag: tag, tip: tip }, pressed = null;
+    btn.type = 'button';
+    btn.className = 'ck-upgrade';
+    pic.alt = '';
+    pic.draggable = false;
+    pic.onerror = function () { pic.style.visibility = 'hidden'; };
+    tip.className = 'ck-tip';
+    btn.append(pic, tag, tip);
+    btn.addEventListener('pointerdown', function () { pressed = spot.u; });
+    btn.addEventListener('click', function (e) {
+      var u = spot.u, was = pressed;
+      pressed = null;
+      if (!u || e.detail && was && was !== u) return;          // the list moved in the middle of the click
+      // no hovering on a touch screen: the first tap says what it is, the second one buys it
+      if ((e.pointerType ? e.pointerType === 'touch' : e.detail && noHover.matches) && !btn.classList.contains('is-open')) {
+        btn.classList.add('is-open');
+        return;
+      }
+      if (!buyUpgrade(u)) return;
+      btn.classList.remove('is-open');
       save();
       draw();
       if (u === COMPACTOR) { say(VAULT.words.opened); tabs.treasury.focus({ preventScroll: true }); }
     });
-    item.btn.classList.add('is-upgrade');
-    spot.tag = document.createElement('em');
-    item.btn.appendChild(spot.tag);
-    upgradesEl.appendChild(item.btn);
+    upgradesEl.appendChild(btn);
     return spot;
   }
+  var noHover = window.matchMedia('(hover: none)');
+  document.addEventListener('click', function (e) {
+    spots.forEach(function (s) { if (!s.btn.contains(e.target)) s.btn.classList.remove('is-open'); });
+  });
   function fillSpot(spot, u) {
     if (spot.u === u) return;
     spot.u = u;
-    var item = spot.item;
-    item.btn.classList.toggle('is-empty', !u);
-    item.btn.classList.toggle('is-compactor', u === COMPACTOR);
-    item.btn.title = u ? u.name + '. ' + u.effect + '. ' + u.joke : '';
-    item.name.textContent = u ? u.name : '';
-    item.effect.textContent = u ? u.effect : '';
-    item.price.textContent = u ? fmt(u.cost) : '';
-    spot.tag.textContent = u && u.tag || '';
-    item.pic.style.visibility = u ? '' : 'hidden';
-    if (u) item.pic.src = pictureOf(u);
+    spot.btn.classList.remove('is-open');
+    spot.btn.classList.toggle('is-compactor', u === COMPACTOR);
+    spot.btn.setAttribute('aria-label', u.name + '. ' + u.effect + '. ' + fmt(u.cost) + ' ' + WORDS.unit);
+    spot.tag.textContent = u.tag || '';
+    spot.pic.style.visibility = '';
+    spot.pic.src = pictureOf(u);
+    spot.tip.textContent = '';
+    [['b', u.name], ['span', u.effect], ['i', u.joke], ['strong', fmt(u.cost) + ' ' + WORDS.unit], ['small', WORDS.tapAgain]].forEach(function (line) {
+      var el = document.createElement(line[0]);
+      el.textContent = line[1] || '';
+      spot.tip.append(el);
+    });
   }
   var buyAll = $('.ck-buy-all');
   function cheapest() { return FOR_SALE.filter(isOffered).sort(function (a, b) { return a.cost - b.cost; }); }
@@ -700,16 +704,15 @@
     draw();
   });
   function drawUpgrades() {
-    var offered = cheapest(), show = offered.slice(0, spots.length);
-    if (offered.indexOf(COMPACTOR) >= spots.length) show[spots.length - 1] = COMPACTOR;       // it opens the treasury, so it always shows
-    var fresh = show.filter(function (u) { return !spots.some(function (s) { return s.u === u; }); });
-    spots.forEach(function (s) {
-      if (show.indexOf(s.u) < 0) fillSpot(s, fresh.shift() || null);
-      setAffordable(s.item.btn, !!s.u && state.pizzas >= s.u.cost);
+    var offered = cheapest(), left = state.pizzas;
+    while (spots.length < offered.length) spots.push(makeSpot());
+    while (spots.length > offered.length) spots.pop().btn.remove();
+    spots.forEach(function (s, i) {
+      fillSpot(s, offered[i]);
+      setAffordable(s.btn, state.pizzas >= s.u.cost);
     });
-    var more = offered.length - show.length, left = state.pizzas;
     var can = offered.filter(function (u) { return u !== COMPACTOR && (left -= u.cost) >= 0; }).length;
-    setText($('.ck-more'), more ? WORDS.moreUpgrades.replace('{n}', more) : offered.length ? '' : WORDS.noUpgrades);
+    setText($('.ck-more'), offered.length ? '' : WORDS.noUpgrades);
     setText(buyAll, WORDS.buyAll + (can ? ' (' + can + ')' : ''));
     setAffordable(buyAll, can > 0);
   }
@@ -791,9 +794,7 @@
     var rate = perSecond(b);
     setText(countEl, fmt(state.pizzas));
     setText(rateEl, fmt(rate, true) + ' ' + WORDS.perSecond +
-      (b.rush > 1 ? ' \u00b7 ' + WORDS.erupting.replace('{n}', b.rush).replace('{time}', Math.ceil(rushLeft)) : '') +
       ' \u00b7 ' + WORDS.luckyNow.replace('{n}', Math.round(b.luckyChance * 100)));
-    rateEl.classList.toggle('is-erupting', b.rush > 1);
 
     // show what you've reached, plus the next one as a mystery
     var mystery = false;
@@ -884,22 +885,6 @@
     if (n) float(WORDS.delivery.replace('{n}', fmt(n, true)), stage.clientWidth / 2, stage.clientHeight * 0.3, 'is-special');
     var gold = earnGolden(b.power.delivery);
     if (gold) float(WORDS.delivery.replace('{n}', goldenText(gold)), stage.clientWidth / 2, stage.clientHeight * 0.15, 'is-special is-golden');
-  }
-
-  /* ---------------- eruptions (also only while the page is open) ---------------- */
-  var sinceEruption = 0;
-  function erupt(seconds, b) {
-    rushLeft = Math.max(0, rushLeft - seconds);       // a mini game can start one too
-    if (!b.eruptSeconds) { sinceEruption = 0; return; }
-    sinceEruption += seconds;
-    if (sinceEruption < b.eruptEvery) return;
-    sinceEruption = 0;
-    rushLeft = Math.max(rushLeft, b.eruptSeconds);
-    float(WORDS.eruption.replace('{n}', b.eruptTimes), stage.clientWidth / 2, stage.clientHeight * 0.45, 'is-special is-eruption');
-    var volcano = teams.find(function (t) { return t.helper.upgrades.some(function (u) { return u.eruptSeconds; }); });
-    volcano.pics.forEach(function (pic) {
-      move(pic, [{ transform: 'none' }, { transform: 'translateY(-0.7rem) scale(1.4)' }, { transform: 'none' }], 600);
-    });
   }
 
   /* ---------------- start over (at the bottom of the page, and asks first) ---------------- */
@@ -1033,7 +1018,7 @@
     var now = Date.now();
     var b = bonuses();
     var away = Math.min(b.awayHours * 3600, Math.max(0, (now - state.time) / 1000));
-    var baked = away * steadyRate(b) * b.awaySpeed;
+    var baked = away * perSecond(b) * b.awaySpeed;
     earn(baked);
     var made = crush(Math.max(0, (now - state.time) / 1000));       // no limit: the queue is one already
     var gold = earnGolden(away / 60 * (b.power.grows + b.power.dreams));
@@ -1056,12 +1041,10 @@
     // the limit covers a laptop going to sleep with the page open
     var b = bonuses();
     var seconds = Math.min(b.awayHours * 3600, Math.max(0, (now - last) / 1000));
-    // only the part of that time an eruption covered is sped up
-    earn(steadyRate(b) * (seconds + Math.min(seconds, rushLeft) * (b.rush - 1)));
+    earn(perSecond(b) * seconds);
     if (window.PIZZA_SOUND) PIZZA_SOUND.baking(perSecond(b), seconds, helperBaked);
     earnGolden(seconds / 60 * b.power.grows);
     deliver(seconds, b);
-    erupt(seconds, b);
     crush(Math.max(0, (now - last) / 1000));
     last = now;
     if (Math.abs(now - lastSave) >= SAVE_EVERY) { save(); lastSave = now; }

@@ -16,7 +16,7 @@ window.PIZZA_SETTINGS = {
 
   /* ---------------- pace of the whole game ---------------- */
 
-  pizzasPerClick: 3,       // what a click is worth at the very start
+  pizzasPerClick: 1,       // what a click is worth at the very start
   priceGrowth: 1.15,       // each helper costs this much more than the last one (1.15 = 15% more)
   slowAfter: 100,          // from this many of a helper on, the next ones get...
   slowGrowth: 1.08,        // ...only 8% more expensive each, so having 500 is possible
@@ -24,12 +24,9 @@ window.PIZZA_SETTINGS = {
   comboClicks: 40,         // clicks in a row for a full combo, once an upgrade starts them
   comboLasts: 1.5,         // seconds without a click before it's gone
   revealAt: 0.5,           // things show up once you've baked this much of their cost (0.5 = half)
-  upgradesShown: 6,        // upgrades listed at once, cheapest first. That many spots are always there
   awayHours: 8,            // helpers keep baking this long after someone leaves
   awaySpeed: 1,            // how fast they bake while away (1 = full speed, 0.5 = half, 0 = not at all)
   deliveryEvery: 120,      // seconds between deliveries, once an upgrade starts them
-  eruptEvery: 300,         // seconds between eruptions, once an upgrade starts them
-  eruptTimes: 3,           // how much faster every helper bakes during one
   fingersShown: 30,        // most Extra fingers drawn around the pizza
   helpersShown: 10,        // most of each other helper drawn under it
   bounce: 0.04,            // how much the pizza bounces when helpers bake (0.04 = 4%, 0 = never)
@@ -98,7 +95,7 @@ window.PIZZA_SETTINGS = {
     helpersTitle: "Helpers",
     buyAll: "Buy all",
     buyAmount: "How many helpers to buy at once",
-    moreUpgrades: "+{n} waiting",
+    tapAgain: "Tap again to buy",
     noUpgrades: "Buy helpers to get some",
     nextUpgrade: "Next upgrade at {n}",
     allUpgrades: "Every upgrade reached",
@@ -114,8 +111,6 @@ window.PIZZA_SETTINGS = {
     delivery: "Delivery! +{n}",
     lucky: "Lucky! +{n}",
     luckyNow: "{n}% lucky clicks",
-    eruption: "Eruption! {n}\u00d7",
-    erupting: "eruption {n}\u00d7, {time}s left",
     play: "Play",
     needsMouse: "Needs a mouse or a touch screen",
     miniGamePaid: "You earned {n} pizzas!",
@@ -196,8 +191,7 @@ window.PIZZA_SETTINGS = {
 
      rewardMinutes: minutes of baking an average round pays. Pricier games pay a little more.
      upgrades:      bought once each, after the game itself. pays: this % more. golden: golden
-                    pizzas for every 10 hits. rush: seconds of eruption after a round with at
-                    least half of averageHits
+                    pizzas for every 10 hits
      averageHits:   how many hits count as an average round. Someone who gets 2.5 times
                     that (125, 75 and 130, a top 5% player) earns 2.5 times as much. */
 
@@ -221,7 +215,7 @@ window.PIZZA_SETTINGS = {
       targetSize: 1.2,     // 1.5 = 50% bigger, 0.5 = half the size
       upgrades: [
         { name: "Bigger prize wall", joke: "The top shelf is still fake", cost: 150_000, pays: 50 },
-        { name: "Hot streak", joke: "The helpers were watching", cost: 50_000_000, rush: 20 },
+        { name: "Hot streak", joke: "The helpers were watching", cost: 50_000_000, pays: 25 },
         { name: "Ticket machine", joke: "It only prints gold", cost: 1_000_000_000, golden: 2 },
         { name: "Grid master", joke: "You see it when you close your eyes", cost: 100_000_000_000_000, pays: 100 }
       ]
@@ -244,7 +238,7 @@ window.PIZZA_SETTINGS = {
       targetSize: 0.35,
       upgrades: [
         { name: "Sharper pepperoni", joke: "Aim for the middle one", cost: 1_500_000, pays: 50 },
-        { name: "Crowd goes wild", joke: "The crowd is ten toasters", cost: 150_000_000, rush: 25 },
+        { name: "Crowd goes wild", joke: "The crowd is ten toasters", cost: 150_000_000, pays: 25 },
         { name: "Golden bullets", joke: "Terrible for the budget", cost: 3_000_000_000, golden: 3 },
         { name: "One tap", joke: "They call it a hobby", cost: 500_000_000_000_000, pays: 100 }
       ]
@@ -271,7 +265,7 @@ window.PIZZA_SETTINGS = {
       targetSize: 0.6,
       upgrades: [
         { name: "Smooth wrist", joke: "Buttered, even", cost: 15_000_000, pays: 50 },
-        { name: "Victory lap", joke: "Everybody jogs", cost: 500_000_000, rush: 30 },
+        { name: "Victory lap", joke: "Everybody jogs", cost: 500_000_000, pays: 25 },
         { name: "Gold tracer rounds", joke: "You can see where the money went", cost: 10_000_000_000, golden: 3 },
         { name: "Locked in", joke: "Hasn't blinked since Tuesday", cost: 2_000_000_000_000_000, pays: 100 }
       ]
@@ -300,7 +294,7 @@ window.PIZZA_SETTINGS = {
        freight   seconds of baking in every delivery. Deliveries come even without the bullet train's upgrades
        cheaper   every helper costs this % less (keep it well under 100)
        ovens     % more baking, multiplied on top of everything else
-       rumble    seconds longer eruptions. They come even without the volcano's upgrades
+       lucky     lucky clicks are worth this many times more (2 turns 10x into 12x)
      Kinds that give golden pizzas, for the limited mascots:
        chests    % more golden pizzas in chests (100 = twice as many)
        hits      golden pizzas for every goldenHits hits in a mini game round
@@ -371,7 +365,7 @@ window.PIZZA_SETTINGS = {
       { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 83, health: 48, dexterity: 32, luck: 10 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
       { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 77, health: 72, dexterity: 8, luck: 25 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
       { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 83, health: 48, dexterity: 20, luck: 25 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
-      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 80, health: 38, dexterity: 28, luck: 30 }, power: { kind: "rumble", start: 15, level: 5, max: 90 } },
+      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 80, health: 38, dexterity: 28, luck: 30 }, power: { kind: "lucky", start: 2, level: 1, max: 20 } },
     ],
 
     // each chest's own limited mascot
@@ -463,13 +457,13 @@ window.PIZZA_SETTINGS = {
         freight: "every delivery brings {n} more seconds of baking",
         cheaper: "every helper costs {n}% less",
         ovens: "everything bakes {x}\u00d7 as fast",
-        rumble: "eruptions last {n} seconds longer",
+        lucky: "adds {n}\u00d7 to lucky clicks",
       },
       // clicking a mascot
       perLevel: "Totals at each level (one copy = one level)",
       columns: ["Level", "Baking", "Power"],
       powerShort: { chests: "{x}\u00d7", hits: "{n}", grows: "{n}/min", jackpot: "{n}%", keyback: "{n}%", rounds: "{n}", delivery: "{n}", drops: "{n}%", dreams: "{n}/min", keys: "-{n}%",
-        clicks: "+{n}%", arcade: "+{n}%", night: "+{n}%", freight: "+{n}s", cheaper: "-{n}%", ovens: "{x}\u00d7", rumble: "+{n}s" },
+        clicks: "+{n}%", arcade: "+{n}%", night: "+{n}%", freight: "+{n}s", cheaper: "-{n}%", ovens: "{x}\u00d7", lucky: "+{n}\u00d7" },
       atOne: "At level 1:",
       atNow: "Right now, at level {n}:",
       copies: "{n} of {max} copies found",
@@ -511,9 +505,6 @@ window.PIZZA_SETTINGS = {
        luckyChance: 3        3% more clicks are lucky
        luckyTimes: 5         lucky clicks are worth 5x more than before (10x becomes 15x)
        mentor: 1             every one you own makes all the helpers above it in the shop 1% faster
-       eruptSeconds: 15      eruptions last 15 more seconds. Mini games don't pay extra during one
-       eruptTimes: 1         eruptions are 1x stronger than before (3x becomes 4x)
-       eruptSooner: 60       60 seconds less between eruptions
        gamePercent: 25       mini games pay 25% more
        mascotBoost: 1        every one you own makes mascots bake 1% more */
 
@@ -669,12 +660,12 @@ window.PIZZA_SETTINGS = {
       joke: "The neighbors signed a waiver",
       cost: 130_000_000_000,
       perSecond: 3_000_000,
-      // erupts every few minutes, and everyone bakes faster until it's over
+      // its heat makes every helper bake faster
       upgrades: [
-        { own: 1, name: "Small rumble", joke: "Probably fine", cost: 500_000_000_000, eruptSeconds: 20 },
-        { own: 10, name: "Mozzarella magma", joke: "Do not touch the cheese pull", cost: 4_000_000_000_000, times: 2, eruptTimes: 2 },
-        { own: 25, name: "Active again", joke: "The scientists have stopped picking up", cost: 60_000_000_000_000, times: 2, eruptSooner: 120 },
-        { own: 50, name: "Ring of fire", joke: "The other volcanoes wanted in", cost: 3_000_000_000_000_000, times: 2, eruptSeconds: 20, eruptTimes: 2 },
+        { own: 1, name: "Small rumble", joke: "Probably fine", cost: 500_000_000_000, boostAll: 1 },
+        { own: 10, name: "Mozzarella magma", joke: "Do not touch the cheese pull", cost: 4_000_000_000_000, times: 2, boostAll: 1 },
+        { own: 25, name: "Active again", joke: "The scientists have stopped picking up", cost: 60_000_000_000_000, times: 2, boostAll: 1.5 },
+        { own: 50, name: "Ring of fire", joke: "The other volcanoes wanted in", cost: 3_000_000_000_000_000, times: 2, boostAll: 2.5 },
       ]
     },
 

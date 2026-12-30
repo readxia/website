@@ -435,7 +435,6 @@ figcaption {
 .ck-count > span { display: block; }
 .ck-count b { font-size: 2rem; color: var(--cream); letter-spacing: -0.02em; }
 .ck-count .ck-rate { color: var(--muted); font-size: 0.95rem; }
-.ck-count .ck-rate.is-erupting { color: #ff8c3a; }
 
 .ck-stage { position: relative; width: min(19rem, 70vw); margin: 2.4rem auto; }
 /* fingers: each spot is a tall strip through the middle of the pizza, turned to its place,
@@ -485,7 +484,6 @@ figcaption {
 }
 .ck-plus.is-special { z-index: 1; font-size: 1.5rem; color: var(--cream); animation-duration: 2s; }
 .ck-plus.is-golden { color: #ffd23f; }
-.ck-plus.is-eruption { color: #ff8c3a; }
 .ck-plus.is-helper { font-size: 0.8rem; color: var(--cream); animation-name: ck-plus-small; }
 @keyframes ck-plus-small { to { transform: translate(-50%, -2.75rem); opacity: 0; } }
 @keyframes ck-plus { to { transform: translate(-50%, -5.5rem); opacity: 0; } }
@@ -493,21 +491,23 @@ figcaption {
 .ck-msg { min-height: 1.6em; margin: 0; color: var(--cream); font-size: 0.95rem; line-height: 1.6; }
 .ck-foot { margin: 0; color: var(--muted); font-size: 0.85rem; }
 /* the page title is the pizzeria's name, and a button to change it */
+.ck-title { margin-bottom: 0.75rem; font-size: 2rem; text-align: center; }
 .ck-rename {
-  max-width: 100%;
+  position: relative;
+  max-width: calc(100% - 4rem);     /* room for the pencil */
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
-  text-align: left;
+  text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.ck-rename small { color: var(--muted); font-size: 1rem; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+.ck-rename small { display: block; margin-top: 0.35rem; color: var(--muted); font-size: 1rem; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
 .ck-rename small::before { content: "\270E  "; }                       /* a pencil */
-.ck-rename:not(.is-blank) small { font-size: 0; }                   /* named: just the pencil */
+.ck-rename:not(.is-blank) small { position: absolute; bottom: 0.35rem; left: calc(100% + 0.5rem); margin: 0; font-size: 0; }     /* named: just the pencil, beside it so the name stays centered */
 .ck-rename:not(.is-blank) small::before { font-size: 1.25rem; }
 .ck-rename:hover small { color: var(--text); }
 .ck-name-input {
@@ -520,8 +520,9 @@ figcaption {
   outline: none;
   background: none;
   color: var(--cream);
-  font: 600 clamp(2.6rem, 9vw, 4.25rem)/1.1 var(--sans);     /* same as the title it stands in for */
+  font: 600 2rem/1.1 var(--sans);     /* same as the title it stands in for */
   letter-spacing: -0.025em;
+  text-align: center;
   margin: 0 0 calc(0.75rem - 2px);
 }
 .ck-title[hidden], .ck-name-input[hidden] { display: none; }
@@ -641,32 +642,26 @@ html:has(.ck-welcome[open]) { overflow: hidden; }
 .ck-amounts { display: flex; margin-left: auto; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .clicker .ck-amounts button { padding: 0.25rem 0.8rem; border: 0; background: none; color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .clicker .ck-amounts button[aria-pressed="true"] { background: var(--cream); color: #2a1c02; }
-/* upgrades: small tiles in spots that are always there, so the helpers below never move */
+/* upgrades: just their pictures. Pointing at one opens its .ck-tip under all of them */
 .ck-upgrades-box { margin-bottom: 1.75rem; padding: 0.8rem; border: 1px solid #5a4417; border-radius: 12px; background: linear-gradient(rgba(255, 200, 50, 0.09), rgba(255, 200, 50, 0.03)); }
-.clicker .ck-upgrades { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 6.5rem; }
-.clicker .ck-item.is-upgrade {
-  position: relative;
-  grid-template: 1.25rem minmax(0, 1fr) 1.1rem / 2.1rem minmax(0, 1fr);
-  gap: 0.1rem 0.6rem;
-  align-items: start;
-  height: 100%;
-  padding: 0.45rem 0.6rem;
-  border-color: #5a4417;
-  background: #211a10;
-  line-height: 1.25;
-  overflow: hidden;
-}
-.clicker .is-upgrade[aria-disabled="false"] { border-color: #ffd23f; background: #33270f; }
-.clicker .is-upgrade[aria-disabled="false"]:hover { background: #46350f; }
-.clicker .ck-item.is-upgrade.is-empty { border: 1px dashed #3a2f18; background: none; }
-.clicker .is-upgrade.is-compactor { box-shadow: inset 0 0 0 1px #ffd23f; }
-.is-upgrade .ck-pic { grid-area: 1 / 1 / 4; width: 2.1rem; height: 2.1rem; }
-.is-upgrade .ck-name { grid-area: 1 / 2; font-size: 0.85rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.is-upgrade .ck-about { grid-area: 2 / 2; min-height: 0; }
-.is-upgrade .ck-effect { display: -webkit-box; font-size: 0.75rem; line-height: 0.95rem; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.is-upgrade .ck-note, .is-upgrade .ck-owned { display: none; }
-.is-upgrade .ck-price { grid-area: 3 / 2; font-size: 0.8rem; line-height: 1.1rem; text-align: left; color: #ffd23f; }
-.is-upgrade em { position: absolute; left: 0.5rem; bottom: 0.45rem; width: 2.3rem; color: #ffd23f; font-size: 0.75rem; font-style: normal; font-weight: 700; text-align: center; }
+.clicker .ck-upgrades { position: relative; grid-template-columns: repeat(auto-fill, 2.9rem); grid-auto-rows: 2.9rem; align-content: start; justify-content: space-between; gap: 0.4rem; min-height: 6.2rem; }     /* room for two rows, so the helpers rarely move */
+.clicker .ck-upgrade { display: grid; place-items: center; padding: 0; border: 1px solid #5a4417; border-radius: 8px; background: #211a10; color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; }
+.ck-upgrade > img { width: 2rem; height: 2rem; object-fit: contain; }
+.clicker .ck-upgrade[aria-disabled="true"] { cursor: default; }
+.ck-upgrade[aria-disabled="true"] > img { opacity: 0.45; }
+.clicker .ck-upgrade[aria-disabled="false"] { border-color: #ffd23f; background: #33270f; }
+.clicker .ck-upgrade:hover, .clicker .ck-upgrade.is-open { background: #46350f; }
+.clicker .ck-upgrade.is-compactor { box-shadow: inset 0 0 0 1px #ffd23f; }
+.ck-upgrade > img, .ck-upgrade > em { grid-area: 1 / 1; }
+.ck-upgrade > em { place-self: end; padding: 0 0.2rem; border-radius: 4px; background: rgba(0, 0, 0, 0.7); color: #ffd23f; font-size: 0.65rem; font-style: normal; font-weight: 700; line-height: 1.3; }
+.ck-upgrade > em:empty { display: none; }
+.ck-upgrade .ck-tip { z-index: 5; top: calc(100% + 0.35rem); bottom: auto; border-color: #a87a1c; }
+.ck-upgrade .ck-tip strong { margin-top: 0.25rem; color: var(--muted); font-weight: 600; }
+.ck-upgrade[aria-disabled="false"] .ck-tip strong { color: #ffd23f; }
+.ck-upgrade .ck-tip small { display: none; color: var(--muted); }
+@media (hover: none) { .ck-upgrade[aria-disabled="false"] .ck-tip small { display: block; } }
+.ck-upgrade.is-open .ck-tip, .ck-upgrade:focus-visible .ck-tip { opacity: 1; visibility: visible; }
+@media (hover: hover) { .ck-upgrade:hover .ck-tip { opacity: 1; visibility: visible; } .ck-upgrades:hover .ck-upgrade:not(:hover) .ck-tip { visibility: hidden; } }
 .ck-combo { position: absolute; top: -2rem; left: 50%; padding: 0.1rem 0.8rem; border-radius: 999px; background: #ff8c3a; color: #2a1202; font-size: 0.9rem; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateX(-50%); transition: opacity 0.2s; }
 .ck-combo.is-on { opacity: 1; }
 .ck-games, .ck-upgrades, .ck-helpers { display: grid; gap: 0.5rem; }
@@ -714,8 +709,8 @@ html:has(.ck-welcome[open]) { overflow: hidden; }
   .ck-badges > small { min-width: 0; line-height: 1.2; text-align: right; white-space: normal; }
 }
 /* under the title: the leaderboard button, then the upgrades that aren't a helper's */
-.ck-under-title { display: flex; flex-wrap: wrap; align-items: center; min-height: 2.75rem; gap: 0.75rem 1.5rem; }
-.ck-bought-box { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.ck-under-title { display: flex; flex-direction: column; align-items: center; min-height: 2.75rem; gap: 0.75rem; }
+.ck-bought-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem 0.75rem; }
 .ck-bought-box[hidden] { display: none; }
 .ck-bought-box h2 { margin: 0; font-size: 0.95rem; letter-spacing: 0; }
 .ck-bought-count { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
@@ -1023,7 +1018,7 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
 .dl-page .tr-top { margin-bottom: 0.25rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
 .dl-page .tr-say { flex: 1; min-height: 0; margin: 0; font-size: 0.9rem; line-height: 1.3; text-align: left; }
 .dl-page .tr-money { margin-left: 0; }
-.dl .dl-go { padding: 0.5rem 2.25rem; background: #5ff58a; color: #06240f; font-size: 1.1rem; }
+.dl .dl-go { flex: none; padding: 0.6rem 2.25rem; background: #5ff58a; color: #06240f; font-size: 1.1rem; }
 .dl .dl-go:hover { background: #8dffb0; }
 .dl-views { display: none; }
 .dl-desk { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0.75rem; height: max(31rem, 100vh - 13.75rem); }
@@ -1072,6 +1067,13 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
 .dl .dl-small, .dl-trip .dl-small { flex: none; padding: 0.35rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font-size: 0.85rem; }
 .dl .dl-small:hover, .dl-trip .dl-small:hover { border-color: #ffd23f; color: var(--text); }
 .dl-page .dl-row .dl-small { padding: 0.25rem 0.55rem; font-size: 0.78rem; }
+.dl-supplies { display: grid; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.6rem; }
+.dl-supplies > div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.45rem 0.3rem; border: 1px solid var(--c); border-radius: var(--img-radius); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.dl-supplies .is-gas { --c: #ff9d3c; } .dl-supplies .is-pizzas { --c: #ffd23f; } .dl-supplies .is-health { --c: #5ff58a; }
+.dl-supplies img { flex: none; width: 2rem; height: 2rem; }
+.dl-supplies b, .dl-supplies small { display: block; line-height: 1.15; }
+.dl-supplies b { color: var(--c); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.dl-supplies small { color: var(--text); font-size: 0.8rem; }
 .dl-sum { color: #5ff58a; font-weight: 600; }
 .dl-out { flex: 1; align-items: center; justify-content: center; text-align: center; }
 .dl-out img { height: 9rem; }
@@ -1091,7 +1093,7 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
 .dl .dl-shelf[aria-pressed="true"] { border-color: #ffd23f; background: #2f240d; color: #ffd23f; }
 .dl-shelf img { flex: none; width: 1.5rem; height: 1.5rem; }
 .dl-shelf.has-new::after { content: ''; position: absolute; top: 0.3rem; right: 0.3rem; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #5ff58a; }
-.dl-shop .dl-rows { margin-top: 0.5rem; }
+.dl-shop .dl-rows { grid-template-columns: minmax(0, 1fr); margin-top: 0.5rem; }
 .dl-ware { display: flex; align-items: center; gap: 0.7rem; padding: 0.3rem 0.7rem; border: 1px solid #a87a1c; border-radius: var(--img-radius); background: linear-gradient(#33270f, #1d1712); line-height: 1.3; }
 .dl-ware img { flex: none; width: 2.4rem; height: 2.4rem; }
 .dl-ware > span { flex: 1; min-width: 0; }
@@ -1103,6 +1105,7 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
   .dl .dl-shelf { flex-direction: column; gap: 0.2rem; font-size: 0.78rem; text-align: center; }
   .dl-who img { height: 2.5rem; }
 }
+@media (min-width: 761px) and (max-width: 1150px) { .dl-supplies img { display: none; } .dl-supplies > div { text-align: center; } .dl-supplies b { font-size: 1.15rem; } .dl-ware { gap: 0.4rem; padding: 0.3rem 0.45rem; } .dl-ware img { width: 1.8rem; height: 1.8rem; } .dl .dl-ware .tr-gold { padding: 0.3rem 0.5rem; font-size: 0.85rem; } }     /* narrow panels: just the numbers */
 
 /* a delivery covers the whole window */
 .dl-trip { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d0b12; color: var(--text); overflow: hidden; user-select: none; -webkit-user-select: none; }
@@ -1202,6 +1205,7 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
   .dl-desk { display: block; height: auto; }
   [data-view="pack"] .dl-right, [data-view="shop"] .dl-left { display: none; }
   .dl-pack { grid-template: none / minmax(0, 1fr); }
+  .dl .dl-go { position: sticky; z-index: 2; bottom: 0.75rem; }     /* stays in reach while packing */
   .dl-rows { overflow: visible; }
   .dl-mini { width: 6rem; }
   .dl-hud { max-width: calc(100% - 8rem); font-size: 0.85rem; }

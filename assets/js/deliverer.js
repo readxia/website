@@ -112,7 +112,7 @@
     var scrolled = {};
     place.querySelectorAll('[data-scroll]').forEach(function (e) { scrolled[e.dataset.scroll] = e.scrollTop; });
     ui = { buys: [], shelves: [] };
-    // always on screen: the money, and the button that starts it all
+    // always on screen: the money. The button that starts it all goes under the bag and the inventory
     var page = el('div', 'tr-in dl-page'), top = el('header', 'tr-top'), money = el('div', 'tr-money'), purse = el('span');
     page.dataset.view = view;
     ui.golden = el('span');
@@ -130,7 +130,7 @@
     });
     ui.say = el('p', 'tr-say', message);
     ui.say.setAttribute('role', 'status');
-    top.append(el('h2', '', WORDS.title), ui.say, money, go, views);
+    top.append(el('h2', '', WORDS.title), ui.say, money, views);
 
     // the left half: who goes, and what comes along
     var left = el('div', 'dl-left');
@@ -181,7 +181,15 @@
       if (!inBag.firstChild) inBag.append(el('p', 'tr-quiet', WORDS.bagEmpty));
       bag.append(el('h3', '', SET.backpacks[d.pack].name + ' \u00b7 ' + load + ' / ' + capacity()), meter(load / capacity(), 'dl-load'), inBag);
       if (who) {
-        bag.append(el('p', 'dl-sum', RULES.maxGas(d) + ' gas \u00b7 ' + RULES.maxPizzas(d) + ' pizzas \u00b7 ' + RULES.maxHealth(who, kit) + ' health'),
+        // what they set off with. The same pictures as on the map
+        var supplies = el('div', 'dl-supplies');
+        [['gas-bucket', RULES.maxGas(d), 'gas'], ['pizza-bag', RULES.maxPizzas(d), 'pizzas'], ['first-aid', RULES.maxHealth(who, kit), 'health']].forEach(function (s) {
+          var box = el('div', 'is-' + s[2]), text = el('span');
+          text.append(el('b', '', fmt(s[1])), ' ', el('small', '', s[2]));
+          box.append(art(s[0]), text);
+          supplies.append(box);
+        });
+        bag.append(supplies,
           el('p', 'tr-quiet', 'Attack with: ' + RULES.weapons(kit).map(function (w) { return w.name.toLowerCase(); }).join(', ')));
       }
       home.append(el('h3', '', WORDS.inventory), atHome, el('p', 'tr-quiet', WORDS.packAbout));
@@ -189,6 +197,7 @@
       pack.append(bag, home);
       left.append(crew, pack);
     }
+    left.append(go);
 
     // the right half: the machine, one shelf at a time
     var shop = el('div', 'dl-panel dl-shop'), shelves = el('div', 'dl-shelves'), wares = el('div', 'dl-rows');
@@ -885,6 +894,7 @@
       you.bar.style.transform = 'scaleX(' + run.hp / most + ')';
       them.bar.style.transform = 'scaleX(' + hp / enemy.hp + ')';
       setText(you.text, run.hp + ' / ' + most);
+      setText(them.text, fmt(hp) + ' / ' + fmt(enemy.hp));
       moves.forEach(function (m) {
         m.shade.style.transform = 'scaleY(' + Math.max(0, m.wait) / m.every + ')';
         if (m.left) setText(m.count, '\u00d7' + m.left());

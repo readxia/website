@@ -74,16 +74,17 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   /* ---------------- backpacks: how much weight you can carry. Kept forever, even if you don't make it ---------------- */
   backpacks: [
     { name: "Just pockets", carries: 6, cost: 0 },
-    { name: "School backpack", carries: 10, cost: 250 },
-    { name: "Hiking backpack", carries: 15, cost: 800 },
-    { name: "Delivery backpack", carries: 21, cost: 2200 },
-    { name: "Bigger on the inside", carries: 28, cost: 5500 },
-    { name: "Stolen shopping cart", carries: 36, cost: 12000 },
-    { name: "Somebody else's van", carries: 45, cost: 25000 }
+    { name: "School backpack", carries: 10, cost: 600 },
+    { name: "Hiking backpack", carries: 15, cost: 2500 },
+    { name: "Delivery backpack", carries: 21, cost: 8000 },
+    { name: "Bigger on the inside", carries: 28, cost: 24000 },
+    { name: "Stolen shopping cart", carries: 36, cost: 60000 },
+    { name: "Somebody else's van", carries: 45, cost: 140000 }
   ],
 
   /* ---------------- items ----------------
      cost:   golden pizzas in the machine. Without one it can only be found
+             Things kept forever cost the most. Weapons and armor can be lost on a delivery, so they cost less
      sells:  what the machine pays for it. Only for things that aren't in the machine: those can't be sold back
      weight: how much of the backpack it takes up
      from:   found this far from home and further (1 to 6, see tiers)
@@ -101,30 +102,30 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
                       most: how many there are
      alien:           can only be found, never bought or sold. See "finds" for where */
   items: [
-    { id: "gas-bucket", name: "Gas bucket", joke: "Technically a bucket", cost: 40, gas: 15 },
-    { id: "jerry-can", name: "Jerry can", joke: "Jerry would like it back", cost: 160, gas: 35 },
-    { id: "fuel-drum", name: "Fuel drum", joke: "Roll it, don't carry it", cost: 600, gas: 70 },
-    { id: "gas-pump", name: "Whole gas pump", joke: "The station won't miss it. The station is gone", cost: 1800, gas: 130 },
-    { id: "pizza-bag", name: "Pizza bag", joke: "Smells like every pizza before", cost: 40, pizzas: 20 },
-    { id: "thermal-bag", name: "Thermal bag", joke: "Keeps them hot, keeps you sweaty", cost: 160, pizzas: 45 },
-    { id: "heated-trunk", name: "Heated trunk", joke: "Somewhere, a car is missing one", cost: 600, pizzas: 90 },
-    { id: "rolling-oven", name: "Oven on wheels", joke: "One wheel screams", cost: 1800, pizzas: 160 },
+    { id: "gas-bucket", name: "Gas bucket", joke: "Technically a bucket", cost: 150, gas: 15 },
+    { id: "jerry-can", name: "Jerry can", joke: "Jerry would like it back", cost: 900, gas: 35 },
+    { id: "fuel-drum", name: "Fuel drum", joke: "Roll it, don't carry it", cost: 4500, gas: 70 },
+    { id: "gas-pump", name: "Whole gas pump", joke: "The station won't miss it. The station is gone", cost: 16000, gas: 130 },
+    { id: "pizza-bag", name: "Pizza bag", joke: "Smells like every pizza before", cost: 150, pizzas: 20 },
+    { id: "thermal-bag", name: "Thermal bag", joke: "Keeps them hot, keeps you sweaty", cost: 900, pizzas: 45 },
+    { id: "heated-trunk", name: "Heated trunk", joke: "Somewhere, a car is missing one", cost: 4500, pizzas: 90 },
+    { id: "rolling-oven", name: "Oven on wheels", joke: "One wheel screams", cost: 16000, pizzas: 160 },
 
 
-    { id: "second-stomach", name: "Second stomach", joke: "The first one is on break", cost: 3000, eats: 2 },
-    { id: "third-stomach", name: "Third stomach", joke: "The doctor stopped counting", cost: 9000, eats: 3 },
-    { id: "bottomless-stomach", name: "Bottomless stomach", joke: "Something in there says thank you", cost: 22000, eats: 4 },
+    { id: "second-stomach", name: "Second stomach", joke: "The first one is on break", cost: 12000, eats: 2 },
+    { id: "third-stomach", name: "Third stomach", joke: "The doctor stopped counting", cost: 45000, eats: 3 },
+    { id: "bottomless-stomach", name: "Bottomless stomach", joke: "Something in there says thank you", cost: 120000, eats: 4 },
 
-    { id: "plastic-knife", name: "Plastic knife", joke: "Free with any order", cost: 20, weight: 1, damage: 2, every: 2, accuracy: 95, crit: 8, from: 1 },
-    { id: "metal-fork", name: "Metal fork", joke: "The dishwasher is missing one", cost: 45, weight: 2, damage: 4, every: 3, accuracy: 92, crit: 8, from: 1 },
-    { id: "pizza-cutter", name: "Pizza cutter", joke: "Rolls for damage", cost: 120, weight: 3, damage: 7, every: 4, accuracy: 90, crit: 12, from: 2 },
-    { id: "frying-pan", name: "Frying pan", joke: "Makes the sound you're thinking of", cost: 240, weight: 5, damage: 11, every: 5, accuracy: 88, crit: 8, from: 2 },
-    { id: "rolling-pin", name: "Rolling pin", joke: "Grandma's favorite", cost: 380, weight: 5, damage: 16, every: 6, accuracy: 88, crit: 10, from: 3 },
-    { id: "pizza-peel", name: "Pizza peel", joke: "It's basically an oar", cost: 600, weight: 6, damage: 23, every: 7, accuracy: 85, crit: 10, from: 3 },
-    { id: "meat-hammer", name: "Meat hammer", joke: "There's hair on it", cost: 1000, weight: 6, damage: 36, every: 7, accuracy: 85, crit: 14, from: 4 },
-    { id: "cleaver", name: "Butcher's cleaver", joke: "It hums when somebody's near", cost: 1800, weight: 6, damage: 52, every: 7, accuracy: 88, crit: 18, from: 5 },
-    { id: "pizza-saw", name: "Pizza chainsaw", joke: "Sixteen slices a second", cost: 3400, weight: 8, damage: 80, every: 8, accuracy: 85, crit: 15, from: 6 },
-    { id: "flamethrower", name: "Wood-fired flamethrower", joke: "900 degrees, crispy crust", cost: 7000, weight: 9, damage: 125, every: 9, accuracy: 92, crit: 10, from: 6 },
+    { id: "plastic-knife", name: "Plastic knife", joke: "Free with any order", cost: 50, weight: 1, damage: 2, every: 2, accuracy: 95, crit: 8, from: 1 },
+    { id: "metal-fork", name: "Metal fork", joke: "The dishwasher is missing one", cost: 120, weight: 2, damage: 4, every: 3, accuracy: 92, crit: 8, from: 1 },
+    { id: "pizza-cutter", name: "Pizza cutter", joke: "Rolls for damage", cost: 350, weight: 3, damage: 7, every: 4, accuracy: 90, crit: 12, from: 2 },
+    { id: "frying-pan", name: "Frying pan", joke: "Makes the sound you're thinking of", cost: 700, weight: 5, damage: 11, every: 5, accuracy: 88, crit: 8, from: 2 },
+    { id: "rolling-pin", name: "Rolling pin", joke: "Grandma's favorite", cost: 1200, weight: 5, damage: 16, every: 6, accuracy: 88, crit: 10, from: 3 },
+    { id: "pizza-peel", name: "Pizza peel", joke: "It's basically an oar", cost: 2000, weight: 6, damage: 23, every: 7, accuracy: 85, crit: 10, from: 3 },
+    { id: "meat-hammer", name: "Meat hammer", joke: "There's hair on it", cost: 3200, weight: 6, damage: 36, every: 7, accuracy: 85, crit: 14, from: 4 },
+    { id: "cleaver", name: "Butcher's cleaver", joke: "It hums when somebody's near", cost: 5500, weight: 6, damage: 52, every: 7, accuracy: 88, crit: 18, from: 5 },
+    { id: "pizza-saw", name: "Pizza chainsaw", joke: "Sixteen slices a second", cost: 10000, weight: 8, damage: 80, every: 8, accuracy: 85, crit: 15, from: 6 },
+    { id: "flamethrower", name: "Wood-fired flamethrower", joke: "900 degrees, crispy crust", cost: 20000, weight: 9, damage: 125, every: 9, accuracy: 92, crit: 10, from: 6 },
     { id: "mezzaluna", name: "Mezzaluna", joke: "Two handles, no regrets", sells: 250, weight: 3, damage: 8, every: 2.5, accuracy: 95, crit: 20, from: 3 },
     { id: "meteor-stone", name: "Meteor pizza stone", joke: "Still warm from space", sells: 500, weight: 7, damage: 45, every: 10, accuracy: 75, crit: 25, from: 4 },
 
@@ -142,11 +143,11 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     { id: "boxing-glove", name: "Old boxing glove", joke: "There's still a hand in it. It's teaching you", perk: true, weight: 1, stat: "accuracy", adds: 1, most: 10 },
     { id: "ballet-shoe", name: "Bloody ballet shoe", joke: "Your feet know the steps now", perk: true, weight: 1, stat: "dexterity", adds: 1, most: 10 },
 
-    { id: "apron", name: "Leather apron", joke: "Wipes clean", cost: 130, weight: 3, health: 20, from: 2 },
-    { id: "box-armor", name: "Pizza box armor", joke: "Corrugated for your safety", cost: 500, weight: 5, health: 45, from: 3 },
-    { id: "steel-jacket", name: "Steel delivery jacket", joke: "Thirty minutes or it's dented", cost: 1500, weight: 7, health: 80, from: 4 },
-    { id: "freezer-door", name: "Freezer door", joke: "Something is scratching on it", cost: 4000, weight: 9, health: 130, from: 5 },
-    { id: "oven-suit", name: "Walking oven", joke: "Preheated. You are the pizza", cost: 9500, weight: 11, health: 200, from: 6 },
+    { id: "apron", name: "Leather apron", joke: "Wipes clean", cost: 400, weight: 3, health: 20, from: 2 },
+    { id: "box-armor", name: "Pizza box armor", joke: "Corrugated for your safety", cost: 1500, weight: 5, health: 45, from: 3 },
+    { id: "steel-jacket", name: "Steel delivery jacket", joke: "Thirty minutes or it's dented", cost: 4500, weight: 7, health: 80, from: 4 },
+    { id: "freezer-door", name: "Freezer door", joke: "Something is scratching on it", cost: 12000, weight: 9, health: 130, from: 5 },
+    { id: "oven-suit", name: "Walking oven", joke: "Preheated. You are the pizza", cost: 28000, weight: 11, health: 200, from: 6 },
     { id: "iron-apron", name: "Cast iron apron", joke: "Do not swim", sells: 450, weight: 8, health: 95, from: 4 },
 
     // only good for selling
