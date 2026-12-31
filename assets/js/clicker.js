@@ -106,7 +106,7 @@
     return {
       name: '', pizzas: 0, total: 0, owned: {}, upgrades: {}, games: {}, best: {},
       // where every pizza of total came from. baked: by each helper. early: from before this was counted
-      baked: {}, from: { clicks: 0, deliveries: 0, games: 0, early: 0, test: 0 }, clicks: 0, lucky: 0, rounds: 0, opened: Date.now(),
+      baked: {}, from: { clicks: 0, deliveries: 0, games: 0, early: 0 }, clicks: 0, lucky: 0, rounds: 0, opened: Date.now(),
       keys: 0, goldenPizzas: 0, goldenPart: 0, people: {}, pity: {},
       press: { queue: 0, done: 0 },       // keys being made, seconds into this one
       keysMade: 0,                        // keys paid for so far, which sets the next one's price
@@ -1040,14 +1040,6 @@
   var footEl = $('.ck-foot'), footButtons = make('span', 'ck-foot-buttons');
   footButtons.append(makeButton('', WORDS.stats.title, openStats), makeButton('', WORDS.move.title, openMove));
   footEl.append(footButtons);
-  // for trying things out: only on your own computer, or with ?test at the end of the address. Visitors never see it
-  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || new URLSearchParams(location.search).has('test')) {
-    footButtons.append(makeButton('ck-test', WORDS.test, function () {
-      earn(Math.max(SET.testPizzas, state.pizzas * 9), 'test');        // every press is at least 10 times as many
-      save();
-      draw();
-    }));
-  }
 
   /* ---------------- statistics: who baked what ---------------- */
   var statsBox = null;        // keeps counting while it's open

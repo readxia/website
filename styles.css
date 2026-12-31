@@ -587,7 +587,6 @@ html:has(.ck-welcome[open]) { overflow: hidden; }
 .ck-foot-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
 .clicker .ck-foot-buttons button { padding: 0.3rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); }
 .clicker .ck-foot-buttons button:hover { border-color: var(--red-hot); }
-.clicker .ck-foot-buttons .ck-test { border: 1px dashed #5ff58a; color: #5ff58a; }
 .ck-welcome.ck-stats { width: min(44rem, 100% - 2 * var(--gutter)); max-height: calc(100dvh - 2rem); }
 .ck-stats dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1rem; margin: 0 0 1.5rem; }
 .ck-stats dt { color: var(--muted); font-size: 0.8rem; }

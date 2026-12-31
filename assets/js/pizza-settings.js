@@ -16,7 +16,6 @@ window.PIZZA_SETTINGS = {
 
   /* ---------------- pace of the whole game ---------------- */
 
-  testPizzas: 1_000_000_000_000,     // what the test button gives at least. It only shows on your own computer, or with ?test in the address
   pizzasPerClick: 1,       // what a click is worth at the very start
   priceGrowth: 1.15,       // each helper costs this much more than the last one (1.15 = 15% more)
   slowAfter: 100,          // from this many of a helper on, the next ones get...
@@ -119,7 +118,6 @@ window.PIZZA_SETTINGS = {
     buyAmount: "How many helpers to buy at once",
     buyFor: "Buy \u00b7 {n} pizzas",      // on a phone, tapping an upgrade shows what it does with this under it
     close: "Close",
-    test: "Test: lots of pizzas",
     bakedSoFar: "{n} baked so far",
     noUpgrades: "Buy helpers to get some",
     nextUpgrade: "Next upgrade at {n}",
@@ -162,7 +160,7 @@ window.PIZZA_SETTINGS = {
       lucky: "Lucky clicks",
       rounds: "Mini game rounds",
       columns: ["Baked by", "Owned", "Per second", "Baked so far", "Share"],
-      from: { clicks: "Your own clicks", deliveries: "Deliveries", games: "Pizza Arcade", early: "Before this was counted", test: "Test button" }
+      from: { clicks: "Your own clicks", deliveries: "Deliveries", games: "Pizza Arcade", early: "Before this was counted" }
     },
 
     // playing on with another device
