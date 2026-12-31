@@ -137,6 +137,7 @@ window.PIZZA_SETTINGS = {
     luckyNow: "{n}% lucky clicks",
     idleNow: "{n}\u00d7 idle bonus",   // shown instead of the line above after a break
     play: "Play",
+    playSoon: "Ready in {time}",       // {time} is like 1:59
     needsMouse: "Needs a mouse or a touch screen",
     miniGamePaid: "You earned {n} pizzas!",
     savesNote: "Saves by itself in this browser.",
@@ -253,7 +254,7 @@ window.PIZZA_SETTINGS = {
   ],
 
   /* ---------------- mini games ----------------
-     Bought once, then played as often as you like.
+     Bought once, then played as often as you like, with a break after every round (gameCooldown).
      Rounds pay in minutes of baking: everything the helpers make, plus clicking nonstop.
      So they stay worth playing however big the pizzeria gets. Every hit pays the same.
 
@@ -263,6 +264,7 @@ window.PIZZA_SETTINGS = {
      averageHits:   how many hits count as an average round. Someone who gets 2.5 times
                     that (125, 75 and 130, a top 5% player) earns 2.5 times as much. */
 
+  gameCooldown: 120,       // seconds before a mini game can be played again after a round. Each has its own
   focusedClicks: 6,        // clicks per second from someone clicking nonstop
 
   miniGames: [

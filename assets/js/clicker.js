@@ -107,6 +107,7 @@
       name: '', pizzas: 0, total: 0, owned: {}, upgrades: {}, games: {}, best: {},
       // where every pizza of total came from. baked: by each helper. early: from before this was counted
       baked: {}, from: { clicks: 0, deliveries: 0, games: 0, early: 0 }, clicks: 0, lucky: 0, rounds: 0, opened: Date.now(),
+      ready: {},                          // when each mini game can be played again
       keys: 0, goldenPizzas: 0, goldenPart: 0, people: {}, pity: {},
       press: { queue: 0, done: 0 },       // keys being made, seconds into this one
       keysMade: 0,                        // keys paid for so far, which sets the next one's price
@@ -177,6 +178,7 @@
       GAMES.forEach(function (g) {
         if (raw.games && raw.games[g.id]) s.games[g.id] = 1;
         s.best[g.id] = Math.floor(num(raw.best && raw.best[g.id]));
+        if (raw.ready && num(raw.ready[g.id]) > Date.now()) s.ready[g.id] = num(raw.ready[g.id]);
       });
       return slowKeys(s);
     } catch (e) { return null; }
@@ -567,6 +569,8 @@
   });
 
   /* ---------------- mini games: buy once, then play ---------------- */
+  // seconds until a game can be played again. Never more than a whole break, even if the clock was changed
+  function gameWait(g) { return Math.min(SET.gameCooldown, Math.max(0, ((state.ready[g.id] || 0) - Date.now()) / 1000)); }
   var gameItems = GAMES.map(function (g) {
     var script = window.PIZZA_MINIGAMES[g.type];
     var item = makeItem(g, function () {
@@ -578,7 +582,9 @@
         draw();
         return;
       }
+      if (gameWait(g)) return;
       script.play(g, function (hits) {
+        state.ready[g.id] = Date.now() + SET.gameCooldown * 1000;
         var won = hits * perHit(g, bonuses());
         earn(won, 'games');
         state.rounds++;
@@ -607,8 +613,11 @@
       setText(item.name, known ? g.name : WORDS.mysteryName);
       setText(item.effect, !known ? '' : ready ? g.pays.replace('{n}', fmt(perHit(g, b), true)) : WORDS.needsMouse);
       setText(item.note, !known ? WORDS.mysteryJoke : state.best[g.id] ? 'Best round: ' + state.best[g.id] + ' hit' : g.joke);
-      if (mine) setText(item.price, WORDS.play); else setPrice(item.price, g.cost);
-      setAffordable(item.btn, ready && (mine || state.pizzas >= g.cost));
+      var wait = mine ? Math.ceil(gameWait(g)) : 0;
+      if (wait) setText(item.price, WORDS.playSoon.replace('{time}', Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0')));
+      else if (mine) setText(item.price, WORDS.play);
+      else setPrice(item.price, g.cost);
+      setAffordable(item.btn, ready && !wait && (mine || state.pizzas >= g.cost));
     });
   }
 

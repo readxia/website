@@ -14,6 +14,7 @@
 (function () {
   'use strict';
 
+  var COUNTDOWN = 1.5;           // seconds before a round starts, or goes on after a pause. Shown as 3, 2, 1
   var DEGREES_PER_COUNT = 0.07;
   var RAD = Math.PI / 180;
   var TAN_HALF_HEIGHT = Math.tan(103 / 2 * RAD) * 9 / 16;   // half the view's height, from 103 wide at 16:9
@@ -214,6 +215,7 @@
       shootBtn.hidden = pauseBtn.hidden = open || !touch;
       if (!open) return;
       held = false;
+      go.hidden = mode === 'done';          // one round, and then the game needs a break (see gameCooldown)
       if (mode === 'setup') {
         title.textContent = cfg.name;
         text.textContent = (touch ? HOW_TOUCH : HOW)[cfg.mode].replace('{s}', cfg.seconds) +
@@ -227,10 +229,9 @@
         leave.textContent = 'Stop and get paid';
       } else {
         title.textContent = hits + (tracking ? ' shot' : ' pizza') + (hits === 1 ? '' : 's') + ' hit';
-        go.textContent = 'Play again';
         leave.textContent = 'Leave';
       }
-      go.focus();
+      (go.hidden ? leave : go).focus();
     }
     function finish() {
       var reward = onDone(hits);
@@ -242,7 +243,7 @@
     /* ---------------- locking the mouse ---------------- */
     var asking = false;
     function start() {
-      if (asking || closed) return;
+      if (asking || closed || mode === 'done') return;
       if (touch) { begin(); return; }
       asking = true;
       warn.textContent = '';
@@ -276,7 +277,7 @@
       if ((!touch && document.pointerLockElement !== canvas) || mode === 'countdown' || mode === 'playing') return;
       if (mode !== 'paused') newRun();
       lockedAt = performance.now();
-      count = 3;
+      count = COUNTDOWN;
       show('countdown');
     }
     function lockChanged() {
@@ -546,7 +547,7 @@
       if (left !== undefined) {
         timeEl.textContent = left.toFixed(1);
         hitsEl.textContent = hits + ' hit';
-        countEl.textContent = Math.ceil(count);
+        countEl.textContent = Math.ceil(count / COUNTDOWN * 3);
       }
     }
 
