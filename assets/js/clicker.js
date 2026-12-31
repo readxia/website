@@ -162,8 +162,8 @@
       if (gone) retired = gone;
       ['all'].concat(VAULT.chests.concat(VAULT.finalChest).map(function (c) { return c.id; })).forEach(function (id) {
         var was = raw.pity && raw.pity[id];
-        // five and sureFive are what older saves call them
-        if (was) s.pity[id] = { count: Math.floor(num(was.count) || num(was.five)), sure: !!(was.sure || was.sureFive) };
+        // five is what older saves call it
+        if (was) s.pity[id] = { count: Math.floor(num(was.count) || num(was.five)) };
       });
       // without the rules it's kept as it is, so nothing is lost while a typo gets fixed
       s.deliverer = TRIPS ? TRIPS.clean(raw.deliverer, function (id) { return !!s.people[id]; }) : raw.deliverer || null;
@@ -510,6 +510,9 @@
     item.box.append(item.btn, item.badges);
     item.baked = document.createElement('span');
     item.baked.className = 'ck-baked';
+    item.making = document.createElement('span');
+    item.making.className = 'ck-making';
+    item.btn.querySelector('.ck-about').prepend(item.making);
     item.btn.querySelector('.ck-about').append(item.baked);
     helpersEl.appendChild(item.box);
     return item;
@@ -891,7 +894,7 @@
       ' \u00b7 ' + (idle > 1 ? WORDS.idleNow.replace('{n}', +idle.toFixed(2)) : WORDS.luckyNow.replace('{n}', Math.round(b.luckyChance * 100))));
 
     // show what you've reached, plus the next one as a mystery
-    var mystery = false;
+    var mystery = false, boost = everyone(b) * idle;       // with this, all the helpers add up to the number at the top
     HELPERS.forEach(function (h, i) {
       var cost = price(h, b, buying);
       var item = helperItems[i];
@@ -901,7 +904,9 @@
       if (!known) mystery = true;
       item.btn.classList.toggle('is-mystery', !known);
       setText(item.name, known ? h.name : WORDS.mysteryName);
-      setText(item.effect, known ? '+' + fmt(rateOf(h, b), true) + ' ' + WORDS.perSecond + ' each' : '');
+      var each = rateOf(h, b) * boost;
+      setText(item.making, owned(h.id) ? WORDS.making.replace('{n}', fmt(owned(h.id) * each, true)) : '');
+      setText(item.effect, known ? '+' + fmt(each, true) + (owned(h.id) ? '' : ' ' + WORDS.perSecond) + ' each' : '');
       setText(item.note, known ? h.joke : WORDS.mysteryJoke);
       setText(item.baked, owned(h.id) ? WORDS.bakedSoFar.replace('{n}', fmt(state.baked[h.id] || 0)) : '');
       if (owned(h.id)) setAmount(item.owned, String(owned(h.id)), WORDS.owned); else setText(item.owned, '');

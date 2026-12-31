@@ -119,6 +119,7 @@ window.PIZZA_SETTINGS = {
     buyAmount: "How many helpers to buy at once",
     buyFor: "Buy \u00b7 {n} pizzas",      // on a phone, tapping an upgrade shows what it does with this under it
     close: "Close",
+    making: "+{n} per second",      // what all of one helper make together
     bakedSoFar: "{n} baked so far",
     noUpgrades: "Buy helpers to get some",
     nextUpgrade: "Next upgrade at {n}",
@@ -276,7 +277,7 @@ window.PIZZA_SETTINGS = {
       joke: "Shoot the pizzas!",
       cost: 10_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 1.5,
+      rewardMinutes: 1.125,
       averageHits: 50,
       seconds: 30,         // length of a round
       targets: 3,          // pizzas on screen at once
@@ -284,10 +285,10 @@ window.PIZZA_SETTINGS = {
       rows: 5,
       targetSize: 1.2,     // 1.5 = 50% bigger, 0.5 = half the size
       upgrades: [
-        { name: "Bigger prize wall", joke: "The top shelf is still fake", cost: 150_000, pays: 50 },
-        { name: "Hot streak", joke: "The helpers were watching", cost: 50_000_000, pays: 25 },
+        { name: "Bigger prize wall", joke: "The top shelf is still fake", cost: 150_000, pays: 25 },
+        { name: "Hot streak", joke: "The helpers were watching", cost: 50_000_000, pays: 15 },
         { name: "Ticket machine", joke: "It only prints gold", cost: 1_000_000_000, golden: 2 },
-        { name: "Grid master", joke: "You see it when you close your eyes", cost: 100_000_000_000_000, pays: 100 }
+        { name: "Grid master", joke: "You see it when you close your eyes", cost: 100_000_000_000_000, pays: 35 }
       ]
     },
 
@@ -299,7 +300,7 @@ window.PIZZA_SETTINGS = {
       joke: "Test your pizza accuracy!",
       cost: 100_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 1.75,
+      rewardMinutes: 1.3125,
       averageHits: 30,
       seconds: 30,
       targets: 5,
@@ -307,10 +308,10 @@ window.PIZZA_SETTINGS = {
       height: 4.5,
       targetSize: 0.35,
       upgrades: [
-        { name: "Sharper pepperoni", joke: "Aim for the middle one", cost: 1_500_000, pays: 50 },
-        { name: "Crowd goes wild", joke: "The crowd is ten toasters", cost: 150_000_000, pays: 25 },
+        { name: "Sharper pepperoni", joke: "Aim for the middle one", cost: 1_500_000, pays: 25 },
+        { name: "Crowd goes wild", joke: "The crowd is ten toasters", cost: 150_000_000, pays: 15 },
         { name: "Golden bullets", joke: "Terrible for the budget", cost: 3_000_000_000, golden: 3 },
-        { name: "One tap", joke: "They call it a hobby", cost: 500_000_000_000_000, pays: 100 }
+        { name: "One tap", joke: "They call it a hobby", cost: 500_000_000_000_000, pays: 35 }
       ]
     },
 
@@ -322,7 +323,7 @@ window.PIZZA_SETTINGS = {
       joke: "Tactical visor for pizzas!",
       cost: 1_000_000,
       pays: "Every shot that lands pays {n}",
-      rewardMinutes: 2,
+      rewardMinutes: 1.5,
       averageHits: 52,     // out of 270 shots
       seconds: 30,
       shotsPerSecond: 9,
@@ -334,10 +335,10 @@ window.PIZZA_SETTINGS = {
       headHeight: 1.65,    // meters off the ground, like the head of someone standing
       targetSize: 0.6,
       upgrades: [
-        { name: "Smooth wrist", joke: "Buttered, even", cost: 15_000_000, pays: 50 },
-        { name: "Victory lap", joke: "Everybody jogs", cost: 500_000_000, pays: 25 },
+        { name: "Smooth wrist", joke: "Buttered, even", cost: 15_000_000, pays: 25 },
+        { name: "Victory lap", joke: "Everybody jogs", cost: 500_000_000, pays: 15 },
         { name: "Gold tracer rounds", joke: "You can see where the money went", cost: 10_000_000_000, golden: 3 },
-        { name: "Locked in", joke: "Hasn't blinked since Tuesday", cost: 2_000_000_000_000_000, pays: 100 }
+        { name: "Locked in", joke: "Hasn't blinked since Tuesday", cost: 2_000_000_000_000_000, pays: 35 }
       ]
     },
   ],
@@ -401,10 +402,10 @@ window.PIZZA_SETTINGS = {
 
     legendary: 0.6,            // % chance of a legendary mascot from any chest
     legendaryBy: 100,          // a legendary is certain by this many chests
-    firstBy: 10,               // the very first mascot comes by this many chests. The game never says so
+    firstBy: 20,               // the very first mascot comes by this many chests. The game never says so
     risesFrom: 84,             // from this chest on, the chance climbs...
     risesBy: 6,                // ...by this many % with every chest
-    limitedChance: 50,         // % chance it's the chest's own mascot. After a miss, the next one is certain
+    limitedChance: 50,         // % chance it's the chest's own mascot. The same every time, also after a miss
     sharedPity: true,
 
     goldenFrom: 1,             // golden pizzas when it isn't a mascot
@@ -503,7 +504,6 @@ window.PIZZA_SETTINGS = {
       chest: "chest",
       chests: "chests",
       even: "The next legendary has a {chance}% chance to be {name}.",
-      sure: "The next legendary is guaranteed to be {name}.",
       info: "Mascots and odds",
       crew: "Your mascots",
       crewCount: "{n} of {all}",
@@ -749,10 +749,10 @@ window.PIZZA_SETTINGS = {
       perSecond: 25_000_000,
       // has an arcade up there. Mini games pay more
       upgrades: [
-        { own: 1, name: "One small slice", joke: "One giant leap for lunch", cost: 10_000_000_000_000, times: 5, gamePercent: 25 },
-        { own: 10, name: "Zero gravity toppings", joke: "The olives are up there somewhere", cost: 80_000_000_000_000, times: 5, gamePercent: 25 },
-        { own: 25, name: "Dark side kitchen", joke: "Extra crispy", cost: 1_200_000_000_000_000, times: 4, gamePercent: 50 },
-        { own: 50, name: "Owns the high tide", joke: "The beach has asked you to stop", cost: 60_000_000_000_000_000, times: 6, gamePercent: 100 },
+        { own: 1, name: "One small slice", joke: "One giant leap for lunch", cost: 10_000_000_000_000, times: 5, gamePercent: 10 },
+        { own: 10, name: "Zero gravity toppings", joke: "The olives are up there somewhere", cost: 80_000_000_000_000, times: 5, gamePercent: 10 },
+        { own: 25, name: "Dark side kitchen", joke: "Extra crispy", cost: 1_200_000_000_000_000, times: 4, gamePercent: 20 },
+        { own: 50, name: "Owns the high tide", joke: "The beach has asked you to stop", cost: 60_000_000_000_000_000, times: 6, gamePercent: 35 },
       ]
     },
 

@@ -815,7 +815,9 @@ html:has(.ck-welcome[open]) { overflow: hidden; }
 .ck-effect:empty { display: none !important; }
 .ck-note { color: var(--muted); font-size: 0.85rem; }
 .ck-baked { color: #ffd23f; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.ck-baked:empty { display: none !important; }
+.ck-baked:empty, .ck-making:empty { display: none !important; }
+.ck-making { color: var(--cream); font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ck-making:not(:empty) + .ck-effect { color: var(--muted); }
 .ck-price { color: var(--cream); font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ck-price { text-align: right; }
 .ck-price small { display: block; }

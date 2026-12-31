@@ -10,8 +10,7 @@
   var TRIP = window.PIZZA_SETTINGS.deliverer;
 
   /* ---------------- what's in a chest ----------------
-     pity:   { count, sure }   chests opened since the last legendary, and whether the last one
-                               wasn't limited, so the next one will be
+     pity:   { count }   chests opened since the last legendary
      random: gives a number from 0 up to 1, like Math.random
      power:  what the mascots add, from powers() in clicker.js
      first:  true until the player has a mascot. Their first one comes sooner
@@ -25,9 +24,8 @@
         pity.count = 0;
         return { who: from[Math.floor(random() * from.length)] };
       }
-      var limited = pity.sure || random() * 100 < SET.limitedChance;      // the 50/50
+      var limited = random() * 100 < SET.limitedChance;      // the 50/50, every single time
       pity.count = 0;
-      pity.sure = !limited;
       return { who: limited ? chest.limited : SET.standard[Math.floor(random() * SET.standard.length)] };
     }
     var golden = SET.goldenFrom + Math.floor(random() * (SET.goldenTo - SET.goldenFrom + 1));
@@ -47,7 +45,7 @@
 
   function pityOf(chest) {
     var all = VAULT.state().pity, id = SET.sharedPity ? 'all' : chest.id;
-    return all[id] || (all[id] = { count: 0, sure: false });
+    return all[id] || (all[id] = { count: 0 });
   }
 
   function maxed(who) { return (VAULT.state().people[who.id] || 0) >= SET.maxCopies; }
@@ -243,8 +241,8 @@
     });
 
     page.append(top, machine);
-    if (golden) page.append(golden);
     page.append(ui.say, row, ui.banner, head, list);
+    if (golden) page.append(golden);          // at the very bottom
     room.replaceChildren(page);
     drawRoom();
   }
@@ -357,7 +355,7 @@
       setText(ui.next, left ? WORDS.finalLeft.replace('{n}', left).replace('{all}', VAULT.people.length) :
         WORDS.finalDone.replace('{n}', golden(SET.extraCopyGolden)));
     } else {
-      setText(ui.next, (pity.sure ? WORDS.sure : WORDS.even).replace('{name}', chosen.limited.name).replace('{chance}', SET.limitedChance));
+      setText(ui.next, WORDS.even.replace('{name}', chosen.limited.name).replace('{chance}', SET.limitedChance));
       setText(ui.power, powerText(chosen.limited, state.people[chosen.limited.id]));
     }
     var found = 0;
@@ -440,8 +438,8 @@
     [
       'Legendary mascot: ' + SET.legendary + '% per chest. From chest ' + SET.risesFrom + ' without one, the chance goes up by ' + SET.risesBy + '% each time, and chest ' + SET.legendaryBy + ' is guaranteed.',
       chosen === SET.finalChest ? 'A legendary is always a mascot who isn\'t at level ' + SET.maxCopies + ' yet, each as likely as the others.' :
-      'A legendary has a ' + SET.limitedChance + '% chance to be the chest\'s limited mascot. If it isn\'t, it\'s one of the ' + SET.standard.length + ' standard mascots, and your next legendary is guaranteed to be limited.',
-      SET.sharedPity ? 'All chests share this count and guarantee, so switching chests loses nothing.' : 'Each chest keeps its own count and guarantee.',
+      'A legendary has a ' + SET.limitedChance + '% chance to be the chest\'s limited mascot. If it isn\'t, it\'s one of the ' + SET.standard.length + ' standard mascots. It\'s the same chance every time, whoever you got before.',
+      SET.sharedPity ? 'All chests share the count towards a guaranteed legendary, so switching chests loses nothing.' : 'Each chest keeps its own count towards a guaranteed legendary.',
       'Once a limited mascot is at level ' + SET.maxCopies + ', their chest is gone. When all ' + SET.chests.length + ' are gone, the ' + SET.finalChest.name + ' takes over, and only has mascots with levels to go.',
       'Any other chest has ' + SET.goldenFrom + ' to ' + SET.goldenTo + ' golden pizzas.',
       'Every copy of a mascot is a level, up to level ' + SET.maxCopies + '. Copies after that turn into ' + golden(SET.extraCopyGolden) + '.',
