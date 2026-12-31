@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pizza Clicker · rojo</title>
+  <meta name="theme-color" content="#0e0d0c">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="assets/js/site.js" defer></script>
+  <script src="assets/js/pizza-settings.js" defer></script>
+  <script src="assets/js/deliverer-settings.js" defer></script>
+  <script src="assets/js/explorer-settings.js" defer></script>
+  <script src="assets/js/deliverer-map.js" defer></script>
+  <script src="assets/js/deliverer-rules.js" defer></script>
+  <script src="assets/js/pizza-sound.js" defer></script>
+  <script src="assets/js/aim-trainer.js" defer></script>
+  <script src="assets/js/clicker.js" defer></script>
+  <script src="assets/js/treasury.js" defer></script>
+  <script src="assets/js/explorer.js" defer></script>
+  <script src="assets/js/deliverer.js" defer></script>
+  <script src="assets/js/leaderboard.js" defer></script>
+</head>
+<body>
+  <header class="site-nav">
+    <nav aria-label="Main">
+      <div class="nav-side nav-left">
+        <a href="travel.html">travel</a>
+        <a href="pics.html">pics</a>
+      </div>
+      <a class="logo-link" href="index.html" aria-label="rojo, home">
+        <span class="logo">
+          <img src="assets/logo.png" alt="rojo" width="793" height="523">
+          <img class="logo-hover" src="assets/logo_hover.png" alt="" aria-hidden="true" width="793" height="523">
+        </span>
+      </a>
+      <div class="nav-side nav-right">
+        <a href="games.html" aria-current="page">games</a>
+        <a href="art-consumer.html">art consumer</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page">
+    <!-- one tab for each part of the game. A tab only shows once it's unlocked (see TABS in clicker.js) -->
+    <nav class="ck-rooms" aria-label="Pizza Clicker" hidden>
+      <button type="button" data-tab="pizzeria"></button>
+      <button type="button" data-tab="treasury"></button>
+      <button type="button" data-tab="deliverer"></button>
+    </nav>
+
+    <header class="page-head trip-head" data-room="pizzeria">
+      <a class="eyebrow" href="games.html">&larr; games</a>
+      <!-- turns into the pizzeria's name once the player picks one -->
+      <h2 class="ck-title"><button class="ck-rename" type="button"><span>Pizza Clicker</span> <small></small></button></h2>
+      <!-- a star for every time they beat the game -->
+      <p class="ck-stars" hidden></p>
+      <input class="ck-name-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done" hidden>
+      <div class="ck-under-title">
+        <button class="ck-rank" type="button" hidden></button>
+        <!-- upgrades that don't belong to a helper. Helpers show their own in the shop -->
+        <section class="ck-bought-box" hidden>
+          <h2><span class="ck-bought-title">Upgrades you own</span> <span class="ck-bought-count"></span></h2>
+          <div class="ck-badges ck-bought"></div>
+        </section>
+      </div>
+    </header>
+
+    <!-- Every name, joke and number is in assets/js/pizza-settings.js -->
+    <section class="clicker" data-room="pizzeria" aria-label="Pizza clicker">
+      <div class="ck-main">
+        <div class="ck-count"><span><b>0</b> <span class="ck-unit">pizzas</span></span><span class="ck-rate">0 per second</span></div>
+        <div class="ck-stage">
+          <button class="ck-pizza" type="button" aria-label="Bake a pizza">
+            <img src="assets/pizza.svg" alt="" width="200" height="200" draggable="false" data-keep="">
+          </button>
+        </div>
+        <p class="ck-msg" role="status"></p>
+        <p class="ck-foot"><span class="ck-saves">Saves by itself in this browser.</span></p>
+      </div>
+      <!-- the mini games, on the screen of an arcade machine -->
+      <div class="ck-arcade">
+        <h2 class="ck-games-title">Mini games</h2>
+        <div class="ck-cabinet">
+          <div class="ck-screen"><div class="ck-games"></div></div>
+          <div class="ck-controls" aria-hidden="true"><span class="ck-stick"></span><i></i><i></i><i></i></div>
+          <div class="ck-coins" aria-hidden="true"><span></span><span></span></div>
+        </div>
+      </div>
+      <div class="ck-shop">
+        <div class="ck-upgrades-box">
+          <div class="ck-shop-head"><h2 class="ck-upgrades-title">Upgrades</h2><small class="ck-more"></small><button class="ck-buy-all" type="button"></button></div>
+          <div class="ck-upgrades"></div>
+        </div>
+        <div class="ck-shop-head"><h2 class="ck-helpers-title">Helpers</h2><div class="ck-amounts" role="group"></div></div>
+        <div class="ck-helpers"></div>
+        <button class="ck-reset" type="button">start over</button>
+      </div>
+    </section>
+    <!-- filled in by assets/js/treasury.js -->
+    <section class="tr" data-room="treasury" aria-label="Treasury" hidden></section>
+    <!-- filled in by assets/js/deliverer.js -->
+    <section class="tr dl" data-room="deliverer" aria-label="The Deliverer" hidden></section>
+    <noscript><p class="empty">The pizza needs JavaScript turned on.</p></noscript>
+  </main>
+
+  <footer class="site-foot"></footer>
+</body>
+</html>
