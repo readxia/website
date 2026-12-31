@@ -3,6 +3,8 @@
 
    - The same rules as pizza-settings.js: keep the "quotes" and the commas, and never change an id.
    - Each mascot's accuracy, health, dexterity and luck are next to their name in pizza-settings.js.
+   - Deliveries are meant to be where most golden pizzas come from. Chests only pay enough to get started, so
+     when prices here change, change what battles pay (tiers) and what things sell for along with them.
    - The map itself is in deliverer-map.js, drawn with letters. You can edit it by hand.
    - Pictures are in assets/pizza/deliverer, named after the id: gas-bucket.svg, suburb.svg and so on.
 */
@@ -36,17 +38,20 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
 
   // How tough it is out there: the further from home, the worse it gets. away is in steps from home, and in
   // between two lines it grows little by little. hp and damage are what a normal enemy has there, golden is
-  // what a battle pays (3x for the last one). An item's "from" is one of these lines, counted from 1
+  // what a battle pays (endTimes that for the last one). An item's "from" is one of these lines, counted from 1
   tiers: [
-    { away: 5, hp: 20, damage: 9, golden: [5, 12] },
-    { away: 20, hp: 50, damage: 11, golden: [12, 28] },
-    { away: 35, hp: 130, damage: 16, golden: [25, 60] },
-    { away: 50, hp: 300, damage: 25, golden: [50, 110] },
-    { away: 65, hp: 640, damage: 32, golden: [90, 200] },
-    { away: 90, hp: 1250, damage: 39, golden: [170, 360] }
+    { away: 5, hp: 20, damage: 9, golden: [90, 220] },
+    { away: 20, hp: 50, damage: 11, golden: [220, 520] },
+    { away: 35, hp: 130, damage: 16, golden: [850, 2000] },
+    { away: 50, hp: 300, damage: 25, golden: [2500, 5500] },
+    { away: 65, hp: 640, damage: 32, golden: [6500, 14_000] },
+    { away: 90, hp: 1250, damage: 39, golden: [13_000, 28_000] }
   ],
   deeper: 15,              // % more health for enemies with every battle deeper into a place
-  dungeonGolden: 2,        // the dungeons pay this many times more
+  endTimes: 6,             // finishing a place pays this many times what a battle there does
+  dungeonGolden: 4,        // the dungeons pay this many times more
+  restGives: 50,           // % of the most gas and pizzas you can carry that a finished place gives, once per delivery
+  restSeconds: 1.8,        // how long resting stays on screen. A click skips it
 
   /* ---------------- the moment before a battle ----------------
      The line about what happened stays for a bit, then it fades into the battle by itself.
@@ -74,12 +79,12 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   /* ---------------- backpacks: how much weight you can carry. Kept forever, even if you don't make it ---------------- */
   backpacks: [
     { name: "Just pockets", carries: 8, cost: 0 },
-    { name: "School backpack", carries: 13, cost: 600 },
-    { name: "Hiking backpack", carries: 19, cost: 2500 },
-    { name: "Delivery backpack", carries: 26, cost: 8000 },
-    { name: "Bigger on the inside", carries: 34, cost: 24000 },
-    { name: "Stolen shopping cart", carries: 43, cost: 60000 },
-    { name: "Somebody else's van", carries: 52, cost: 140000 }
+    { name: "School backpack", carries: 13, cost: 6000 },
+    { name: "Hiking backpack", carries: 19, cost: 40_000 },
+    { name: "Delivery backpack", carries: 26, cost: 150_000 },
+    { name: "Bigger on the inside", carries: 34, cost: 480_000 },
+    { name: "Stolen shopping cart", carries: 43, cost: 1_200_000 },
+    { name: "Somebody else's van", carries: 52, cost: 3_000_000 }
   ],
 
   /* ---------------- items ----------------
@@ -94,6 +99,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
      damage + every:  a weapon. Damage per hit, and seconds until it can be used again. One of each per trip
                       (see weaponsUsed for how many work in a battle)
      accuracy + crit: a weapon's ratings, in %. See "Hitting" at the top
+     flip:            its picture has the handle on the right, so it's mirrored in the mascot's hand on the map
      health:          body armor. Extra health. Only the best one in the bag counts
      fists:           what bare hands turn into. Weighs nothing, can't be lost, and always helps in a battle,
                       on top of the weapons. Each one replaces the one before. The number is only its place in line
@@ -106,43 +112,43 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
                       wild: only the people out in the dark have it
      alien:           can only be found, never bought or sold. See "finds" for where */
   items: [
-    { id: "gas-bucket", name: "Gas bucket", joke: "Technically a bucket", cost: 150, gas: 15 },
-    { id: "jerry-can", name: "Jerry can", joke: "Jerry would like it back", cost: 900, gas: 35 },
-    { id: "fuel-drum", name: "Fuel drum", joke: "Roll it, don't carry it", cost: 4500, gas: 70 },
-    { id: "gas-pump", name: "Whole gas pump", joke: "The station won't miss it. The station is gone", cost: 16000, gas: 130 },
-    { id: "pizza-bag", name: "Pizza bag", joke: "Smells like every pizza before", cost: 150, pizzas: 20 },
-    { id: "thermal-bag", name: "Thermal bag", joke: "Keeps them hot, keeps you sweaty", cost: 900, pizzas: 45 },
-    { id: "heated-trunk", name: "Heated trunk", joke: "Somewhere, a car is missing one", cost: 4500, pizzas: 90 },
-    { id: "rolling-oven", name: "Oven on wheels", joke: "One wheel screams", cost: 16000, pizzas: 160 },
+    { id: "gas-bucket", name: "Gas bucket", joke: "Technically a bucket", cost: 1500, gas: 15 },
+    { id: "jerry-can", name: "Jerry can", joke: "Jerry would like it back", cost: 15_000, gas: 35 },
+    { id: "fuel-drum", name: "Fuel drum", joke: "Roll it, don't carry it", cost: 90_000, gas: 70 },
+    { id: "gas-pump", name: "Whole gas pump", joke: "The station won't miss it. The station is gone", cost: 350_000, gas: 130 },
+    { id: "pizza-bag", name: "Pizza bag", joke: "Smells like every pizza before", cost: 1500, pizzas: 20 },
+    { id: "thermal-bag", name: "Thermal bag", joke: "Keeps them hot, keeps you sweaty", cost: 15_000, pizzas: 45 },
+    { id: "heated-trunk", name: "Heated trunk", joke: "Somewhere, a car is missing one", cost: 90_000, pizzas: 90 },
+    { id: "rolling-oven", name: "Oven on wheels", joke: "One wheel screams", cost: 350_000, pizzas: 160 },
 
-    { id: "taped-knuckles", name: "Taped knuckles", joke: "It's the good tape", cost: 300, fists: 1, damage: 2, every: 1.8, accuracy: 95, crit: 5 },
-    { id: "brass-knuckles", name: "Pepperoni knuckles", joke: "Cured, smoked and cast in brass", cost: 1800, fists: 2, damage: 4, every: 1.7, accuracy: 95, crit: 7 },
-    { id: "iron-fists", name: "Cast iron fists", joke: "Season them after every use", cost: 7500, fists: 3, damage: 7, every: 1.6, accuracy: 95, crit: 9 },
-    { id: "piston-fists", name: "Dough press fists", joke: "Four hundred pizzas an hour, or one face", cost: 26000, fists: 4, damage: 11, every: 1.5, accuracy: 95, crit: 11 },
-    { id: "oven-fists", name: "Fists of the first oven", joke: "They were warm before there was fire", cost: 75000, fists: 5, damage: 16, every: 1.4, accuracy: 96, crit: 14 },
+    { id: "taped-knuckles", name: "Taped knuckles", joke: "It's the good tape", cost: 3000, fists: 1, damage: 2, every: 1.8, accuracy: 95, crit: 5 },
+    { id: "brass-knuckles", name: "Pepperoni knuckles", joke: "Cured, smoked and cast in brass", cost: 30_000, fists: 2, damage: 4, every: 1.7, accuracy: 95, crit: 7 },
+    { id: "iron-fists", name: "Cast iron fists", joke: "Season them after every use", cost: 150_000, fists: 3, damage: 7, every: 1.6, accuracy: 95, crit: 9 },
+    { id: "piston-fists", name: "Dough press fists", joke: "Four hundred pizzas an hour, or one face", cost: 550_000, fists: 4, damage: 11, every: 1.5, accuracy: 95, crit: 11 },
+    { id: "oven-fists", name: "Fists of the first oven", joke: "They were warm before there was fire", cost: 1_600_000, fists: 5, damage: 16, every: 1.4, accuracy: 96, crit: 14 },
 
-    { id: "second-stomach", name: "Second stomach", joke: "The first one is on break", cost: 12000, eats: 2 },
-    { id: "third-stomach", name: "Third stomach", joke: "The doctor stopped counting", cost: 45000, eats: 3 },
-    { id: "bottomless-stomach", name: "Bottomless stomach", joke: "Something in there says thank you", cost: 120000, eats: 4 },
+    { id: "second-stomach", name: "Second stomach", joke: "The first one is on break", cost: 240_000, eats: 2 },
+    { id: "third-stomach", name: "Third stomach", joke: "The doctor stopped counting", cost: 900_000, eats: 3 },
+    { id: "bottomless-stomach", name: "Bottomless stomach", joke: "Something in there says thank you", cost: 2_600_000, eats: 4 },
 
-    { id: "plastic-knife", name: "Plastic knife", joke: "Free with any order", cost: 50, weight: 1, damage: 2, every: 2, accuracy: 95, crit: 8, from: 1 },
-    { id: "metal-fork", name: "Metal fork", joke: "The dishwasher is missing one", cost: 120, weight: 2, damage: 4, every: 3, accuracy: 92, crit: 8, from: 1 },
-    { id: "pizza-cutter", name: "Pizza cutter", joke: "Rolls for damage", cost: 350, weight: 3, damage: 7, every: 4, accuracy: 90, crit: 12, from: 2 },
-    { id: "frying-pan", name: "Frying pan", joke: "Makes the sound you're thinking of", cost: 700, weight: 5, damage: 11, every: 5, accuracy: 88, crit: 8, from: 2 },
-    { id: "cheese-grater", name: "Cheese grater", joke: "Knuckles are a topping too", cost: 950, weight: 3, damage: 4, every: 1.5, accuracy: 92, crit: 10, from: 2 },
-    { id: "rolling-pin", name: "Rolling pin", joke: "Grandma's favorite", cost: 1200, weight: 5, damage: 16, every: 6, accuracy: 88, crit: 10, from: 3 },
-    { id: "pizza-peel", name: "Pizza peel", joke: "It's basically an oar", cost: 2000, weight: 6, damage: 23, every: 7, accuracy: 85, crit: 10, from: 3 },
-    { id: "meat-hammer", name: "Meat hammer", joke: "There's hair on it", cost: 3200, weight: 6, damage: 36, every: 7, accuracy: 85, crit: 14, from: 4 },
-    { id: "steak-knives", name: "Pair of steak knives", joke: "Left, right, left, right", cost: 4300, weight: 4, damage: 12, every: 1.6, accuracy: 93, crit: 14, from: 4 },
-    { id: "cleaver", name: "Butcher's cleaver", joke: "It hums when somebody's near", cost: 5500, weight: 6, damage: 52, every: 7, accuracy: 88, crit: 18, from: 5 },
-    { id: "pizza-saw", name: "Pizza chainsaw", joke: "Sixteen slices a second", cost: 10000, weight: 8, damage: 80, every: 8, accuracy: 85, crit: 15, from: 6 },
-    { id: "dough-mixer", name: "Angry dough mixer", joke: "It has three settings and they're all fast", cost: 14500, weight: 7, damage: 21, every: 1.5, accuracy: 90, crit: 12, from: 6 },
-    { id: "flamethrower", name: "Wood-fired flamethrower", joke: "900 degrees, crispy crust", cost: 20000, weight: 9, damage: 125, every: 9, accuracy: 92, crit: 10, from: 6 },
+    { id: "plastic-knife", name: "Plastic knife", joke: "Free with any order", cost: 300, weight: 1, damage: 2, every: 2, accuracy: 95, crit: 8, from: 1 },
+    { id: "metal-fork", name: "Metal fork", joke: "The dishwasher is missing one", cost: 1200, weight: 2, damage: 4, every: 3, accuracy: 92, crit: 8, from: 1 },
+    { id: "pizza-cutter", name: "Pizza cutter", joke: "Rolls for damage", cost: 5000, weight: 3, damage: 7, every: 4, accuracy: 90, crit: 12, flip: true, from: 2 },
+    { id: "frying-pan", name: "Frying pan", joke: "Makes the sound you're thinking of", cost: 12_000, weight: 5, damage: 11, every: 5, accuracy: 88, crit: 8, flip: true, from: 2 },
+    { id: "cheese-grater", name: "Cheese grater", joke: "Knuckles are a topping too", cost: 17_000, weight: 3, damage: 4, every: 1.5, accuracy: 92, crit: 10, from: 2 },
+    { id: "rolling-pin", name: "Rolling pin", joke: "Grandma's favorite", cost: 23_000, weight: 5, damage: 16, every: 6, accuracy: 88, crit: 10, from: 3 },
+    { id: "pizza-peel", name: "Pizza peel", joke: "It's basically an oar", cost: 40_000, weight: 6, damage: 23, every: 7, accuracy: 85, crit: 10, from: 3 },
+    { id: "meat-hammer", name: "Meat hammer", joke: "There's hair on it", cost: 64_000, weight: 6, damage: 36, every: 7, accuracy: 85, crit: 14, from: 4 },
+    { id: "steak-knives", name: "Pair of steak knives", joke: "Left, right, left, right", cost: 86_000, weight: 4, damage: 12, every: 1.6, accuracy: 93, crit: 14, from: 4 },
+    { id: "cleaver", name: "Butcher's cleaver", joke: "It hums when somebody's near", cost: 110_000, weight: 6, damage: 52, every: 7, accuracy: 88, crit: 18, flip: true, from: 5 },
+    { id: "pizza-saw", name: "Pizza chainsaw", joke: "Sixteen slices a second", cost: 200_000, weight: 8, damage: 80, every: 8, accuracy: 85, crit: 15, flip: true, from: 6 },
+    { id: "dough-mixer", name: "Angry dough mixer", joke: "It has three settings and they're all fast", cost: 290_000, weight: 7, damage: 21, every: 1.5, accuracy: 90, crit: 12, from: 6 },
+    { id: "flamethrower", name: "Wood-fired flamethrower", joke: "900 degrees, crispy crust", cost: 400_000, weight: 9, damage: 125, every: 9, accuracy: 92, crit: 10, from: 6 },
     // buying the flamethrower shows both of these: one hits hard, one hits often
-    { id: "church-bell", name: "Church bell on a chain", joke: "It rings once. That's usually enough", cost: 34000, weight: 11, damage: 200, every: 12, accuracy: 88, crit: 14, from: 6, after: "flamethrower" },
-    { id: "pepperoni-gun", name: "Pepperoni minigun", joke: "Sliced thin, served fast", cost: 32000, weight: 8, damage: 22, every: 1.2, accuracy: 90, crit: 12, from: 6, after: "flamethrower" },
-    { id: "mezzaluna", name: "Mezzaluna", joke: "Two handles, no regrets", sells: 250, weight: 3, damage: 8, every: 2.5, accuracy: 95, crit: 20, from: 3 },
-    { id: "meteor-stone", name: "Meteor pizza stone", joke: "Still warm from space", sells: 500, weight: 7, damage: 45, every: 10, accuracy: 75, crit: 25, from: 4 },
+    { id: "church-bell", name: "Church bell on a chain", joke: "It rings once. That's usually enough", cost: 700_000, weight: 11, damage: 200, every: 12, accuracy: 88, crit: 14, from: 6, after: "flamethrower" },
+    { id: "pepperoni-gun", name: "Pepperoni minigun", joke: "Sliced thin, served fast", cost: 650_000, weight: 8, damage: 22, every: 1.2, accuracy: 90, crit: 12, from: 6, after: "flamethrower" },
+    { id: "mezzaluna", name: "Mezzaluna", joke: "Two handles, no regrets", sells: 8000, weight: 3, damage: 8, every: 2.5, accuracy: 95, crit: 20, from: 3 },
+    { id: "meteor-stone", name: "Meteor pizza stone", joke: "Still warm from space", sells: 25_000, weight: 7, damage: 45, every: 10, accuracy: 75, crit: 25, from: 4 },
 
     // not from around here. Nobody sells these
     { id: "energy-whip", name: "Energy whip", joke: "It cracks before you swing it", alien: true, weight: 4, damage: 22, every: 1.5, accuracy: 95, crit: 20, from: 3 },
@@ -151,7 +157,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     { id: "tesla-rifle", name: "Tesla rifle", joke: "Your fillings hum when you hold it", alien: true, weight: 7, damage: 104, every: 6, accuracy: 92, crit: 18, from: 5 },
     { id: "rail-beam", name: "Rail beam", joke: "It was pointed at us", alien: true, weight: 9, damage: 172, every: 9, accuracy: 90, crit: 25, from: 5 },
 
-    { id: "flare-gun", name: "Flare gun", joke: "Somebody will come. Probably the right somebody", flare: true, sells: 90, weight: 2, from: 1 },
+    { id: "flare-gun", name: "Flare gun", joke: "Somebody will come. Probably the right somebody", flare: true, sells: 1500, weight: 2, from: 1 },
 
     { id: "recipe-page", name: "Family recipe page", joke: "The secret ingredient is crossed out", perk: true, weight: 1, stat: "health", adds: 2, most: 10 },
     { id: "lucky-wishbone", name: "Lucky wishbone", joke: "It was already broken. You got the big half", perk: true, weight: 1, stat: "luck", adds: 1, most: 10 },
@@ -159,25 +165,25 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     { id: "ballet-shoe", name: "Bloody ballet shoe", joke: "Your feet know the steps now", perk: true, weight: 1, stat: "dexterity", adds: 1, most: 10 },
     { id: "living-yeast", name: "Living yeast", joke: "It rises when you say its name", perk: true, wild: true, weight: 1, stat: "heals", adds: 2, most: 5 },
 
-    { id: "apron", name: "Leather apron", joke: "Wipes clean", cost: 400, weight: 3, health: 20, from: 2 },
-    { id: "box-armor", name: "Pizza box armor", joke: "Corrugated for your safety", cost: 1500, weight: 5, health: 45, from: 3 },
-    { id: "steel-jacket", name: "Steel delivery jacket", joke: "Thirty minutes or it's dented", cost: 4500, weight: 7, health: 80, from: 4 },
-    { id: "freezer-door", name: "Freezer door", joke: "Something is scratching on it", cost: 12000, weight: 9, health: 130, from: 5 },
-    { id: "oven-suit", name: "Walking oven", joke: "Preheated. You are the pizza", cost: 28000, weight: 11, health: 200, from: 6 },
-    { id: "iron-apron", name: "Cast iron apron", joke: "Do not swim", sells: 450, weight: 8, health: 95, from: 4 },
+    { id: "apron", name: "Leather apron", joke: "Wipes clean", cost: 5000, weight: 3, health: 20, from: 2 },
+    { id: "box-armor", name: "Pizza box armor", joke: "Corrugated for your safety", cost: 27_000, weight: 5, health: 45, from: 3 },
+    { id: "steel-jacket", name: "Steel delivery jacket", joke: "Thirty minutes or it's dented", cost: 90_000, weight: 7, health: 80, from: 4 },
+    { id: "freezer-door", name: "Freezer door", joke: "Something is scratching on it", cost: 240_000, weight: 9, health: 130, from: 5 },
+    { id: "oven-suit", name: "Walking oven", joke: "Preheated. You are the pizza", cost: 580_000, weight: 11, health: 200, from: 6 },
+    { id: "iron-apron", name: "Cast iron apron", joke: "Do not swim", sells: 22_000, weight: 8, health: 95, from: 4 },
     { id: "alien-shell", name: "Alien exoskeleton", joke: "Somebody grew this. It's growing on you", alien: true, weight: 12, health: 300, from: 4 },
 
     // only good for selling
-    { id: "silver-spoon", name: "Silver spoon", joke: "Somebody was born with this", sells: 25, weight: 1, from: 1 },
-    { id: "garden-gnome", name: "Garden gnome", joke: "He saw everything", sells: 60, weight: 3, from: 1 },
-    { id: "briefcase", name: "Locked briefcase", joke: "Ticking is probably normal", sells: 140, weight: 4, from: 2 },
-    { id: "oil-painting", name: "Oil painting", joke: "The eyes follow the pizza", sells: 280, weight: 6, from: 3 },
-    { id: "gold-tooth", name: "Gold tooth", joke: "Still attached to a bit of somebody", sells: 45, weight: 1, from: 1 },
-    { id: "wedding-ring", name: "Wedding ring", joke: "The finger was optional", sells: 95, weight: 1, from: 2 },
-    { id: "music-box", name: "Music box", joke: "It plays when you're not looking", sells: 190, weight: 3, from: 3 },
-    { id: "jar-of-eyes", name: "Jar of eyes", joke: "They all blink at once", sells: 330, weight: 3, from: 4 },
-    { id: "wax-head", name: "Wax head", joke: "It looks a little more like you every day", sells: 560, weight: 5, from: 5 },
-    { id: "breathing-box", name: "Breathing pizza box", joke: "Don't open it. Don't close it either", sells: 950, weight: 6, from: 5 }
+    { id: "silver-spoon", name: "Silver spoon", joke: "Somebody was born with this", sells: 400, weight: 1, from: 1 },
+    { id: "garden-gnome", name: "Garden gnome", joke: "He saw everything", sells: 1000, weight: 3, from: 1 },
+    { id: "briefcase", name: "Locked briefcase", joke: "Ticking is probably normal", sells: 3000, weight: 4, from: 2 },
+    { id: "oil-painting", name: "Oil painting", joke: "The eyes follow the pizza", sells: 9000, weight: 6, from: 3 },
+    { id: "gold-tooth", name: "Gold tooth", joke: "Still attached to a bit of somebody", sells: 700, weight: 1, from: 1 },
+    { id: "wedding-ring", name: "Wedding ring", joke: "The finger was optional", sells: 1800, weight: 1, from: 2 },
+    { id: "music-box", name: "Music box", joke: "It plays when you're not looking", sells: 6000, weight: 3, from: 3 },
+    { id: "jar-of-eyes", name: "Jar of eyes", joke: "They all blink at once", sells: 18_000, weight: 3, from: 4 },
+    { id: "wax-head", name: "Wax head", joke: "It looks a little more like you every day", sells: 45_000, weight: 5, from: 5 },
+    { id: "breathing-box", name: "Breathing pizza box", joke: "Don't open it. Don't close it either", sells: 75_000, weight: 6, from: 5 }
   ],
 
   // % chance of finding the special things after a battle, on top of the normal items. Luck adds to it.
@@ -520,11 +526,11 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     beaten: "{enemy} was too much.",
     gaveUp: "{who} sat down and didn't get up again.",
     lostAll: "Everything they carried is gone, and so is what they found.",
-    haven: "Gas and pizzas are full again. They won't let you in twice.",
-    havenDoor: "The lights are on and it smells normal in here. They'll fill up your gas and pizzas, but only once per delivery. Eat first if you're hurt.",
-    havenRest: "Go in and rest",
-    havenPass: "Keep walking",
-    havenUsed: "You already rested here. Nobody opens the door this time.",
+    haven: "+{gas} gas and +{pizzas} pizzas. They won't let you in again this delivery.",
+    resting: "Resting...",
+    restingAbout: "The lights are on and it smells normal in here.",
+    havenUsed: "Nobody opens the door again this delivery.",
+    havenLater: "They need a while to clean up. You can rest here from your next delivery on.",
     lowSteps: "The nearest place to rest is {n} steps away. You have {left}.",
     enter: "Ring the doorbell",
     walkOn: "Get out of here",
@@ -534,7 +540,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     deeper: "Go deeper",
     leave: "Leave with the loot",
     leaveHungry: "You're out of gas or pizzas. Leaving now means not making it.",
-    cleared: "{place} is clear! It's a safe haven now, and there's a safe path to it.",
+    cleared: "{place} is clear! There's a safe path to it now.",
     foundBlack: "You found... ???",
     perk: "+{n} {stat} forever, once used at home",
     perkTitle: "{name}: {have} of {all} used, +{n} {stat}",

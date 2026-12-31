@@ -161,6 +161,12 @@
     return PERKS.reduce(function (n, p) { return p.stat === 'heals' ? n + p.adds * (d.perks[p.id] || 0) : n; }, SET.eatHeals);
   }
   function walkHeals(d) { return Math.round(eatHeals(d) * SET.walkHeals / 100); }
+  // a mascot with the stats they have at a level: from stats at level 1 to best at the last one
+  function leveled(who, level) {
+    var last = window.PIZZA_SETTINGS.treasury.maxCopies, part = Math.max(0, Math.min(1, ((level || 1) - 1) / (last - 1))), stats = {};
+    Object.keys(who.stats).forEach(function (s) { stats[s] = Math.round(who.stats[s] + (who.best[s] - who.stats[s]) * part); });
+    return Object.assign({}, who, { stats: stats });
+  }
   // a mascot with every permanent upgrade that was used
   function boosted(d, who) {
     if (!who) return who;
@@ -204,7 +210,7 @@
   // what's found after the nth battle: { golden, items: [ids] }
   function loot(place, n, who, random) {
     var luck = who.stats.luck, last = !place.wild && n === place.enemies.length - 1, range = place.tier.golden;
-    var golden = (range[0] + random() * (range[1] - range[0])) * (last ? 3 : 1) * place.pays * (1 + luck / 100);
+    var golden = (range[0] + random() * (range[1] - range[0])) * (last ? SET.endTimes : 1) * place.pays * (1 + luck / 100);
     var from = (last ? place.kind.good : place.kind.loot).filter(function (id) { return ITEMS[id].from <= place.level; });
     var chance = SET.itemChance + luck, items = [];
     var count = last ? SET.goodItems + (random() * 100 < luck ? 1 : 0) : random() * 100 < chance ? 1 : 0;
@@ -385,12 +391,15 @@
     return run;
   }
   function isSafe(run, place) { return (run.places[place.key] || 0) >= place.enemies.length; }
-  // place: the haven, which can't be used again on this delivery. Only pizzas give health back
+  // place: the haven, which can't be used again on this delivery. Only pizzas give health back.
+  // Returns how much there was: { gas, pizzas }
   function rest(d, place) {
-    var run = d.run;
+    var run = d.run, gas = run.gas, pizzas = run.pizzas;
+    function more(now, most) { return Math.min(most, now + Math.round(most * SET.restGives / 100)); }
     run.used[place.key] = 1;
-    run.gas = maxGas(d);
-    run.pizzas = maxPizzas(d);
+    run.gas = more(gas, maxGas(d));
+    run.pizzas = more(pizzas, maxPizzas(d));
+    return { gas: run.gas - gas, pizzas: run.pizzas - pizzas };
   }
 
   window.PIZZA_DELIVERY = {
@@ -398,7 +407,7 @@
     tile: tile, key: key, steps: steps, enemyAt: enemyAt, tierAt: tierAt,
     meets: meets, wildAt: wildAt, pave: pave, eatHeals: eatHeals, walkHeals: walkHeals, fists: fists, shown: shown,
     readMap: readMap, writeMap: writeMap, look: look,
-    weight: weight, maxGas: maxGas, maxPizzas: maxPizzas, maxEats: maxEats, boosted: boosted, finds: finds, perks: PERKS, usePerk: usePerk, weapons: weapons, having: having, maxHealth: maxHealth,
+    weight: weight, maxGas: maxGas, maxPizzas: maxPizzas, maxEats: maxEats, leveled: leveled, boosted: boosted, finds: finds, perks: PERKS, usePerk: usePerk, weapons: weapons, having: having, maxHealth: maxHealth,
     wares: wares, gear: GEAR,
     stat: stat, add: add, sells: sells, hitChance: hitChance, critChance: critChance, strike: strike, strikeBack: strikeBack, loot: loot,
     fresh: fresh, clean: clean, embark: embark, bank: bank, isSafe: isSafe, rest: rest, allBlack: allBlack

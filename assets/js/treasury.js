@@ -490,10 +490,26 @@
       el('p', 'tr-quiet', (level ? WORDS.copies.replace('{n}', level).replace('{max}', SET.maxCopies) : WORDS.notYet) + ' \u00b7 ' +
         (who.chest ? WORDS.onlyIn.replace('{chest}', who.chest.name) : WORDS.everyChest)));
     if (window.PIZZA_DELIVERY) {
-      side.append(el('p', 'tr-quiet', Object.keys(who.stats).map(function (s) { return s[0].toUpperCase() + s.slice(1) + ' ' + PIZZA_DELIVERY.stat(who, s); }).join(' \u00b7 ')));
+      // the same kind of table for deliveries: every mascot gets better at different things
+      var names = TRIP.words.statNames, stats = Object.keys(who.stats), better = el('table', 'tr-levels'), titles = el('tr'), rows = el('tbody'), over = el('thead');
+      [WORDS.columns[0]].concat(stats.map(function (s) { return names[s][0].toUpperCase() + names[s].slice(1); })).forEach(function (text) {
+        var cell = el('th', '', text);
+        cell.scope = 'col';
+        titles.append(cell);
+      });
+      for (var l = 1; l <= SET.maxCopies; l++) {
+        var at = PIZZA_DELIVERY.leveled(who, l), line = el('tr', l === level ? 'is-now' : l < level ? 'is-had' : '');
+        if (l === level) line.setAttribute('aria-current', 'true');
+        line.append(el('td', '', l));
+        stats.forEach(function (s) { line.append(el('td', '', PIZZA_DELIVERY.stat(at, s))); });
+        rows.append(line);
+      }
+      over.append(titles);
+      better.append(over, rows);
     }
-    side.append(el('h3', '', level ? WORDS.atNow.replace('{n}', level) : WORDS.atOne), list, el('h3', '', WORDS.perLevel), table,
-      el('p', 'tr-quiet', WORDS.afterMax.replace('{max}', SET.maxCopies).replace('{n}', golden(SET.extraCopyGolden))));
+    side.append(el('h3', '', level ? WORDS.atNow.replace('{n}', level) : WORDS.atOne), list, el('h3', '', WORDS.perLevel), table);
+    if (better) side.append(el('h3', '', WORDS.onDeliveries), better);
+    side.append(el('p', 'tr-quiet', WORDS.afterMax.replace('{max}', SET.maxCopies).replace('{n}', golden(SET.extraCopyGolden))));
     var both = el('div', 'tr-about-in');
     both.append(art, side);
     foot.append(button('tr-gold', WORDS.close, function () { box.close(); }));

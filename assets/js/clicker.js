@@ -65,7 +65,8 @@
   function addPeople(list, chest) {
     list.forEach(function (who) {
       who.chest = chest;
-      who.stats = Object.assign({ accuracy: 83, health: 80, dexterity: 20, luck: 25 }, who.stats);
+      who.stats = Object.assign({ accuracy: 80, health: 50, dexterity: 20, luck: 20 }, who.stats);
+      who.best = Object.assign({}, who.stats, who.best);
       PEOPLE.push(who);
     });
   }
@@ -104,6 +105,8 @@
   function fresh() {
     return {
       name: '', pizzas: 0, total: 0, owned: {}, upgrades: {}, games: {}, best: {},
+      // where every pizza of total came from. baked: by each helper. early: from before this was counted
+      baked: {}, from: { clicks: 0, deliveries: 0, games: 0, early: 0, test: 0 }, clicks: 0, lucky: 0, rounds: 0, opened: Date.now(),
       keys: 0, goldenPizzas: 0, goldenPart: 0, people: {}, pity: {},
       press: { queue: 0, done: 0 },       // keys being made, seconds into this one
       keysMade: 0,                        // keys paid for so far, which sets the next one's price
@@ -123,13 +126,21 @@
   var retired = 0;      // golden pizzas just given for mascots that left, until the player is told
   // null when there's no save, or the browser blocks storage
   function read() {
+    try { return clean(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch (e) { return null; }
+  }
+  // a save with anything odd in it fixed. null when it isn't one
+  function clean(raw) {
     try {
-      var raw = JSON.parse(localStorage.getItem(SAVE_KEY));
       if (!raw || typeof raw !== 'object') return null;
       var s = fresh();
       s.name = cleanName(raw.name);
       s.pizzas = num(raw.pizzas);
       s.total = Math.max(num(raw.total), s.pizzas);
+      HELPERS.forEach(function (h) { s.baked[h.id] = num(raw.baked && raw.baked[h.id]); });
+      if (raw.from) Object.keys(s.from).forEach(function (k) { s.from[k] = num(raw.from[k]); });
+      else s.from.early = s.total;
+      ['clicks', 'lucky', 'rounds'].forEach(function (k) { s[k] = Math.floor(num(raw[k])); });
+      s.opened = num(raw.opened);           // 0: nobody knows anymore
       s.keys = Math.floor(num(raw.keys));
       s.goldenPizzas = Math.floor(num(raw.goldenPizzas));
       s.goldenPart = Math.min(1, num(raw.goldenPart));
@@ -276,9 +287,11 @@
   }
   // everyone the player has found. They all help, all the time
   function mascots() { return PEOPLE.filter(function (p) { return state.people[p.id]; }); }
-  function perSecond(b) {
-    return helpersBake(b) * mascots().reduce(function (sum, p) { return sum + abilityOf(p, b) / 100; }, 1) * (1 + b.power.ovens / 100) * starTimes();
+  // what mascots and stars multiply every helper by
+  function everyone(b) {
+    return mascots().reduce(function (sum, p) { return sum + abilityOf(p, b) / 100; }, 1) * (1 + b.power.ovens / 100) * starTimes();
   }
+  function perSecond(b) { return helpersBake(b) * everyone(b); }
   function perClick(b) {
     var times = 1, share = b.clickShare;
     CLICK_UPGRADES.forEach(function (u) {
@@ -337,7 +350,25 @@
     state.keys += made;
     return made;
   }
-  function earn(n) { state.pizzas += n; state.total += n; }
+  // from: one of the ones in state.from
+  function earn(n, from) {
+    state.pizzas += n;
+    state.total += n;
+    if (from) state.from[from] += n;
+  }
+  // the helpers bake for this many seconds, and everyone's part is written down. Returns how many pizzas
+  function bake(seconds, b) {
+    var all = everyone(b), sum = 0;
+    if (!(seconds > 0)) return 0;
+    HELPERS.forEach(function (h) {
+      var n = owned(h.id) * rateOf(h, b) * all * seconds;
+      if (!n) return;
+      state.baked[h.id] = (state.baked[h.id] || 0) + n;
+      sum += n;
+    });
+    earn(sum);
+    return sum;
+  }
   // golden pizzas can come in parts, like 10 a minute. Only whole ones are given. Returns how many
   function earnGolden(n) {
     var all = state.goldenPart + n, whole = Math.floor(all + 1e-9);
@@ -475,6 +506,9 @@
     item.next = document.createElement('small');
     item.badges.append(item.pics, item.next);
     item.box.append(item.btn, item.badges);
+    item.baked = document.createElement('span');
+    item.baked.className = 'ck-baked';
+    item.btn.querySelector('.ck-about').append(item.baked);
     helpersEl.appendChild(item.box);
     return item;
   });
@@ -546,7 +580,8 @@
       }
       script.play(g, function (hits) {
         var won = hits * perHit(g, bonuses());
-        earn(won);
+        earn(won, 'games');
+        state.rounds++;
         var gold = earnGolden(goldenRound(g, hits));
         var record = hits > (state.best[g.id] || 0);
         if (record) state.best[g.id] = hits;
@@ -671,35 +706,75 @@
       var u = spot.u, was = pressed;
       pressed = null;
       if (!u || e.detail && was && was !== u) return;          // the list moved in the middle of the click
-      // no hovering on a touch screen: the first tap says what it is, the second one buys it
-      if ((e.pointerType ? e.pointerType === 'touch' : e.detail && noHover.matches) && !btn.classList.contains('is-open')) {
-        btn.classList.add('is-open');
-        return;
-      }
-      if (!buyUpgrade(u)) return;
-      btn.classList.remove('is-open');
-      save();
-      draw();
-      if (u === COMPACTOR) { say(VAULT.words.opened); tabs.treasury.focus({ preventScroll: true }); }
+      // no hovering on a touch screen: a tap only says what it is, and there's a button to buy it.
+      // Some phones say a tap is a mouse click, so this goes by what was seen of the finger itself
+      if (touched || e.pointerType === 'touch' || e.detail && noHover.matches) return openSheet(u);
+      take(u);
     });
     upgradesEl.appendChild(btn);
     return spot;
   }
-  var noHover = window.matchMedia('(hover: none)');
+  function take(u) {
+    if (!buyUpgrade(u)) return;
+    save();
+    draw();
+    if (u === COMPACTOR) { say(VAULT.words.opened); tabs.treasury.focus({ preventScroll: true }); }
+  }
+  var noHover = window.matchMedia('(hover: none)'), touched = false;       // touched: the last press was a finger
+  document.addEventListener('pointerdown', function (e) { touch(e.pointerType !== 'mouse'); }, true);
+  document.addEventListener('touchstart', function () { touch(true); }, { capture: true, passive: true });
+  document.addEventListener('keydown', function () { touch(false); }, true);
+  function touch(yes) { touched = yes; upgradesEl.classList.toggle('is-touch', yes); }
+
+  // what an upgrade does, at the bottom of the screen on a phone. It stays open while looking at other ones
+  var sheet = null;
+  function openSheet(u) {
+    if (!sheet) {
+      sheet = document.createElement('section');
+      sheet.className = 'ck-sheet';
+      sheet.innerHTML = '<img alt="" width="56" height="56"><div role="status"><b></b><span></span><i></i></div>' +
+        '<div class="ck-sheet-buttons"><button class="ck-sheet-buy" type="button"></button><button class="ck-sheet-close" type="button"></button></div>';
+      sheet.setAttribute('aria-label', WORDS.upgradesTitle);
+      sheet.querySelector('.ck-sheet-close').textContent = WORDS.close;
+      sheet.querySelector('.ck-sheet-close').addEventListener('click', closeSheet);
+      sheet.querySelector('.ck-sheet-buy').addEventListener('click', function () { take(sheet.u); });
+      game.appendChild(sheet);
+    }
+    sheet.u = u;
+    var pic = sheet.querySelector('img');
+    pic.src = pictureOf(u);
+    sheet.querySelector('b').textContent = u.name;
+    sheet.querySelector('span').textContent = u.effect;
+    sheet.querySelector('i').textContent = u.joke || '';
+    drawSheet();
+  }
+  function closeSheet() {
+    if (!sheet) return;
+    sheet.remove();
+    sheet = null;
+    drawSheet();
+  }
+  function drawSheet() {
+    if (sheet && !isOffered(sheet.u)) { sheet.remove(); sheet = null; }        // bought
+    spots.forEach(function (s) { s.btn.classList.toggle('is-open', !!sheet && s.u === sheet.u); });
+    if (!sheet) return;
+    var buy = sheet.querySelector('.ck-sheet-buy');
+    setText(buy, WORDS.buyFor.replace('{n}', fmt(sheet.u.cost)));
+    setAffordable(buy, state.pizzas >= sheet.u.cost);
+  }
   document.addEventListener('click', function (e) {
-    spots.forEach(function (s) { if (!s.btn.contains(e.target)) s.btn.classList.remove('is-open'); });
+    if (sheet && !sheet.contains(e.target) && !e.target.closest('.ck-upgrade, .ck-pizza')) closeSheet();
   });
   function fillSpot(spot, u) {
     if (spot.u === u) return;
     spot.u = u;
-    spot.btn.classList.remove('is-open');
     spot.btn.classList.toggle('is-compactor', u === COMPACTOR);
     spot.btn.setAttribute('aria-label', u.name + '. ' + u.effect + '. ' + fmt(u.cost) + ' ' + WORDS.unit);
     spot.tag.textContent = u.tag || '';
     spot.pic.style.visibility = '';
     spot.pic.src = pictureOf(u);
     spot.tip.textContent = '';
-    [['b', u.name], ['span', u.effect], ['i', u.joke], ['strong', fmt(u.cost) + ' ' + WORDS.unit], ['small', WORDS.tapAgain]].forEach(function (line) {
+    [['b', u.name], ['span', u.effect], ['i', u.joke], ['strong', fmt(u.cost) + ' ' + WORDS.unit]].forEach(function (line) {
       var el = document.createElement(line[0]);
       el.textContent = line[1] || '';
       spot.tip.append(el);
@@ -725,6 +800,7 @@
     setText($('.ck-more'), offered.length ? '' : WORDS.noUpgrades);
     setText(buyAll, WORDS.buyAll + (can ? ' (' + can + ')' : ''));
     setAffordable(buyAll, can > 0);
+    drawSheet();
   }
 
   /* ---------------- every mascot the player has, dancing by the pizza ---------------- */
@@ -774,6 +850,7 @@
   function openTab(id) {
     if (id === tab) return;
     tab = id;
+    closeSheet();
     document.querySelectorAll('[data-room]').forEach(function (room) { room.hidden = room.dataset.room !== id; });
     document.dispatchEvent(new Event('pizza-tab'));         // treasury.js and deliverer.js fill in their own
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -817,6 +894,7 @@
       setText(item.name, known ? h.name : WORDS.mysteryName);
       setText(item.effect, known ? '+' + fmt(rateOf(h, b), true) + ' ' + WORDS.perSecond + ' each' : '');
       setText(item.note, known ? h.joke : WORDS.mysteryJoke);
+      setText(item.baked, owned(h.id) ? WORDS.bakedSoFar.replace('{n}', fmt(state.baked[h.id] || 0)) : '');
       if (owned(h.id)) setAmount(item.owned, String(owned(h.id)), WORDS.owned); else setText(item.owned, '');
       item.badges.hidden = !known;
       setPrice(item.price, cost);
@@ -829,6 +907,7 @@
     drawBought();
     drawGames(b);
     drawCombo(b);
+    if (statsBox) statsBox.fill(b);
   }
 
   /* ---------------- clicking the pizza ---------------- */
@@ -873,7 +952,9 @@
     var b = bonuses();
     var lucky = Math.random() < b.luckyChance;
     var n = perClick(b) * (lucky ? b.luckyTimes : 1) * comboNow(b, true);
-    earn(n);
+    earn(n, 'clicks');
+    state.clicks++;
+    if (lucky) state.lucky++;
     var dropped = Math.random() * 100 < b.power.drops ? earnGolden(1) : 0;
     draw();
     if (window.PIZZA_SOUND) PIZZA_SOUND.click(lucky || dropped > 0);
@@ -894,7 +975,7 @@
     if (sinceDelivery < b.deliveryEvery) return;
     sinceDelivery = 0;
     var n = b.deliverySeconds * perSecond(b) * idleSpeed(b);
-    earn(n);
+    earn(n, 'deliveries');
     if (n) float(WORDS.delivery.replace('{n}', fmt(n, true)), stage.clientWidth / 2, stage.clientHeight * 0.3, 'is-special');
     var gold = earnGolden(b.power.delivery);
     if (gold) float(WORDS.delivery.replace('{n}', goldenText(gold)), stage.clientWidth / 2, stage.clientHeight * 0.15, 'is-special is-golden');
@@ -927,6 +1008,196 @@
     save();
     draw();
     return true;
+  }
+
+  /* ---------------- windows on top of the game ---------------- */
+  function popUp(className, title) {
+    var box = document.createElement('dialog'), inside = document.createElement('div'), head = document.createElement('h2');
+    box.className = 'ck-welcome ' + className;
+    box.setAttribute('aria-label', title);
+    head.textContent = title;
+    inside.append(head);
+    box.append(inside);
+    // the inner div fills the box, so a click on the dialog itself is outside it
+    box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+    box.addEventListener('close', function () { box.remove(); });
+    document.body.appendChild(box);
+    box.showModal();
+    return { box: box, inside: inside };
+  }
+  function make(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function makeButton(className, text, onClick) {
+    var b = make('button', className, text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  var footEl = $('.ck-foot'), footButtons = make('span', 'ck-foot-buttons');
+  footButtons.append(makeButton('', WORDS.stats.title, openStats), makeButton('', WORDS.move.title, openMove));
+  footEl.append(footButtons);
+  // for trying things out: only on your own computer, or with ?test at the end of the address. Visitors never see it
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || new URLSearchParams(location.search).has('test')) {
+    footButtons.append(makeButton('ck-test', WORDS.test, function () {
+      earn(Math.max(SET.testPizzas, state.pizzas * 9), 'test');        // every press is at least 10 times as many
+      save();
+      draw();
+    }));
+  }
+
+  /* ---------------- statistics: who baked what ---------------- */
+  var statsBox = null;        // keeps counting while it's open
+  function openStats() {
+    var words = WORDS.stats, pop = popUp('ck-stats', words.title), facts = make('dl'), lines = {}, rows = {};
+    ['total', 'ever', 'opened', 'clicks', 'lucky', 'rounds'].forEach(function (id) {
+      var box = make('div');
+      lines[id] = make('dd');
+      box.append(make('dt', '', words[id]), lines[id]);
+      facts.append(box);
+    });
+    var wrap = make('div', 'ck-table'), table = make('table'), head = make('tr'), top = make('thead'), body = make('tbody');
+    words.columns.forEach(function (text, i) {
+      var cell = make('th', i ? '' : 'ck-who', text);
+      cell.scope = 'col';
+      head.append(cell);
+    });
+    top.append(head);
+    function row(id, name, src) {
+      var tr = make('tr'), who = make('th', 'ck-who'), cells = [make('td'), make('td'), make('td'), make('td')];
+      who.scope = 'row';
+      if (src) { var pic = make('img'); pic.src = src; pic.alt = ''; who.append(pic); }
+      who.append(name);
+      tr.append(who);
+      tr.append.apply(tr, cells);
+      body.append(tr);
+      rows[id] = { tr: tr, cells: cells };
+    }
+    HELPERS.forEach(function (h) { row(h.id, h.name, lookOf(h)); });
+    Object.keys(state.from).forEach(function (k) { row('from-' + k, words.from[k]); });
+    table.append(top, body);
+    wrap.append(table);
+    pop.inside.append(facts, wrap, makeButton('', WORDS.close, function () { pop.box.close(); }));
+    function part(n) { return state.total ? (n / state.total * 100).toFixed(1) + '%' : '0%'; }
+    statsBox = { fill: function (b) {
+      setText(lines.total, fmt(state.total));
+      setText(lines.ever, fmt(state.before + state.total));
+      setText(lines.opened, state.opened ? new Date(state.opened).toLocaleDateString() : words.longAgo);
+      setText(lines.clicks, fmt(state.clicks));
+      setText(lines.lucky, fmt(state.lucky));
+      setText(lines.rounds, fmt(state.rounds));
+      var all = everyone(b) * idleSpeed(b);
+      HELPERS.forEach(function (h) {
+        var r = rows[h.id], n = state.baked[h.id] || 0;
+        r.tr.hidden = !owned(h.id) && !n;
+        [fmt(owned(h.id)), fmt(owned(h.id) * rateOf(h, b) * all, true), fmt(n), part(n)].forEach(function (text, i) { setText(r.cells[i], text); });
+      });
+      Object.keys(state.from).forEach(function (k) {
+        var r = rows['from-' + k], n = state.from[k];
+        r.tr.hidden = !n;
+        ['', '', fmt(n), part(n)].forEach(function (text, i) { setText(r.cells[i], text); });
+      });
+    } };
+    pop.box.addEventListener('close', function () { statsBox = null; });
+    statsBox.fill(bonuses());
+  }
+
+  /* ---------------- taking the game to another device: the whole save as text ----------------
+     A code is PIZZA1, then z when it's squeezed smaller or j when it isn't, then the save */
+  function toText(bytes) {
+    var out = '';
+    bytes.forEach(function (n) { out += String.fromCharCode(n); });
+    return btoa(out).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function toBytes(text) { return Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
+  function through(bytes, squeezer) {
+    return new Response(new Blob([bytes]).stream().pipeThrough(squeezer)).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function writeCode() {
+    if (running) { tick(); save(); }
+    var bytes = new TextEncoder().encode(JSON.stringify(state)), plain = 'PIZZA1j' + toText(bytes);
+    try {
+      return through(bytes, new CompressionStream('deflate')).then(function (small) { return 'PIZZA1z' + toText(small); }).catch(function () { return plain; });
+    } catch (e) { return Promise.resolve(plain); }        // an older browser
+  }
+  // gives { raw, state }, or null when it isn't a code
+  function readCode(text) {
+    var found = /^PIZZA1([jz])([\w-]+)$/.exec(text.replace(/\s+/g, ''));
+    return Promise.resolve().then(function () {
+      var bytes = toBytes(found[2]);
+      return found[1] === 'z' ? through(bytes, new DecompressionStream('deflate')) : bytes;
+    }).then(function (bytes) {
+      var raw = JSON.parse(new TextDecoder().decode(bytes)), was = retired, s = raw && raw.owned && typeof raw.total === 'number' ? clean(raw) : null;
+      retired = was;              // only looking at it for now
+      return s && { raw: raw, state: s };
+    }).catch(function () { return null; });
+  }
+  function useSave(got) {
+    running = false;
+    state = got.state;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(got.raw)); } catch (e) { /* it's in state, at least */ }
+    lastClick = combo = sinceDelivery = 0;
+    openTab('pizzeria');
+    resume();                     // the helpers were baking since it was copied
+    document.dispatchEvent(new Event('pizza-renamed'));
+    say(WORDS.move.done);
+  }
+  function openMove() {
+    var words = WORDS.move, pop = popUp('ck-move', words.title), code = make('textarea'), paste = make('textarea'), note = make('p', 'ck-move-note');
+    var file = make('input'), out = make('div', 'ck-move-buttons'), into = make('div', 'ck-move-buttons');
+    code.readOnly = true;
+    code.rows = paste.rows = 3;
+    code.spellcheck = paste.spellcheck = false;
+    code.setAttribute('aria-label', words.codeLabel);
+    paste.setAttribute('aria-label', words.pasteLabel);
+    paste.placeholder = words.pasteLabel;
+    paste.autocomplete = 'off';
+    note.setAttribute('role', 'status');
+    code.addEventListener('focus', function () { code.select(); });
+    var copy = makeButton('', words.copy, function () {
+      function byHand() { code.focus(); code.select(); note.textContent = document.execCommand('copy') ? words.copied : words.copyYourself; }
+      if (!navigator.clipboard) return byHand();
+      navigator.clipboard.writeText(code.value).then(function () { note.textContent = words.copied; }, byHand);
+    });
+    var keep = makeButton('is-plain', words.saveFile, function () {
+      var a = make('a');
+      a.href = URL.createObjectURL(new Blob([code.value], { type: 'text/plain' }));
+      a.download = words.fileName;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    });
+    copy.disabled = keep.disabled = true;
+    writeCode().then(function (text) { code.value = text; copy.disabled = keep.disabled = false; });
+    out.append(copy, keep);
+    file.type = 'file';
+    file.accept = '.txt,text/plain';
+    file.hidden = true;
+    file.addEventListener('change', function () {
+      if (file.files[0]) file.files[0].text().then(function (text) { paste.value = text.trim(); check(); });
+      file.value = '';
+    });
+    into.append(makeButton('', words.load, check), makeButton('is-plain', words.loadFile, function () { file.click(); }), file);
+    pop.inside.append(make('h3', '', words.outTitle), make('p', '', words.outAbout), code, out,
+      make('h3', '', words.inTitle), make('p', '', words.inAbout), paste, into, note, makeButton('is-plain ck-move-close', WORDS.close, function () { pop.box.close(); }));
+    function check() {
+      if (!paste.value.trim()) { note.textContent = words.empty; return; }
+      readCode(paste.value).then(function (got) {
+        if (!got) { note.textContent = words.bad; return; }
+        if (pop.box.open) ask(got);
+      });
+    }
+    // asks first, because what's on this device is gone after
+    function ask(got) {
+      var s = got.state;
+      pop.inside.replaceChildren(make('h2', '', words.sureTitle),
+        make('p', '', words.sure.replace('{name}', s.name || WORDS.title).replace('{when}', new Date(s.time).toLocaleString()).replace('{n}', fmt(s.total))),
+        make('p', '', words.sureHere.replace('{n}', fmt(state.total))),
+        makeButton('', words.yes, function () { pop.box.close(); useSave(got); }),
+        makeButton('is-plain ck-move-close', words.no, function () { pop.box.close(); }));
+    }
   }
 
   /* ---------------- start over (at the bottom of the page, and asks first) ---------------- */
@@ -1058,8 +1329,7 @@
     var now = Date.now();
     var b = bonuses();
     var away = Math.min(b.awayHours * 3600, Math.max(0, (now - state.time) / 1000));
-    var baked = away * perSecond(b) * b.awaySpeed;
-    earn(baked);
+    var baked = bake(away * b.awaySpeed, b);
     var made = crush(Math.max(0, (now - state.time) / 1000));       // no limit: the queue is one already
     var gold = earnGolden(away / 60 * (b.power.grows + b.power.dreams));
     if (away > 60 && baked >= 1) welcomeBack(baked, made, gold);
@@ -1081,8 +1351,8 @@
     // the limit covers a laptop going to sleep with the page open
     var b = bonuses();
     var seconds = Math.min(b.awayHours * 3600, Math.max(0, (now - last) / 1000));
-    var rate = perSecond(b) * idleSpeed(b);
-    earn(rate * seconds);
+    var idle = idleSpeed(b), rate = perSecond(b) * idle;
+    bake(seconds * idle, b);
     if (window.PIZZA_SOUND) PIZZA_SOUND.baking(rate, seconds, helperBaked);
     earnGolden(seconds / 60 * b.power.grows);
     deliver(seconds, b);

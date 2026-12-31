@@ -16,6 +16,7 @@ window.PIZZA_SETTINGS = {
 
   /* ---------------- pace of the whole game ---------------- */
 
+  testPizzas: 1_000_000_000_000,     // what the test button gives at least. It only shows on your own computer, or with ?test in the address
   pizzasPerClick: 1,       // what a click is worth at the very start
   priceGrowth: 1.15,       // each helper costs this much more than the last one (1.15 = 15% more)
   slowAfter: 100,          // from this many of a helper on, the next ones get...
@@ -116,7 +117,10 @@ window.PIZZA_SETTINGS = {
     helpersTitle: "Helpers",
     buyAll: "Buy all",
     buyAmount: "How many helpers to buy at once",
-    tapAgain: "Tap again to buy",
+    buyFor: "Buy \u00b7 {n} pizzas",      // on a phone, tapping an upgrade shows what it does with this under it
+    close: "Close",
+    test: "Test: lots of pizzas",
+    bakedSoFar: "{n} baked so far",
     noUpgrades: "Buy helpers to get some",
     nextUpgrade: "Next upgrade at {n}",
     allUpgrades: "Every upgrade reached",
@@ -145,7 +149,47 @@ window.PIZZA_SETTINGS = {
     startedOver: "Back to zero.",
     stars: "{stars} Beat the game {times}. Everything bakes {n}% more",   // under the title, once someone has
     starsOnce: "once",
-    starsTimes: "{n} times"
+    starsTimes: "{n} times",
+
+    // who baked what
+    stats: {
+      title: "Statistics",
+      total: "Baked in this pizzeria",
+      ever: "Baked of all time",
+      opened: "Opened on",
+      longAgo: "a long time ago",
+      clicks: "Clicks on the pizza",
+      lucky: "Lucky clicks",
+      rounds: "Mini game rounds",
+      columns: ["Baked by", "Owned", "Per second", "Baked so far", "Share"],
+      from: { clicks: "Your own clicks", deliveries: "Deliveries", games: "Pizza Arcade", early: "Before this was counted", test: "Test button" }
+    },
+
+    // playing on with another device
+    move: {
+      title: "Move to another device",
+      outTitle: "1. On the device with your game",
+      outAbout: "Copy this code and send it to yourself, or save it as a file. Your whole game is in it.",
+      codeLabel: "Your code",
+      copy: "Copy the code",
+      copied: "Copied! Now paste it on your other device.",
+      copyYourself: "Your browser won't let the button copy. Select the code and copy it yourself.",
+      saveFile: "Save as a file",
+      fileName: "pizza-clicker-save.txt",
+      inTitle: "2. On the other device",
+      inAbout: "Open this same window there and paste the code. Your helpers keep baking in between.",
+      pasteLabel: "Paste a code here",
+      load: "Load this game",
+      loadFile: "Open a file",
+      empty: "Paste a code first.",
+      bad: "That isn't a whole Pizza Clicker code. Copy it again, all of it.",
+      sureTitle: "Load this game?",
+      sure: "{name}, with {n} pizzas baked. Copied {when}.",
+      sureHere: "It replaces the game on this device, which has {n} pizzas baked. That can't be undone.",
+      yes: "Load it",
+      no: "Keep this one",
+      done: "Your game is here. Keep baking!"
+    }
   },
 
   /* ---------------- click upgrades ----------------
@@ -231,7 +275,7 @@ window.PIZZA_SETTINGS = {
       joke: "Shoot the pizzas!",
       cost: 10_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 3,
+      rewardMinutes: 1.5,
       averageHits: 50,
       seconds: 30,         // length of a round
       targets: 3,          // pizzas on screen at once
@@ -254,7 +298,7 @@ window.PIZZA_SETTINGS = {
       joke: "Test your pizza accuracy!",
       cost: 100_000,
       pays: "Every pizza you hit pays {n}",
-      rewardMinutes: 3.5,
+      rewardMinutes: 1.75,
       averageHits: 30,
       seconds: 30,
       targets: 5,
@@ -277,7 +321,7 @@ window.PIZZA_SETTINGS = {
       joke: "Tactical visor for pizzas!",
       cost: 1_000_000,
       pays: "Every shot that lands pays {n}",
-      rewardMinutes: 4,
+      rewardMinutes: 2,
       averageHits: 52,     // out of 270 shots
       seconds: 30,
       shotsPerSecond: 9,
@@ -378,19 +422,20 @@ window.PIZZA_SETTINGS = {
     },
 
     // in every chest. These are who you get when the 50/50 is lost
-    // stats count on deliveries, and are shown in the game exactly as they are here:
+    // stats count on deliveries. stats is what they have at level 1, best at the last level, and every level in
+    // between gets them a bit closer. Everybody is good at something else, and gets better at that the most:
     //   accuracy    shown as "attack": how good they are at hitting. Weapons and enemies count too
     //   health      what they start with, before any armor
     //   dexterity   % of enemy attacks they dodge (75 at most)
     //   luck        more critical hits, % more golden pizzas from battles, and that much more chance of finding an item
     standard: [
-      { id: "diavola", name: "Orange", about: "Character coming soon", stats: { accuracy: 95, health: 44, dexterity: 20, luck: 10 }, power: { kind: "clicks", start: 25, level: 10, max: 200 } },
-      { id: "quattro", name: "Yellow", about: "Character coming soon", stats: { accuracy: 83, health: 44, dexterity: 16, luck: 35 }, power: { kind: "arcade", start: 25, level: 15, max: 300 } },
-      { id: "burrata", name: "Light Blue", about: "Character coming soon", stats: { accuracy: 80, health: 68, dexterity: 12, luck: 20 }, power: { kind: "night", start: 50, level: 25, max: 500 } },
-      { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 83, health: 48, dexterity: 32, luck: 10 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
-      { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 77, health: 72, dexterity: 8, luck: 25 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
-      { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 83, health: 48, dexterity: 20, luck: 25 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
-      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 80, health: 38, dexterity: 28, luck: 30 }, power: { kind: "lucky", start: 2, level: 1, max: 20 } },
+      { id: "diavola", name: "Orange", about: "Character coming soon", stats: { accuracy: 97, health: 42, dexterity: 10, luck: 2 }, best: { accuracy: 115, health: 68, dexterity: 18, luck: 8 }, power: { kind: "clicks", start: 25, level: 10, max: 200 } },
+      { id: "quattro", name: "Yellow", about: "Character coming soon", stats: { accuracy: 75, health: 36, dexterity: 14, luck: 46 }, best: { accuracy: 86, health: 60, dexterity: 22, luck: 88 }, power: { kind: "arcade", start: 25, level: 15, max: 300 } },
+      { id: "burrata", name: "Light Blue", about: "Character coming soon", stats: { accuracy: 82, health: 80, dexterity: 4, luck: 4 }, best: { accuracy: 96, health: 160, dexterity: 8, luck: 10 }, power: { kind: "night", start: 50, level: 25, max: 500 } },
+      { id: "napoli", name: "Blue", about: "Character coming soon", stats: { accuracy: 77, health: 38, dexterity: 44, luck: 4 }, best: { accuracy: 90, health: 62, dexterity: 72, luck: 12 }, power: { kind: "freight", start: 15, level: 5, max: 120 } },
+      { id: "calzone", name: "Teal", about: "Character coming soon", stats: { accuracy: 68, health: 112, dexterity: 0, luck: 18 }, best: { accuracy: 80, health: 220, dexterity: 4, luck: 36 }, power: { kind: "cheaper", start: 5, level: 2, max: 40 } },
+      { id: "honey", name: "White", about: "Character coming soon", stats: { accuracy: 80, health: 52, dexterity: 20, luck: 20 }, best: { accuracy: 93, health: 86, dexterity: 36, luck: 42 }, power: { kind: "ovens", start: 10, level: 10, max: 200 } },
+      { id: "prosciutta", name: "Pink", about: "Character coming soon", stats: { accuracy: 72, health: 28, dexterity: 32, luck: 38 }, best: { accuracy: 84, health: 46, dexterity: 54, luck: 68 }, power: { kind: "lucky", start: 2, level: 1, max: 20 } },
     ],
 
     // each chest's own limited mascot
@@ -399,19 +444,19 @@ window.PIZZA_SETTINGS = {
         id: "royal",
         name: "Royal Crust Chest",
         color: "#d3202c",
-        limited: { id: "margherita", name: "Red", about: "Character coming soon", stats: { accuracy: 95, health: 62, dexterity: 20, luck: 20 }, power: { kind: "chests", start: 100, level: 25, max: 900 } }
+        limited: { id: "margherita", name: "Red", about: "Character coming soon", stats: { accuracy: 86, health: 62, dexterity: 20, luck: 18 }, best: { accuracy: 102, health: 104, dexterity: 40, luck: 36 }, power: { kind: "chests", start: 100, level: 25, max: 900 } }
       },
       {
         id: "midnight",
         name: "Midnight Truffle Chest",
         color: "#8a5cf0",
-        limited: { id: "truffle", name: "Purple", about: "Character coming soon", stats: { accuracy: 86, health: 44, dexterity: 36, luck: 35 }, power: { kind: "hits", start: 10, level: 3, max: 100 } }
+        limited: { id: "truffle", name: "Purple", about: "Character coming soon", stats: { accuracy: 78, health: 34, dexterity: 40, luck: 24 }, best: { accuracy: 92, health: 54, dexterity: 64, luck: 50 }, power: { kind: "hits", start: 10, level: 3, max: 100 } }
       },
       {
         id: "garden",
         name: "Secret Garden Chest",
         color: "#35a566",
-        limited: { id: "basil", name: "Green", about: "Character coming soon", stats: { accuracy: 83, health: 52, dexterity: 20, luck: 50 }, power: { kind: "grows", start: 30, level: 10, max: 300 } }
+        limited: { id: "basil", name: "Green", about: "Character coming soon", stats: { accuracy: 70, health: 44, dexterity: 12, luck: 60 }, best: { accuracy: 86, health: 72, dexterity: 22, luck: 115 }, power: { kind: "grows", start: 30, level: 10, max: 300 } }
       },
     ],
 
@@ -486,6 +531,7 @@ window.PIZZA_SETTINGS = {
       },
       // clicking a mascot
       perLevel: "Totals at each level (one copy = one level)",
+      onDeliveries: "On deliveries at each level",
       columns: ["Level", "Baking", "Power"],
       powerShort: { chests: "{x}\u00d7", hits: "{n}", grows: "{n}/min", jackpot: "{n}%", keyback: "{n}%", rounds: "{n}", delivery: "{n}", drops: "{n}%", dreams: "{n}/min", keys: "-{n}%",
         clicks: "+{n}%", arcade: "+{n}%", night: "+{n}%", freight: "+{n}s", cheaper: "-{n}%", ovens: "{x}\u00d7", lucky: "+{n}\u00d7" },

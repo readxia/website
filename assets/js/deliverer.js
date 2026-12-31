@@ -15,8 +15,11 @@
 
   // the save is replaced now and then, so always ask for it
   function D() { return VAULT.state().deliverer; }
-  // with the permanent upgrades counted in
-  function person(id) { return RULES.boosted(D(), VAULT.people.find(function (p) { return p.id === id; })); }
+  // with their level and the permanent upgrades counted in
+  function person(id) {
+    var who = VAULT.people.find(function (p) { return p.id === id; });
+    return who && RULES.boosted(D(), RULES.leveled(who, VAULT.state().people[id]));
+  }
   function mine() { return VAULT.people.filter(function (p) { return VAULT.state().people[p.id]; }); }
 
   /* ---------------- small helpers for drawing ---------------- */
@@ -54,7 +57,7 @@
     if (item.eats) out.push('eat ' + item.eats + ' pizzas at once');
     if (item.flare) out.push(WORDS.flare);
     if (item.perk) out.push(fill(WORDS.perk, { n: item.adds, stat: WORDS.statNames[item.stat] }));
-    if (!out.length) out.push('worth ' + RULES.sells(item) + ' golden pizzas');
+    if (!out.length) out.push('worth ' + fmt(RULES.sells(item)) + ' golden pizzas');
     return out.join(', ');
   }
   function itemCard(item, count, onClick) {
@@ -157,7 +160,7 @@
         b.append(pic('mascots/' + p.id));
         row.append(b);
       });
-      crew.append(el('h3', '', who ? WORDS.who + ' ' + who.name : WORDS.who), row);
+      crew.append(el('h3', '', who ? WORDS.who + ' ' + who.name + ' \u00b7 ' + window.PIZZA_SETTINGS.treasury.words.level.replace('{n}', VAULT.state().people[who.id]) : WORDS.who), row);
       var perks = perkRow(d);
       if (perks.firstChild) crew.append(perks);
       if (who) crew.append(statBars(who)); else crew.append(el('p', 'tr-quiet', WORDS.whoNone));
@@ -178,9 +181,9 @@
           line.append(use);
         }
         if (sells) {
-          var sell = button('dl-small', 'sell \u00b7 ' + sells, function () { sellItem(item); });
+          var sell = button('dl-small', 'sell \u00b7 ' + fmt(sells), function () { sellItem(item); });
           sell.dataset.k = 'sell-' + item.id;
-          sell.setAttribute('aria-label', 'Sell one ' + item.name + ' for ' + sells + ' golden pizzas');
+          sell.setAttribute('aria-label', 'Sell one ' + item.name + ' for ' + fmt(sells) + ' golden pizzas');
           line.append(sell);
         }
         atHome.append(line);
@@ -314,7 +317,7 @@
     return row;
   }
   function statBars(p) {
-    var box = el('span', 'dl-stats'), healthiest = Math.max.apply(null, VAULT.people.map(function (o) { return o.stats.health; }));
+    var box = el('span', 'dl-stats'), healthiest = Math.max.apply(null, VAULT.people.map(function (o) { return o.best.health; }));
     STATS.forEach(function (s) {
       var row = el('span');
       row.title = WORDS.stats[s];
@@ -417,7 +420,7 @@
       box: box, canvas: el('canvas', 'dl-field'), seen: RULES.readMap(run.map), paths: RULES.readMap(run.paths), cam: { x: run.x, y: run.y },
       held: [], wait: 0, last: performance.now(), scene: null, over: false
     };
-    T.hero = pic('mascots/' + run.who, 'dl-hero');
+    T.hero = el('div', 'dl-hero');
     var hud = el('div', 'dl-hud');
     T.gauges = {};
     [['gas', 'gas-bucket'], ['pizzas', 'pizza-bag'], ['health', 'first-aid'], ['golden', '']].forEach(function (g) {
@@ -458,6 +461,20 @@
     refresh();
     T.frame = requestAnimationFrame(frame);
     if (run.at || run.wild) enterPlace();
+  }
+  // the mascot on the map, with the armor that counts and their strongest weapon. Standing still, so it stays in their hand
+  function dress(run) {
+    var weapon = RULES.weapons(run.bag, D())[0], armor = RULES.having(run.bag, 'health').sort(function (a, b) { return b.health - a.health; })[0];
+    var key = [run.who, armor && armor.id, weapon.id].join();
+    if (T.hero.dataset.worn === key) return;
+    T.hero.dataset.worn = key;
+    var body = el('img');
+    body.src = 'assets/pizza/mascots/' + run.who + '.svg#still';
+    body.alt = '';
+    T.hero.replaceChildren(body);
+    function wear(item, className) { var i = art(item.id); i.className = className; T.hero.append(i); }
+    if (armor) wear(armor, 'dl-worn');
+    if (ITEMS[weapon.id]) wear(weapon, weapon.flip ? 'dl-held is-flipped' : 'dl-held');          // bare hands have no picture
   }
   function closeTrip() {
     if (!T) return;
@@ -523,7 +540,7 @@
     var place = RULES.places[RULES.key(x, y)];
     if (x === RULES.home.x && y === RULES.home.y) return comeHome();
     if (place && RULES.isSafe(run, place)) {
-      if (!run.used[place.key]) run.at = place.key;           // asks first, because it only works once
+      if (!run.used[place.key]) run.at = place.key;           // goes right in, once per delivery
       else if (!run.gas || !run.pizzas) return die(run.gas ? WORDS.starvedPizza : WORDS.starvedGas);
       else note(WORDS.havenUsed);
     } else if (place) {
@@ -563,6 +580,7 @@
     if (worry && !T.noted) { setText(T.note, fill(WORDS.lowSteps, { n: far, left: left })); }
     T.note.classList.toggle('is-low', worry && !T.noted);
     T.eat.setAttribute('aria-disabled', run.pizzas < 2 || run.hp >= RULES.maxHealth(who, run.bag));
+    dress(run);
     drawSmall(T.small, T.seen, run.places, run, T.paths);
   }
   function eatOutside() {
@@ -601,11 +619,14 @@
   function drawField(run) {
     var c = T.canvas, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-    var g = c.getContext('2d'), size = Math.max(36, Math.min(64, Math.round(Math.min(w, h) / 11)));
+    var g = c.getContext('2d'), size = Math.max(44, Math.min(72, Math.round(Math.min(w, h) / 9)));
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = '#0d0b12';
     g.fillRect(0, 0, w, h);
-    T.hero.style.height = size * 1.5 + 'px';
+    // exactly the square they're on: rounded the same way as the squares below
+    T.hero.style.width = T.hero.style.height = size + 'px';
+    T.hero.style.left = Math.round(w / 2 - size / 2) + 'px';
+    T.hero.style.top = Math.round(h / 2 - size / 2) + 'px';
     // the mascot stays in the middle and the world moves
     var left = Math.round(w / 2 - (T.cam.x + 0.5) * size), top = Math.round(h / 2 - (T.cam.y + 0.5) * size);
     var x0 = Math.floor(-left / size), y0 = Math.floor(-top / size), here = [];
@@ -762,26 +783,31 @@
     var run = D().run, place = where(run);
     if (run.found.length || run.wild && run.wild.won) return spoils('');       // the page was closed while picking things up
     if (run.wild) return meet();
-    var scene = openScene(), won = run.places[place.key] || 0, safe = RULES.isSafe(run, place), house = art(place.kind.id);
+    // finished on this delivery, and the page was closed before they left
+    if (RULES.isSafe(run, place)) return run.used[place.key] ? spoils('') : restAt(place);
+    var scene = openScene(), won = run.places[place.key] || 0, house = art(place.kind.id);
     scene.back.style.setProperty('--c', place.kind.color);
     house.className = 'dl-house';
-    scene.box.append(house, el('h2', '', place.kind.name), el('p', '', safe ? WORDS.havenDoor : place.kind.story));
-    if (safe) {
-      scene.box.append(focusOn(button('tr-gold', WORDS.havenRest, function () { leaveHaven(place, true); })));
-      if (run.gas && run.pizzas) scene.box.append(button('dl-small', WORDS.havenPass, function () { leaveHaven(place, false); }));
-    } else scene.box.append(focusOn(button('tr-gold', won ? WORDS.enterAgain : place.dungeon ? WORDS.enterDungeon : WORDS.enter, meet)));
+    scene.box.append(house, el('h2', '', place.kind.name), el('p', '', place.kind.story));
+    scene.box.append(focusOn(button('tr-gold', won ? WORDS.enterAgain : place.dungeon ? WORDS.enterDungeon : WORDS.enter, meet)));
     scene.show();
   }
-  function leaveHaven(place, rested) {
-    var run = D().run;
-    run.at = null;
-    if (rested) {
-      RULES.rest(D(), place);
-      if (sound) sound.ding(true);
-    }
+  // a place from an earlier delivery: they're inside and resting right away. It's saved before it's shown
+  function restAt(place) {
+    var got = RULES.rest(D(), place), scene = openScene('dl-rest'), house = art(place.kind.id), shown = 0, text = fill(WORDS.haven, got);
+    D().run.at = null;
     VAULT.changed();
-    closeScene();
-    if (rested) note(WORDS.haven);
+    refresh();
+    if (sound) sound.ding(true);
+    scene.back.style.setProperty('--c', place.kind.color);
+    house.className = 'dl-house';
+    scene.box.append(house, el('h2', '', place.kind.name), el('p', '', WORDS.restingAbout), el('p', 'tr-power', WORDS.resting + ' ' + text));
+    function done() { if (T && T.scene === scene) { closeScene(); note(text); } }
+    function skip() { if (shown > 0.4) done(); }           // not with the press that got them here
+    scene.back.addEventListener('click', skip);
+    scene.keys = { Enter: skip, ' ': skip };
+    scene.tick = function (seconds) { shown += seconds; if (shown > SET.restSeconds) done(); };
+    scene.show();
   }
   // what happened right before the battle
   function meet() {
@@ -890,6 +916,7 @@
       run.found = RULES.finds(D(), place, n, who, Math.random).concat(got.items);
       if (place.dungeon && RULES.isSafe(run, place)) run.black[place.dungeon] = 1;
       if (RULES.isSafe(run, place)) {
+        run.used[place.key] = 1;             // resting here starts with the next delivery
         T.seen = RULES.readMap(run.map);
         run.paths = RULES.writeMap(T.paths = RULES.pave(run.places, RULES.readMap(run.paths), T.seen));
         run.map = RULES.writeMap(T.seen);
@@ -958,6 +985,7 @@
       run = D().run;
       var box = scene.box, found = el('div', 'dl-list');
       box.replaceChildren(el('h2', '', safe ? fill(WORDS.cleared, { place: place.kind.name }) : title || place.kind.name));
+      if (safe) box.append(el('p', '', WORDS.havenLater));
       if (safe && place.dungeon) box.append(art('black-matter'), el('p', 'tr-power', WORDS.foundBlack));
       if (golden) box.append(el('p', 'tr-power', '+' + fmt(golden) + ' golden pizzas'));
       run.found.forEach(function (id, i) {
@@ -976,16 +1004,17 @@
       if (run.found.length) box.append(el('h3', '', 'You found'), found);
       box.append(el('p', 'tr-say', warn));
       box.append(el('p', 'dl-sum', run.hp + ' / ' + RULES.maxHealth(who, run.bag) + ' health \u00b7 ' + run.gas + ' gas \u00b7 ' + run.pizzas + ' pizzas'), eating());
-      box.append(el('h3', '', loadText(run)), bagList(run, function () { warn = ''; VAULT.changed(); draw(); }));
-      var foot = el('div', 'tr-buttons dl-foot'), hungry = !safe && !wild && (!run.gas || !run.pizzas);
+      var foot = el('div', 'tr-buttons dl-foot'), hungry = !wild && (!run.gas || !run.pizzas);
+      // stuck in a finished place: a flare gun is the only way out
+      box.append(el('h3', '', loadText(run)), bagList(run, function () { warn = ''; VAULT.changed(); draw(); }, safe && hungry ? comeHome : null));
       if (!safe && !wild) foot.append(focusOn(button('tr-gold', WORDS.deeper, function () { run.found = []; meet(); })));
       var out = button(safe || wild ? 'tr-gold' : 'dl-small', wild ? WORDS.walkOn : WORDS.leave, leave);
       foot.append(safe || wild ? focusOn(out) : out);
       if (hungry) box.append(el('p', 'dl-warn', WORDS.leaveHungry));
       box.append(foot);
     }
-    // catching their breath. The last pizza is for walking, unless this place fills them up again anyway
-    function canEat() { return Math.min(run.pizzas - (safe ? 0 : 1), Math.ceil((RULES.maxHealth(who, run.bag) - run.hp) / RULES.eatHeals(D()))); }
+    // catching their breath. The last pizza is for walking
+    function canEat() { return Math.min(run.pizzas - 1, Math.ceil((RULES.maxHealth(who, run.bag) - run.hp) / RULES.eatHeals(D()))); }
     function eat(many) {
       run = D().run;
       many = Math.min(many, canEat());
@@ -1011,12 +1040,12 @@
       run.at = run.wild = null;
       run.found = [];
       run.quiet = 0;
-      if (safe) RULES.rest(D(), place);
+      if (safe) run.used[place.key] = 1;
       VAULT.changed();
       closeScene();
-      if (safe) note(WORDS.haven);
-      else if (!run.gas) return die(WORDS.starvedGas);
-      else if (!run.pizzas) return die(WORDS.starvedPizza);
+      if (!run.gas) return die(WORDS.starvedGas);
+      if (!run.pizzas) return die(WORDS.starvedPizza);
+      if (safe) note(WORDS.havenLater);
       refresh();
     }
     draw();
