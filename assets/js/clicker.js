@@ -303,7 +303,7 @@
   }
   // an average round pays g.rewardMinutes of the helpers' baking plus nonstop clicking, lucky clicks included
   function perHit(g, b) {
-    var click = perClick(b) * (1 + b.luckyChance * (b.luckyTimes - 1)) * (1 + b.combo);
+    var click = perClick(b) * (1 + b.luckyChance * (b.luckyTimes - 1)) * (1 + b.combo * SET.comboInGames);
     var extra = (g.upgrades || []).filter(has).reduce(function (sum, u) { return sum + (u.pays || 0) / 100; }, 1);
     return g.rewardMinutes * 60 * (perSecond(b) + SET.focusedClicks * click) / g.averageHits * b.gamePay * extra;
   }

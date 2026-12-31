@@ -22,6 +22,7 @@ window.PIZZA_SETTINGS = {
   slowGrowth: 1.08,        // ...only 8% more expensive each, so having 500 is possible
   buyAmounts: [1, 10, 50], // how many helpers one click can buy
   comboClicks: 40,         // clicks in a row for a full combo, once an upgrade starts them
+  comboInGames: 1 / 3,     // how much of the combo counts in what mini games pay, so a big combo is for clicking the pizza
   comboLasts: 1.5,         // seconds without a click before it's gone
   revealAt: 0.5,           // things show up once you've baked this much of their cost (0.5 = half)
   starBoost: 50,           // every time someone beats the game, everything they bake is worth this % more, forever
@@ -208,9 +209,9 @@ window.PIZZA_SETTINGS = {
     { id: "click6", name: "Zero ping", joke: "You live inside the server now", cost: 20_000_000_000, percent: 5 },
     { id: "click7", name: "Aimbot (legal)", joke: "We asked", cost: 8_000_000_000_000, percent: 6 },
     { id: "click8", name: "Final boss fingers", joke: "They have a health bar", cost: 4_000_000_000_000_000, percent: 7 },
-    { id: "click9", name: "Finger warm-up", joke: "Stretch first, champions do", cost: 5000, combo: 50 },
+    { id: "click9", name: "Finger warm-up", joke: "Stretch first, champions do", cost: 5000, combo: 150 },
     { id: "click10", name: "Energy drink", joke: "Pepperoni flavor", cost: 250_000, clickBoost: 25 },
-    { id: "click11", name: "Drum solo", joke: "The neighbors love it", cost: 12_000_000, combo: 50 },
+    { id: "click11", name: "Drum solo", joke: "The neighbors love it", cost: 12_000_000, combo: 150 },
     { id: "click12", name: "Four-leaf basil", joke: "Found in the garden, obviously", cost: 1_000_000_000, luckyChance: 5 },
     { id: "click13", name: "Mechanical switches", joke: "Clicky. So very clicky", cost: 400_000_000_000, clickBoost: 25 },
     { id: "click14", name: "Lucky slice", joke: "Never eat it", cost: 100_000_000_000_000, luckyTimes: 5 },
