@@ -13,12 +13,14 @@
   <script src="assets/js/site.js" defer></script>
   <script src="assets/js/pizza-settings.js" defer></script>
   <script src="assets/js/deliverer-settings.js" defer></script>
+  <script src="assets/js/explorer-settings.js" defer></script>
   <script src="assets/js/deliverer-map.js" defer></script>
   <script src="assets/js/deliverer-rules.js" defer></script>
   <script src="assets/js/pizza-sound.js" defer></script>
   <script src="assets/js/aim-trainer.js" defer></script>
   <script src="assets/js/clicker.js" defer></script>
   <script src="assets/js/treasury.js" defer></script>
+  <script src="assets/js/explorer.js" defer></script>
   <script src="assets/js/deliverer.js" defer></script>
   <script src="assets/js/leaderboard.js" defer></script>
 </head>
@@ -48,13 +50,14 @@
       <button type="button" data-tab="pizzeria"></button>
       <button type="button" data-tab="treasury"></button>
       <button type="button" data-tab="deliverer"></button>
-      <button type="button" data-tab="explorer"></button>
     </nav>
 
     <header class="page-head trip-head" data-room="pizzeria">
       <a class="eyebrow" href="games.html">&larr; games</a>
       <!-- turns into the pizzeria's name once the player picks one -->
       <h2 class="ck-title"><button class="ck-rename" type="button"><span>Pizza Clicker</span> <small></small></button></h2>
+      <!-- a star for every time they beat the game -->
+      <p class="ck-stars" hidden></p>
       <input class="ck-name-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done" hidden>
       <div class="ck-under-title">
         <button class="ck-rank" type="button" hidden></button>
@@ -101,8 +104,6 @@
     <section class="tr" data-room="treasury" aria-label="Treasury" hidden></section>
     <!-- filled in by assets/js/deliverer.js -->
     <section class="tr dl" data-room="deliverer" aria-label="The Deliverer" hidden></section>
-    <!-- opens with all four black matter pizzas. Also filled in by deliverer.js for now -->
-    <section class="ck-explorer" data-room="explorer" aria-label="Explorer" hidden></section>
     <noscript><p class="empty">The pizza needs JavaScript turned on.</p></noscript>
   </main>
 

@@ -89,7 +89,7 @@
     if (u.packBoost) out.push(name + ' gets ' + u.packBoost + '% faster for every 10 helpers you own');
     if (u.discount) out.push('Every helper costs ' + u.discount + '% less');
     if (u.awayHours) out.push('Helpers bake ' + u.awayHours + ' hours longer while you\'re away');
-    if (u.awaySpeed) out.push('Helpers bake ' + u.awaySpeed + '% faster while you\'re away');
+    if (u.awaySpeed) out.push('Helpers bake ' + u.awaySpeed + '% faster while you\'re away or not clicking');
     if (u.deliverySeconds) out.push('Regular deliveries bring ' + u.deliverySeconds + ' more seconds of baking');
     if (u.deliverySooner) out.push('Deliveries come ' + u.deliverySooner + ' seconds sooner');
     if (u.mentor) out.push('Each ' + name + ' makes every helper above it ' + u.mentor + '% faster');
@@ -109,6 +109,9 @@
       keysMade: 0,                        // keys paid for so far, which sets the next one's price
       slowFrom: null,                     // keysMade when prices started rising slower
       deliverer: TRIPS ? TRIPS.fresh() : null,
+      // beating the game. stars: how many times. wins: when, and what it took. won: this pizzeria already did it.
+      // before: pizzas baked in earlier pizzerias. All but won stay after starting over
+      stars: 0, wins: [], won: 0, before: 0,
       time: Date.now()
     };
   }
@@ -153,6 +156,11 @@
       // without the rules it's kept as it is, so nothing is lost while a typo gets fixed
       s.deliverer = TRIPS ? TRIPS.clean(raw.deliverer, function (id) { return !!s.people[id]; }) : raw.deliverer || null;
       s.time = num(raw.time) || s.time;
+      s.stars = Math.floor(num(raw.stars));
+      s.wins = (Array.isArray(raw.wins) ? raw.wins : []).filter(function (w) { return w && num(w.at); }).slice(-50)
+        .map(function (w) { return { at: num(w.at), total: num(w.total), seconds: num(w.seconds) }; });
+      s.won = raw.won ? 1 : 0;
+      s.before = num(raw.before);
       HELPERS.forEach(function (h) { s.owned[h.id] = Math.floor(num(raw.owned && raw.owned[h.id])); });
       ALL_UPGRADES.forEach(function (u) { if (raw.upgrades && raw.upgrades[u.id]) s.upgrades[u.id] = 1; });
       GAMES.forEach(function (g) {
@@ -179,6 +187,8 @@
   var state = fresh();
 
   function owned(id) { return state.owned[id] || 0; }
+  // what beating the game is worth
+  function starTimes() { return 1 + state.stars * SET.starBoost / 100; }
   function has(u) { return !!state.upgrades[u.id]; }
   function named(h) { return h.upgrades.filter(has); }
   function bought(h) { return named(h).concat(h.milestones.filter(has)); }
@@ -267,7 +277,7 @@
   // everyone the player has found. They all help, all the time
   function mascots() { return PEOPLE.filter(function (p) { return state.people[p.id]; }); }
   function perSecond(b) {
-    return helpersBake(b) * mascots().reduce(function (sum, p) { return sum + abilityOf(p, b) / 100; }, 1) * (1 + b.power.ovens / 100);
+    return helpersBake(b) * mascots().reduce(function (sum, p) { return sum + abilityOf(p, b) / 100; }, 1) * (1 + b.power.ovens / 100) * starTimes();
   }
   function perClick(b) {
     var times = 1, share = b.clickShare;
@@ -276,7 +286,7 @@
       times *= u.times || 1;
       share += (u.percent || 0) / 100;
     });
-    return ((SET.pizzasPerClick + b.clickAdd) * times + share * perSecond(b)) * (1 + b.power.clicks / 100) * b.clickBoost;
+    return ((SET.pizzasPerClick + b.clickAdd) * times * starTimes() + share * perSecond(b)) * (1 + b.power.clicks / 100) * b.clickBoost;
   }
   // an average round pays g.rewardMinutes of the helpers' baking plus nonstop clicking, lucky clicks included
   function perHit(g, b) {
@@ -753,9 +763,7 @@
   var TABS = {
     pizzeria: function () { return true; },
     treasury: function () { return has(COMPACTOR); },
-    deliverer: function () { return !!TRIPS && !!state.deliverer.machine; },
-    // all four black matter pizzas from the mystery dungeons
-    explorer: function () { return !!TRIPS && Object.keys(state.deliverer.black).length >= SET.deliverer.dungeons.length; }
+    deliverer: function () { return !!TRIPS && !!state.deliverer.machine; }
   };
   var tabBar = document.querySelector('.ck-rooms'), tabs = {}, tab = 'pizzeria';
   Object.keys(TABS).forEach(function (id) {
@@ -791,10 +799,10 @@
 
   function draw() {
     var b = bonuses();
-    var rate = perSecond(b);
+    var idle = idleSpeed(b), rate = perSecond(b) * idle;
     setText(countEl, fmt(state.pizzas));
     setText(rateEl, fmt(rate, true) + ' ' + WORDS.perSecond +
-      ' \u00b7 ' + WORDS.luckyNow.replace('{n}', Math.round(b.luckyChance * 100)));
+      ' \u00b7 ' + (idle > 1 ? WORDS.idleNow.replace('{n}', +idle.toFixed(2)) : WORDS.luckyNow.replace('{n}', Math.round(b.luckyChance * 100))));
 
     // show what you've reached, plus the next one as a mystery
     var mystery = false;
@@ -851,6 +859,11 @@
     if (clicked) { lastClick = now; if (b.combo) combo = Math.min(SET.comboClicks, combo + 1); }
     return 1 + b.combo * combo / SET.comboClicks;
   }
+  // what makes helpers faster while the player's away also counts with the page open, once they stop clicking for
+  // a bit. So leaving is never better than staying
+  function idleSpeed(b) {
+    return Date.now() - lastClick < SET.idleAfter * 1000 ? 1 : Math.max(1, b.awaySpeed);
+  }
   function drawCombo(b) {
     var x = comboNow(b);
     comboEl.classList.toggle('is-on', x > 1);
@@ -880,11 +893,40 @@
     sinceDelivery += seconds;
     if (sinceDelivery < b.deliveryEvery) return;
     sinceDelivery = 0;
-    var n = b.deliverySeconds * perSecond(b);
+    var n = b.deliverySeconds * perSecond(b) * idleSpeed(b);
     earn(n);
     if (n) float(WORDS.delivery.replace('{n}', fmt(n, true)), stage.clientWidth / 2, stage.clientHeight * 0.3, 'is-special');
     var gold = earnGolden(b.power.delivery);
     if (gold) float(WORDS.delivery.replace('{n}', goldenText(gold)), stage.clientWidth / 2, stage.clientHeight * 0.15, 'is-special is-golden');
+  }
+
+  // a new pizzeria with the same sign. What comes from beating the game stays
+  function startOver() {
+    var old = state;
+    state = fresh();
+    state.name = old.name;
+    state.stars = old.stars;
+    state.wins = old.wins;
+    state.before = old.before;
+    if (old.won) {              // they finished: the leaderboard still counts all of it
+      state.before += old.total;
+      state.best = old.best;
+    }
+    save();
+    openTab('pizzeria');
+    draw();
+    say(WORDS.startedOver);
+    pizza.scrollIntoView({ block: 'center' });
+  }
+  // they beat the game: a star, once for every pizzeria. Returns whether this one is new
+  function win(seconds) {
+    if (state.won) return false;
+    state.won = 1;
+    state.stars++;
+    state.wins.push({ at: Date.now(), total: state.total, seconds: Math.round(seconds) });
+    save();
+    draw();
+    return true;
   }
 
   /* ---------------- start over (at the bottom of the page, and asks first) ---------------- */
@@ -901,13 +943,7 @@
     buttons[1].textContent = WORDS.startOverYes;
     box.addEventListener('click', function (e) {
       if (e.target === buttons[1]) {
-        var name = state.name;
-        state = fresh();
-        state.name = name;          // new pizzeria, same sign
-        save();
-        draw();
-        say(WORDS.startedOver);
-        pizza.scrollIntoView({ block: 'center' });
+        startOver();
       }
       if (e.target === box || e.target.tagName === 'BUTTON') box.close();
     });
@@ -918,6 +954,7 @@
 
   /* ---------------- the pizzeria's name is the page title: click it to change it ---------------- */
   var titleEl = document.querySelector('.ck-title'), nameInput = document.querySelector('.ck-name-input');
+  var starsEl = document.querySelector('.ck-stars');
   var renameBtn = titleEl.querySelector('button'), nameEl = titleEl.querySelector('span');
   titleEl.querySelector('small').textContent = WORDS.nameButton;
   nameInput.placeholder = WORDS.nameHint;
@@ -925,6 +962,9 @@
   function drawName() {
     setText(nameEl, state.name || WORDS.title);
     renameBtn.classList.toggle('is-blank', !state.name);
+    starsEl.hidden = !state.stars;
+    if (state.stars) setText(starsEl, WORDS.stars.replace('{stars}', '\u2605'.repeat(Math.min(10, state.stars)))
+      .replace('{times}', state.stars === 1 ? WORDS.starsOnce : WORDS.starsTimes.replace('{n}', state.stars)).replace('{n}', Math.round(starTimes() * 100 - 100)));
   }
   function setName(name) {
     name = cleanName(name);
@@ -1041,8 +1081,9 @@
     // the limit covers a laptop going to sleep with the page open
     var b = bonuses();
     var seconds = Math.min(b.awayHours * 3600, Math.max(0, (now - last) / 1000));
-    earn(perSecond(b) * seconds);
-    if (window.PIZZA_SOUND) PIZZA_SOUND.baking(perSecond(b), seconds, helperBaked);
+    var rate = perSecond(b) * idleSpeed(b);
+    earn(rate * seconds);
+    if (window.PIZZA_SOUND) PIZZA_SOUND.baking(rate, seconds, helperBaked);
     earnGolden(seconds / 60 * b.power.grows);
     deliver(seconds, b);
     crush(Math.max(0, (now - last) / 1000));
@@ -1079,32 +1120,20 @@
     keysCost: keysCost,
     affordableKeys: affordableKeys,
     crush: crush,
+    win: win,
+    startOver: startOver,
     changed: function () { slowKeys(state); save(); draw(); }
   };
 
   // what leaderboard.js needs. To rank players by something else, change score
   window.PIZZA_GAME = {
-    score: function () { return Math.floor(state.total); },
+    score: function () { return Math.floor(state.before + state.total); },
     best: function () { return state.best; },
+    stats: function () { return { stars: state.stars, golden: state.goldenPizzas, people: PEOPLE.filter(function (p) { return state.people[p.id]; }).length }; },
     name: function () { return state.name; },
     setName: setName,
     fmt: fmt
   };
-
-  /* TESTING: free pizzas. Only shows on localhost. Delete this block when done */
-  if (location.hostname === 'localhost') {
-    var freeBtn = document.createElement('button');
-    freeBtn.type = 'button';
-    freeBtn.textContent = 'TEST: +25 million pizzas';
-    freeBtn.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;padding:10px 14px;border:0;border-radius:8px;background:#ffd23f;color:#111;font:600 14px Inter,sans-serif;cursor:pointer';
-    freeBtn.addEventListener('click', function () { earn(25000000); save(); draw(); });
-    document.body.appendChild(freeBtn);
-    var goldBtn = freeBtn.cloneNode();
-    goldBtn.textContent = 'TEST: +1000 golden pizzas';
-    goldBtn.style.bottom = '64px';
-    goldBtn.addEventListener('click', function () { earnGolden(1000); save(); draw(); });
-    document.body.appendChild(goldBtn);
-  }
 
   draw();
   if (!document.hidden) resume();

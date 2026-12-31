@@ -24,8 +24,10 @@ window.PIZZA_SETTINGS = {
   comboClicks: 40,         // clicks in a row for a full combo, once an upgrade starts them
   comboLasts: 1.5,         // seconds without a click before it's gone
   revealAt: 0.5,           // things show up once you've baked this much of their cost (0.5 = half)
+  starBoost: 50,           // every time someone beats the game, everything they bake is worth this % more, forever
   awayHours: 8,            // helpers keep baking this long after someone leaves
   awaySpeed: 1,            // how fast they bake while away (1 = full speed, 0.5 = half, 0 = not at all)
+  idleAfter: 30,           // after this many seconds without a click, whatever makes them faster while away counts here too
   deliveryEvery: 120,      // seconds between deliveries, once an upgrade starts them
   fingersShown: 30,        // most Extra fingers drawn around the pizza
   helpersShown: 10,        // most of each other helper drawn under it
@@ -40,12 +42,27 @@ window.PIZZA_SETTINGS = {
      yours or that you have permission to use. */
 
   sound: {
-    mainMusic: "",
-    miniGameMusic: "",
+    mainMusic: "assets/music/main.mp3",          // not there? Then the built-in tune plays
+    miniGameMusic: "assets/music/minigame.mp3",
+    // when a file reaches the second number (in seconds), it jumps back to the first. That skips the silence at the end of
+    // the main one, and the fade out of the mini game one. Only right for these exact files: with another one, make it []
+    mainLoop: [0, 162.279751],
+    miniGameLoop: [34.407710, 94.287120],
+    explorerMusic: "assets/music/minigame.mp3",        // the rooms before the boss
+    explorerLoop: [34.407710, 94.287120],
+    bossMusic: "assets/music/boss.mp3",                // the boss fight at the end of the Explorer
+    // it starts over on the last loud beat before it fades away. It already gets quieter a little earlier,
+    // so from bossLift's first number on, it slowly gets louder again, up to the second number times as loud
+    bossLoop: [0, 71.658],
+    bossLift: [70.95, 1.3],
     musicVolume: 0.35,     // 0 = silent, 1 = full
     effectsVolume: 0.5,    // the ding
     creepyVolume: 0.12,    // the people in The Deliverer: growls, whispers, screeches
     gunVolume: 0.4,        // each shot
+    stepVolume: 0.3,       // footsteps in the Explorer. Walking is softer than running
+    pistolVolume: 0.55,    // the pistol in the Explorer
+    reloadVolume: 0.22,    // and reloading it
+    breakVolume: 0.6,      // the four ??? pizzas breaking the screen
     clickVolume: 0.35,     // clicking the pizza yourself
     popVolume: 0.15,       // helpers baking a pizza
     mostPops: 8            // most pops per second, however many pizzas they bake
@@ -59,17 +76,21 @@ window.PIZZA_SETTINGS = {
     refreshMinutes: 2,     // how often scores are sent and the leaderboard updates
     words: {
       title: "Leaderboard",
-      pizzasTab: "Pizzas",
-      about: "Most pizzas baked, all time",
-      aboutGame: "Most hits in one round",
+      about: "Prestige decides who's on top, and then pizzas. Click a column to sort by it instead.",
+      // the columns. The mini games use their own names
+      who: "Pizzeria",
+      stars: "Prestige",         // how many times they beat the game
+      pizzas: "Pizzas baked",    // of all time, also from before starting over
+      golden: "Golden pizzas",   // what they have right now
+      people: "Characters",      // how many different ones they have right now
       rank: "#{n} of {all} on the leaderboard",
-      join: "Join",
-      joinNote: "Everyone can see your pizzeria's name and score, so don't use your real name.",
+      join: "Upload my stats",
+      joinNote: "Puts every column of this table on the leaderboard and keeps it up to date while you play. Everyone can see it and your pizzeria's name, so don't use your real name. You can leave whenever you want.",
       nameHint: "Pizzeria name",
       leave: "leave the leaderboard",
       close: "Close",
       empty: "Nobody's here yet. First place is yours.",
-      notRanked: "Play a round to get on this one.",
+      notRanked: "You don't have any of these yet, so you're not on this one.",
       loading: "Loading...",
       offline: "Can't reach the leaderboard right now. Try again in a bit.",
       busy: "The leaderboard is busy. Try again in a bit.",
@@ -85,7 +106,7 @@ window.PIZZA_SETTINGS = {
     title: "Pizza Clicker",              // the big title, until someone names their pizzeria
     nameButton: "name your pizzeria",
     nameHint: "Pizzeria name",
-    tabs: { pizzeria: "Pizzeria", treasury: "Treasury", deliverer: "The Deliverer", explorer: "Explorer" },
+    tabs: { pizzeria: "Pizzeria", treasury: "Treasury", deliverer: "The Deliverer" },
     unit: "pizzas",
     unitOne: "pizza",
     owned: "owned",
@@ -111,16 +132,20 @@ window.PIZZA_SETTINGS = {
     delivery: "Delivery! +{n}",
     lucky: "Lucky! +{n}",
     luckyNow: "{n}% lucky clicks",
+    idleNow: "{n}\u00d7 idle bonus",   // shown instead of the line above after a break
     play: "Play",
     needsMouse: "Needs a mouse or a touch screen",
     miniGamePaid: "You earned {n} pizzas!",
     savesNote: "Saves by itself in this browser.",
     startOver: "start over",
     startOverTitle: "Close the pizzeria?",
-    startOverSure: "This erases your {n} pizzas and everything else you have, except your pizzeria's name. It can't be undone.",   // {n} is the number
+    startOverSure: "This erases your {n} pizzas and everything else you have, except your pizzeria's name and any stars. It can't be undone.",   // {n} is the number
     startOverYes: "Erase everything",
     startOverNo: "Keep baking",
-    startedOver: "Back to zero."
+    startedOver: "Back to zero.",
+    stars: "{stars} Beat the game {times}. Everything bakes {n}% more",   // under the title, once someone has
+    starsOnce: "once",
+    starsTimes: "{n} times"
   },
 
   /* ---------------- click upgrades ----------------
@@ -290,7 +315,7 @@ window.PIZZA_SETTINGS = {
      Kinds that help bake pizzas, for the standard mascots:
        clicks    % more from every click on the pizza
        arcade    % more from mini games
-       night     % faster baking while the player's away
+       night     % faster baking while the player's away, or here but not clicking (see idleAfter)
        freight   seconds of baking in every delivery. Deliveries come even without the bullet train's upgrades
        cheaper   every helper costs this % less (keep it well under 100)
        ovens     % more baking, multiplied on top of everything else
@@ -453,7 +478,7 @@ window.PIZZA_SETTINGS = {
         keys: "keys take {n}% less time",
         clicks: "clicks are worth {n}% more",
         arcade: "mini games pay {n}% more",
-        night: "helpers bake {n}% faster while you're away",
+        night: "helpers bake {n}% faster while you're away or not clicking",
         freight: "every delivery brings {n} more seconds of baking",
         cheaper: "every helper costs {n}% less",
         ovens: "everything bakes {x}\u00d7 as fast",
@@ -499,7 +524,7 @@ window.PIZZA_SETTINGS = {
        packBoost: 3          this helper gets 3% faster for every 10 helpers you own in total
        discount: 3           all helpers cost 3% less
        awayHours: 4          helpers keep baking 4 more hours while someone's away
-       awaySpeed: 25         helpers bake 25% faster while someone's away
+       awaySpeed: 25         helpers bake 25% faster while someone's away, or here but not clicking (see idleAfter)
        deliverySeconds: 15   each delivery brings 15 more seconds' worth of pizzas
        deliverySooner: 40    40 seconds less between deliveries
        luckyChance: 3        3% more clicks are lucky
@@ -516,14 +541,14 @@ window.PIZZA_SETTINGS = {
       name: "Extra finger",
       joke: "Clicks so you don't have to",
       cost: 15,
-      perSecond: 0.1,
+      perSecond: 0.2,
       // makes your clicks stronger. More fingers, better clicks
       upgrades: [
-        { own: 5, name: "Finger guns", joke: "Pew pew", cost: 200, clickAdd: 0.1 },
-        { own: 20, name: "Double jointed", joke: "Please stop showing people", cost: 6000, clickAdd: 0.2 },
-        { own: 50, name: "Piano lessons", joke: "Mom was right", cost: 400_000, clickPercent: 0.03 },
-        { own: 100, name: "High five", joke: "It takes 100 fingers to do it properly", cost: 250_000_000, clickPercent: 0.05 },
-        { own: 150, name: "Hand model contract", joke: "Insured for more than the pizzeria", cost: 1_500_000_000_000, clickPercent: 0.04 },
+        { own: 5, name: "Finger guns", joke: "Pew pew", cost: 200, times: 2, clickAdd: 0.1 },
+        { own: 20, name: "Double jointed", joke: "Please stop showing people", cost: 6000, times: 2.5, clickAdd: 0.2 },
+        { own: 50, name: "Piano lessons", joke: "Mom was right", cost: 400_000, times: 8, clickPercent: 0.03 },
+        { own: 100, name: "High five", joke: "It takes 100 fingers to do it properly", cost: 250_000_000, times: 8, clickPercent: 0.05 },
+        { own: 150, name: "Hand model contract", joke: "Insured for more than the pizzeria", cost: 1_500_000_000_000, times: 300, clickPercent: 0.04 },
       ]
     },
 
@@ -551,11 +576,11 @@ window.PIZZA_SETTINGS = {
       perSecond: 9,
       // keeps everyone going. Each one speeds up every helper you have
       upgrades: [
-        { own: 5, name: "Extra boba", joke: "Chewing builds character", cost: 25_000, boostAll: 0.2 },
-        { own: 15, name: "100% sugar", joke: "No regrets until 3am", cost: 250_000, boostAll: 0.3 },
-        { own: 30, name: "Liter size", joke: "It comes with a handle", cost: 8_000_000, boostAll: 0.4 },
-        { own: 60, name: "Buy one get one", joke: "So you bought sixty", cost: 900_000_000, boostAll: 0.5 },
-        { own: 110, name: "Boba reservoir", joke: "The whole city runs on tapioca", cost: 2_000_000_000_000, boostAll: 0.6 },
+        { own: 5, name: "Extra boba", joke: "Chewing builds character", cost: 25_000, times: 3, boostAll: 0.2 },
+        { own: 15, name: "100% sugar", joke: "No regrets until 3am", cost: 250_000, times: 3, boostAll: 0.3 },
+        { own: 30, name: "Liter size", joke: "It comes with a handle", cost: 8_000_000, times: 3, boostAll: 0.4 },
+        { own: 60, name: "Buy one get one", joke: "So you bought sixty", cost: 900_000_000, times: 3, boostAll: 0.5 },
+        { own: 110, name: "Boba reservoir", joke: "The whole city runs on tapioca", cost: 2_000_000_000_000, times: 150, boostAll: 0.6 },
       ]
     },
 
@@ -564,14 +589,14 @@ window.PIZZA_SETTINGS = {
       name: "Konbini",
       joke: "Open 24 hours, always stocked",
       cost: 14_000,
-      perSecond: 55,
+      perSecond: 110,
       // works the night shift. Best if you leave and come back
       upgrades: [
         { own: 10, name: "Night shift", joke: "The door jingle never stops", cost: 350_000, times: 1.5, awayHours: 4 },
         { own: 20, name: "Hot snacks", joke: "You know the ones", cost: 2_000_000, times: 1.5, awaySpeed: 25 },
         { own: 35, name: "One on every corner", joke: "And one across from that one", cost: 30_000_000, times: 4, awayHours: 8 },
         { own: 60, name: "Never closes", joke: "Nobody remembers where the key is", cost: 2_000_000_000, times: 8, awaySpeed: 75 },
-        { own: 100, name: "Konbini inside a konbini", joke: "The small one is cheaper", cost: 3_000_000_000_000, times: 10, awayHours: 8 },
+        { own: 100, name: "Konbini inside a konbini", joke: "The small one is cheaper", cost: 3_000_000_000_000, times: 40, awayHours: 8 },
       ]
     },
 
@@ -580,14 +605,14 @@ window.PIZZA_SETTINGS = {
       name: "Pizza factory",
       joke: "Smells incredible for miles",
       cost: 160_000,
-      perSecond: 300,
+      perSecond: 750,
       // buys in bulk. Makes every helper cheaper
       upgrades: [
-        { own: 5, name: "Coupon drawer", joke: "Most of them expired in 2009", cost: 3_000_000, discount: 3 },
-        { own: 15, name: "Wholesale cheese", joke: "Sold by the pallet", cost: 20_000_000, discount: 4 },
-        { own: 30, name: "Knows a guy", joke: "Don't ask about the pepperoni", cost: 250_000_000, discount: 5 },
-        { own: 50, name: "Owns the tomatoes", joke: "All of them", cost: 8_000_000_000, discount: 8 },
-        { own: 85, name: "Bought the farm", joke: "The cows report to you now", cost: 5_000_000_000_000, times: 20, discount: 10 },
+        { own: 5, name: "Coupon drawer", joke: "Most of them expired in 2009", cost: 3_000_000, times: 3, discount: 3 },
+        { own: 15, name: "Wholesale cheese", joke: "Sold by the pallet", cost: 20_000_000, times: 1.5, discount: 4 },
+        { own: 30, name: "Knows a guy", joke: "Don't ask about the pepperoni", cost: 250_000_000, times: 1.5, discount: 5 },
+        { own: 50, name: "Owns the tomatoes", joke: "All of them", cost: 8_000_000_000, times: 3, discount: 8 },
+        { own: 85, name: "Bought the farm", joke: "The cows report to you now", cost: 5_000_000_000_000, times: 60, discount: 10 },
       ]
     },
 
@@ -599,10 +624,10 @@ window.PIZZA_SETTINGS = {
       perSecond: 1_700,
       // makes timed deliveries. A big batch shows up every so often
       upgrades: [
-        { own: 5, name: "First departure", joke: "Leaves on the dot", cost: 25_000_000, deliverySeconds: 15 },
-        { own: 15, name: "Dining car", joke: "The whole car is ovens", cost: 150_000_000, deliverySeconds: 20 },
-        { own: 30, name: "Express line", joke: "Skips all the small stations", cost: 1_500_000_000, deliverySooner: 40 },
-        { own: 50, name: "Zero delays", joke: "They still apologize", cost: 40_000_000_000, deliverySeconds: 40, deliverySooner: 20 },
+        { own: 5, name: "First departure", joke: "Leaves on the dot", cost: 25_000_000, times: 3, deliverySeconds: 15 },
+        { own: 15, name: "Dining car", joke: "The whole car is ovens", cost: 150_000_000, times: 2.5, deliverySeconds: 20 },
+        { own: 30, name: "Express line", joke: "Skips all the small stations", cost: 1_500_000_000, times: 2.5, deliverySooner: 40 },
+        { own: 50, name: "Zero delays", joke: "They still apologize", cost: 40_000_000_000, times: 8, deliverySeconds: 40, deliverySooner: 20 },
         { own: 80, name: "Arrives yesterday", joke: "Please order tomorrow", cost: 40_000_000_000_000, times: 10, deliverySeconds: 45 },
       ]
     },
@@ -615,10 +640,10 @@ window.PIZZA_SETTINGS = {
       perSecond: 10_000,
       // loves quantity. Gets faster for every 10 helpers you own, of any kind
       upgrades: [
-        { own: 5, name: "Membership card", joke: "The photo is terrible", cost: 300_000_000, packBoost: 2 },
+        { own: 5, name: "Membership card", joke: "The photo is terrible", cost: 300_000_000, times: 1.5, packBoost: 2 },
         { own: 10, name: "Free samples", joke: "Going around twice is allowed", cost: 900_000_000, packBoost: 2 },
-        { own: 25, name: "Giant parking lot", joke: "At least 5 times the size of the store", cost: 9_000_000_000, packBoost: 2 },
-        { own: 50, name: "Executive member", joke: "2% back, 100% power", cost: 350_000_000_000, packBoost: 3 },
+        { own: 25, name: "Giant parking lot", joke: "At least 5 times the size of the store", cost: 9_000_000_000, times: 2, packBoost: 2 },
+        { own: 50, name: "Executive member", joke: "2% back, 100% power", cost: 350_000_000_000, times: 2, packBoost: 3 },
         { own: 75, name: "The fifth story", joke: "It isn't on the map", cost: 150_000_000_000_000, times: 3, packBoost: 5 },
       ]
     },
@@ -628,13 +653,13 @@ window.PIZZA_SETTINGS = {
       name: "Sick doormat",
       joke: "Nobody knows how it makes pizzas",
       cost: 400_000_000,
-      perSecond: 60_000,
+      perSecond: 150_000,
       // is just lucky. More of your clicks are lucky, and lucky clicks are worth more
       upgrades: [
-        { own: 1, name: "Wipe your feet", joke: "Something happened when you did", cost: 2_000_000_000, luckyChance: 5 },
-        { own: 5, name: "Ancient barrel", joke: "It was under the mat the whole time", cost: 6_000_000_000, luckyTimes: 5 },
-        { own: 15, name: "Welcome home", joke: "The mat means it", cost: 30_000_000_000, luckyChance: 5 },
-        { own: 30, name: "Bonus stage", joke: "Nobody knows how you got here", cost: 300_000_000_000, luckyTimes: 10 },
+        { own: 1, name: "Wipe your feet", joke: "Something happened when you did", cost: 2_000_000_000, times: 2.5, luckyChance: 5 },
+        { own: 5, name: "Ancient barrel", joke: "It was under the mat the whole time", cost: 6_000_000_000, times: 1.5, luckyTimes: 5 },
+        { own: 15, name: "Welcome home", joke: "The mat means it", cost: 30_000_000_000, times: 2, luckyChance: 5 },
+        { own: 30, name: "Bonus stage", joke: "Nobody knows how you got here", cost: 300_000_000_000, times: 5, luckyTimes: 10 },
         { own: 60, name: "A mat for the mat", joke: "It was getting dirty", cost: 400_000_000_000_000, times: 5, luckyChance: 7 },
       ]
     },
@@ -647,10 +672,10 @@ window.PIZZA_SETTINGS = {
       perSecond: 400_000,
       // teaches. Each one speeds up all the cheaper helpers, the ones above it
       upgrades: [
-        { own: 1, name: "Dough 101", joke: "Attendance is mandatory, so is seconds", cost: 30_000_000_000, mentor: 2 },
-        { own: 10, name: "Group project", joke: "The doormat did all the work", cost: 200_000_000_000, mentor: 3 },
-        { own: 25, name: "Unpaid internships", joke: "They get experience and one slice", cost: 3_000_000_000_000, mentor: 5 },
-        { own: 50, name: "PhD in pepperoni", joke: "Nine years, and still not a real doctor", cost: 150_000_000_000_000, mentor: 10 },
+        { own: 1, name: "Dough 101", joke: "Attendance is mandatory, so is seconds", cost: 30_000_000_000, times: 10, mentor: 2 },
+        { own: 10, name: "Group project", joke: "The doormat did all the work", cost: 200_000_000_000, times: 8, mentor: 3 },
+        { own: 25, name: "Unpaid internships", joke: "They get experience and one slice", cost: 3_000_000_000_000, times: 5, mentor: 5 },
+        { own: 50, name: "PhD in pepperoni", joke: "Nine years, and still not a real doctor", cost: 150_000_000_000_000, times: 4, mentor: 10 },
       ]
     },
 
@@ -662,10 +687,10 @@ window.PIZZA_SETTINGS = {
       perSecond: 3_000_000,
       // its heat makes every helper bake faster
       upgrades: [
-        { own: 1, name: "Small rumble", joke: "Probably fine", cost: 500_000_000_000, boostAll: 1 },
-        { own: 10, name: "Mozzarella magma", joke: "Do not touch the cheese pull", cost: 4_000_000_000_000, times: 2, boostAll: 1 },
-        { own: 25, name: "Active again", joke: "The scientists have stopped picking up", cost: 60_000_000_000_000, times: 2, boostAll: 1.5 },
-        { own: 50, name: "Ring of fire", joke: "The other volcanoes wanted in", cost: 3_000_000_000_000_000, times: 2, boostAll: 2.5 },
+        { own: 1, name: "Small rumble", joke: "Probably fine", cost: 500_000_000_000, times: 6, boostAll: 1 },
+        { own: 10, name: "Mozzarella magma", joke: "Do not touch the cheese pull", cost: 4_000_000_000_000, times: 6, boostAll: 1 },
+        { own: 25, name: "Active again", joke: "The scientists have stopped picking up", cost: 60_000_000_000_000, times: 5, boostAll: 1.5 },
+        { own: 50, name: "Ring of fire", joke: "The other volcanoes wanted in", cost: 3_000_000_000_000_000, times: 5, boostAll: 2.5 },
       ]
     },
 
@@ -677,10 +702,10 @@ window.PIZZA_SETTINGS = {
       perSecond: 25_000_000,
       // has an arcade up there. Mini games pay more
       upgrades: [
-        { own: 1, name: "One small slice", joke: "One giant leap for lunch", cost: 10_000_000_000_000, times: 1.5, gamePercent: 25 },
-        { own: 10, name: "Zero gravity toppings", joke: "The olives are up there somewhere", cost: 80_000_000_000_000, times: 2, gamePercent: 25 },
-        { own: 25, name: "Dark side kitchen", joke: "Extra crispy", cost: 1_200_000_000_000_000, times: 2, gamePercent: 50 },
-        { own: 50, name: "Owns the high tide", joke: "The beach has asked you to stop", cost: 60_000_000_000_000_000, times: 3, gamePercent: 100 },
+        { own: 1, name: "One small slice", joke: "One giant leap for lunch", cost: 10_000_000_000_000, times: 5, gamePercent: 25 },
+        { own: 10, name: "Zero gravity toppings", joke: "The olives are up there somewhere", cost: 80_000_000_000_000, times: 5, gamePercent: 25 },
+        { own: 25, name: "Dark side kitchen", joke: "Extra crispy", cost: 1_200_000_000_000_000, times: 4, gamePercent: 50 },
+        { own: 50, name: "Owns the high tide", joke: "The beach has asked you to stop", cost: 60_000_000_000_000_000, times: 6, gamePercent: 100 },
       ]
     },
 
@@ -692,10 +717,10 @@ window.PIZZA_SETTINGS = {
       perSecond: 250_000_000,
       // brings in more of everyone. Each one makes your mascots bake more
       upgrades: [
-        { own: 1, name: "Portal in the pantry", joke: "It was behind the flour", cost: 200_000_000_000_000, times: 1.5, mascotBoost: 1 },
-        { own: 10, name: "Evil twin", joke: "Puts pineapple on everything", cost: 1_600_000_000_000_000, times: 2, mascotBoost: 1 },
-        { own: 25, name: "Infinite menu", joke: "The waiter is still reading it", cost: 25_000_000_000_000_000, times: 2, mascotBoost: 2 },
-        { own: 50, name: "Every pizza at once", joke: "Past, present and pepperoni", cost: 400_000_000_000_000_000, times: 3, mascotBoost: 2 },
+        { own: 1, name: "Portal in the pantry", joke: "It was behind the flour", cost: 200_000_000_000_000, times: 6, mascotBoost: 1 },
+        { own: 10, name: "Evil twin", joke: "Puts pineapple on everything", cost: 1_600_000_000_000_000, times: 3, mascotBoost: 1 },
+        { own: 25, name: "Infinite menu", joke: "The waiter is still reading it", cost: 25_000_000_000_000_000, times: 3, mascotBoost: 2 },
+        { own: 50, name: "Every pizza at once", joke: "Past, present and pepperoni", cost: 400_000_000_000_000_000, times: 4, mascotBoost: 2 },
       ]
     },
   ]

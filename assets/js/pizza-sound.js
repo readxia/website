@@ -47,6 +47,21 @@
         'B5 .5 F#5 .5 D5 .5 F#5 .5 B5 1 A5 1 | G5 .5 F#5 .5 E5 1 B4 2 | ' +
         'A4 .5 C5 .5 E5 .5 A5 .5 C6 1 A5 1 | F#5 .5 A5 .5 D6 .5 A5 .5 F#5 2 | ' +
         'B5 .5 A5 .5 F#5 .5 D#5 .5 B4 1 D#5 1 | F#5 1 A5 1 B5 1 r 1'
+    },
+    // the Explorer: a pulse in the dark, and a few lonely bells
+    ship: {
+      bpm: 104, beats: 4, style: 'ship',
+      chords: 'Dm Dm Bb Bb Gm Gm A7 A7 Dm Dm Eb Eb Gm Bb A7 A7',
+      melody: 'r 2 A5 2 | F5 1.5 E5 .5 D5 2 | r 2 D6 2 | C#6 1 A5 3 | r 1 Bb5 1 A5 1 G5 1 | D5 4 | r 2 E5 1 G5 1 | C#5 4 | ' +
+        'A5 1.5 D6 .5 A5 2 | G#5 1 A5 3 | r 1 Bb5 1 G5 2 | Eb5 4 | D6 1 Bb5 1 G5 2 | F5 1 D5 1 Bb4 2 | A4 1 C#5 1 E5 1 G5 1 | Bb5 1 A5 3'
+    },
+    // the Mother Topping: fast, low and wrong
+    boss: {
+      bpm: 158, beats: 4, style: 'boss',
+      chords: 'Cm Cm Db Db Cm Cm F#m G7 Cm Cm Db Db Abm Abm G7 G7 Fm Fm Cm Cm Db Db F#m G7',
+      melody: 'r 4 | r 4 | r 4 | r 4 | C5 1.5 Db5 .5 C5 1 G4 1 | C5 1.5 Eb5 .5 F#5 2 | A5 1 F#5 1 C#5 2 | B4 1 D5 1 F5 1 Ab5 1 | ' +
+        'G5 2 F#5 1 Eb5 1 | C5 1.5 Db5 .5 C5 2 | Ab5 2 F5 1 Db5 1 | F5 1 E5 1 Db5 2 | Eb5 1 B4 1 Ab4 2 | Ab5 1 G5 1 Eb5 2 | D5 .5 F5 .5 D5 .5 F5 .5 Ab5 2 | B5 2 G5 2 | ' +
+        'C6 2 Ab5 1 F5 1 | C6 1 B5 1 C6 2 | G5 1 F#5 1 G5 1 Eb5 1 | C5 4 | Db6 1 C6 1 Db6 1 Ab5 1 | F5 1 Ab5 1 Db6 2 | C#6 1 A5 1 F#5 2 | G5 .5 Ab5 .5 G5 .5 Ab5 .5 B5 2'
     }
   };
 
@@ -67,6 +82,12 @@
     var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     var ac = new Offline(1, Math.ceil((length + TAIL) * RATE), RATE);
 
+    var into = ac.destination;
+    if (tune.style === 'boss') {        // everything a little broken
+      into = ac.createWaveShaper();
+      into.curve = new Float32Array(257).map(function (v, n) { return Math.tanh((n - 128) / 128 * 2.2) * 0.6; });
+      into.connect(ac.destination);
+    }
     function note(type, freq, at, long, vol, cutoff, soft) {
       var osc = ac.createOscillator(), gain = ac.createGain(), filter = ac.createBiquadFilter();
       osc.type = type;
@@ -82,7 +103,7 @@
         gain.gain.exponentialRampToValueAtTime(0.0005, at + long);
         gain.gain.linearRampToValueAtTime(0, at + long + 0.02);
       }
-      osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+      osc.connect(filter); filter.connect(gain); gain.connect(into);
       osc.start(at); osc.stop(at + long + 0.1);
     }
     var hiss = ac.createBuffer(1, RATE / 4, RATE), h = hiss.getChannelData(0);
@@ -94,7 +115,7 @@
       filter.frequency.value = above;
       gain.gain.setValueAtTime(vol, at);
       gain.gain.exponentialRampToValueAtTime(0.0005, at + long);
-      src.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+      src.connect(filter); filter.connect(gain); gain.connect(into);
       src.start(at); src.stop(at + long);
     }
     function kick(at) {
@@ -103,7 +124,7 @@
       osc.frequency.exponentialRampToValueAtTime(45, at + 0.12);
       gain.gain.setValueAtTime(0.5, at);
       gain.gain.exponentialRampToValueAtTime(0.0005, at + 0.18);
-      osc.connect(gain); gain.connect(ac.destination);
+      osc.connect(gain); gain.connect(into);
       osc.start(at); osc.stop(at + 0.2);
     }
 
@@ -118,6 +139,26 @@
           c.notes.forEach(function (n) { note('triangle', hz(mid + n), start + b * beat, beat * 0.55, 0.075, 2200); });
           noise(start + b * beat, 0.06, 0.03, 6000);
         }
+      } else if (tune.style === 'ship') {
+        // a cold chord that breathes in, over a pulse that never stops
+        c.notes.forEach(function (n) { [0.996, 1.004].forEach(function (off) { note('sawtooth', hz(mid + n) * off, start, beat * 3.8, 0.035, 650, true); }); });
+        for (b = 0; b < 8; b++) {
+          note('sawtooth', hz(low + (b % 4 === 3 ? 12 : 0)), start + b * beat / 2, beat * 0.45, b % 2 ? 0.16 : 0.26, 380);
+          noise(start + b * beat / 2 + beat / 4, 0.03, 0.035, 8000);
+        }
+        kick(start); kick(start + beat * 0.5); kick(start + beat * 2.5);
+        noise(start + beat * 2, 0.2, 0.07, 1500);
+        if (bar % 4 === 3) [0, 1, 2].forEach(function (n) { note('sine', hz(93), start + beat * (2.5 + n * 0.5), 0.5, 0.05 - n * 0.015, 9000); });       // something answers
+      } else if (tune.style === 'boss') {
+        // galloping bass, big drums, and horns that hit on the wrong beats
+        for (b = 0; b < 16; b++) if (b % 4 !== 1) note('sawtooth', hz(low - (low > 41 ? 12 : 0) + (b % 8 === 7 ? 13 : b % 8 === 6 ? 12 : 0)), start + b * beat / 4, beat * 0.24, 0.34, 700);
+        [0, 0.75, 1.5, 2, 2.75, 3.5].forEach(function (n) { kick(start + n * beat); });
+        [1, 3].forEach(function (n) { noise(start + n * beat, 0.18, 0.3, 1200); note('triangle', 190, start + n * beat, 0.12, 0.25, 2000); });
+        for (b = 0; b < 8; b++) noise(start + b * beat / 2, 0.04, 0.07, 7500);
+        if (bar % 8 === 7) for (b = 8; b < 16; b++) noise(start + b * beat / 4, 0.1, 0.1 + (b - 8) * 0.025, 1500);         // a drum roll into the next part
+        [0, 1.5].forEach(function (n) { c.notes.forEach(function (o) { note('sawtooth', hz(mid - 12 + o), start + n * beat, beat * 0.9, 0.09, 1300); }); });
+        c.notes.forEach(function (o) { [0.994, 1.006].forEach(function (off) { note('sawtooth', hz(mid + 12 + o) * off, start, beat * 3.9, 0.018, 1100, true); }); });      // a choir, far away
+        if (bar % 4 === 3) [0, 1, 6].forEach(function (o) { note('sawtooth', hz(84 + o), start + beat * 3, beat * 0.9, 0.05, 5000); });      // a shriek
       } else {
         for (b = 0; b < 8; b++) {
           note('triangle', hz(low + (b % 2 ? 12 : 0)), start + b * beat / 2, beat * 0.42, 0.36, 1200);
@@ -141,6 +182,12 @@
             note('sawtooth', f * 1.003, at, long * 0.94, 0.07, 1900, true);
             note('sawtooth', f * 0.997, at, long * 0.94, 0.07, 1900, true);
             note('square', f / 2, at, long * 0.94, 0.025, 1200, true);
+          } else if (tune.style === 'ship') {
+            // a bell, and its echo
+            [[0, 1], [0.75, 0.4], [1.5, 0.18]].forEach(function (e) { note('sine', f, at + e[0] * beat, 1.6, 0.13 * e[1], 9000); note('sine', f * 2.76, at + e[0] * beat, 0.5, 0.03 * e[1], 9000); });
+          } else if (tune.style === 'boss') {
+            [0.995, 1.005].forEach(function (off) { note('sawtooth', f * off, at, long * 0.95, 0.085, 2600, true); });
+            note('square', f / 2, at, long * 0.95, 0.06, 1500, true);
           } else {
             note('square', f, at, Math.max(0.16, long * 0.9), 0.12, 3600);
             note('triangle', f * 2, at, long * 0.5, 0.05, 6000);
@@ -168,15 +215,31 @@
   /* ---------------- playing ---------------- */
   var ctx = null, wanted = 'main', playing = null, buffers = {};
 
+  // takes the start of a fade out away again, and makes the very end soft so the jump back doesn't click
+  function lift(buffer, how) {
+    var end = (buffer.part || [])[1];
+    if (!how || !(how[0] < end) || !(end <= buffer.duration)) return;
+    var rate = buffer.sampleRate, from = Math.round(how[0] * rate), to = Math.round(end * rate), soft = Math.round(0.03 * rate);
+    for (var c = 0; c < buffer.numberOfChannels; c++) {
+      var d = buffer.getChannelData(c);
+      for (var i = from; i < to; i++) d[i] *= (1 + (how[1] - 1) * (i - from) / (to - from)) * Math.min(1, (to - i) / soft);
+    }
+  }
   function load(name) {
     if (buffers[name]) return buffers[name];
-    var file = name === 'main' ? SET.mainMusic : SET.miniGameMusic;
+    // the same song twice only has to be loaded once
+    if (name === 'ship' && SET.explorerMusic && SET.explorerMusic === SET.miniGameMusic && String(SET.explorerLoop) === String(SET.miniGameLoop)) return load('mini');
+    var file = { main: SET.mainMusic, mini: SET.miniGameMusic, ship: SET.explorerMusic, boss: SET.bossMusic }[name];
     var own = file
       ? fetch(file).then(function (r) {
         if (!r.ok) throw new Error(file + ' not found');
         return r.arrayBuffer();
       }).then(function (data) {
         return new Promise(function (ok, no) { ctx.decodeAudioData(data, ok, no); });
+      }).then(function (buffer) {
+        buffer.part = { main: SET.mainLoop, mini: SET.miniGameLoop, ship: SET.explorerLoop, boss: SET.bossLoop }[name];       // see pizza-settings.js
+        if (name === 'boss') lift(buffer, SET.bossLift);
+        return buffer;
       }).catch(function (e) {
         console.warn('Playing the built-in tune instead:', e);
         return render(TUNES[name]);
@@ -195,7 +258,7 @@
   }
   function update() {
     if (!ctx) return;
-    if (!on.music) { fadeOut(); return; }
+    if (!on.music || wanted === 'none') { fadeOut(); return; }
     var name = wanted;
     if (playing && playing.name === name) return;
     fadeOut();
@@ -204,12 +267,15 @@
       var src = ctx.createBufferSource(), gain = ctx.createGain();
       src.buffer = buffer;
       src.loop = true;
+      var part = buffer.part || [];
+      if (part[1] > part[0] && part[1] <= buffer.duration) { src.loopStart = part[0]; src.loopEnd = part[1]; }
       gain.gain.setValueAtTime(0, ctx.currentTime);
       gain.gain.setTargetAtTime(drone ? 0 : SET.musicVolume, ctx.currentTime, 0.25);
       src.connect(gain); gain.connect(ctx.destination);
       src.start();
       playing = { name: name, src: src, gain: gain };
       if (name === 'main') load('mini').catch(function () { /* tried again when it's needed */ });   // ready before a mini game opens
+      if (name === 'ship') load('boss').catch(function () { /* the same */ });
     }).catch(function (e) { console.warn('No music:', e); });
   }
 
@@ -266,7 +332,34 @@
     punch.connect(gain); gain.connect(ctx.destination);
     punch.start(now); punch.stop(now + long);
   }
-  function burst(type, from, to, vol, at, long, pitch) {
+  // the Explorer's guns go through this, so they can be loud without crackling
+  var limit = null;
+  function limiter() {
+    if (limit) return limit;
+    limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -3;
+    limit.knee.value = 2;
+    limit.ratio.value = 14;
+    limit.attack.value = 0.001;
+    limit.release.value = 0.09;
+    var louder = ctx.createGain();
+    louder.gain.value = 1.75;
+    limit.connect(louder); louder.connect(ctx.destination);
+    return limit;
+  }
+  // the Explorer's pistol: a crack, a heavy punch, and the echo off all that metal
+  function pistol() {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var now = ctx.currentTime, vol = SET.pistolVolume, to = limiter(), pitch = 0.95 + Math.random() * 0.1;
+    burst('highpass', 1800, 1400, vol * 1.1, now, 0.05, pitch, to);
+    burst('lowpass', 7000, 350, vol * 1.5, now, 0.26, pitch, to);
+    tone('sine', 210 * pitch, 44, vol * 1.5, now, 0.24, to);
+    tone('square', 420 * pitch, 90, vol * 0.3, now, 0.06, to);
+    [[0.09, 0.28], [0.17, 0.16], [0.27, 0.08]].forEach(function (e) { burst('bandpass', 1500, 500, vol * e[1], now + e[0], 0.2, pitch, to); });
+    tone('triangle', 3100 * pitch, 2700, vol * 0.05, now + 0.16, 0.12, to);       // the shell hits the floor
+  }
+  function burst(type, from, to, vol, at, long, pitch, into) {
     var src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     src.buffer = hiss;
     src.playbackRate.value = pitch;
@@ -275,7 +368,7 @@
     filter.frequency.exponentialRampToValueAtTime(to, at + long);
     gain.gain.setValueAtTime(vol, at);
     gain.gain.exponentialRampToValueAtTime(0.0005, at + long);
-    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.connect(filter); filter.connect(gain); gain.connect(into || ctx.destination);
     src.start(at); src.stop(at + long);
   }
 
@@ -286,7 +379,7 @@
      with it. pizzas is how many that pop stands for. */
   var ONE_EACH = 3, due = 0;
   function baking(perSecond, seconds, onPop) {
-    if (wanted === 'mini') { due = 0; return; }        // the mini game covers the pizza
+    if (wanted !== 'main') { due = 0; return; }        // the mini game covers the pizza
     var heard = ctx && on.pops && ctx.state === 'running';
     var slow = perSecond <= ONE_EACH;
     var rate = slow ? perSecond : Math.min(SET.mostPops, ONE_EACH + Math.log10(perSecond / ONE_EACH));
@@ -347,6 +440,170 @@
     if (you) tone('sawtooth', 95, 32, vol * 0.4, now + 0.03, 0.4);
     else [1760, 2637].forEach(function (f, i) { tone('triangle', f, f, vol * 0.35, now + 0.04 + i * 0.06, 0.3); });
   }
+  // the Explorer. Reloading: the magazine slides out, a new one clicks in, and the slide snaps back
+  function reload(seconds) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var now = ctx.currentTime, vol = SET.reloadVolume, to = limiter();
+    // at: how far into the reload. high: how bright. thump: how heavy
+    [[0, 3200, 0.5, 300], [0.07, 1500, 0.4, 0], [0.5, 1800, 0.8, 190], [0.56, 3800, 0.6, 420], [0.82, 2600, 0.8, 340], [0.92, 4200, 1, 520]].forEach(function (c) {
+      var at = now + c[0] * seconds;
+      burst('highpass', c[1], c[1] * 0.7, vol * c[2], at, 0.06, 1, to);
+      if (c[3]) { tone('square', c[3], c[3] * 0.45, vol * c[2] * 0.4, at, 0.08, to); tone('sine', c[3] * 0.6, 60, vol * c[2] * 0.7, at, 0.1, to); }
+    });
+    breath(now + 0.03 * seconds, 0.16, vol, 1900, to);        // sliding out
+    breath(now + 0.4 * seconds, 0.14, vol, 1300, to);         // and in
+  }
+  // a door slides open
+  function clank() {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var now = ctx.currentTime, vol = SET.effectsVolume;
+    breath(now, 0.6, vol * 1.2, 700);
+    tone('sawtooth', 70, 130, vol * 0.25, now, 0.5);
+  }
+  // one step on the ship's metal floor: the heel, the floor ringing a little, and the toes.
+  // running: heavier, and it follows quicker. left: the two feet don't sound the same
+  function footstep(running, left) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var now = ctx.currentTime, wobble = (left ? 0.93 : 1.05) * (0.95 + Math.random() * 0.1), vol = SET.stepVolume * (running ? 1 : 0.6) * (0.85 + Math.random() * 0.3);
+    tone('sine', (running ? 125 : 105) * wobble, 48, vol, now, running ? 0.12 : 0.1);
+    burst('lowpass', running ? 1900 : 1200, 300, vol * 0.9, now, 0.06, wobble);
+    tone('triangle', 410 * wobble, 385 * wobble, vol * 0.13, now, 0.14);
+    tone('triangle', 1130 * wobble, 1100 * wobble, vol * 0.05, now, 0.09);
+    burst('bandpass', running ? 2600 : 2000, 1200, vol * 0.45, now + (running ? 0.045 : 0.08), 0.05, wobble);
+  }
+  // boots: jumping, or landing
+  function boots(landing) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var now = ctx.currentTime, vol = SET.effectsVolume;
+    breath(now, landing ? 0.09 : 0.06, vol * (landing ? 1 : 0.5), landing ? 500 : 900);
+    if (landing) tone('sine', 110, 50, vol * 0.5, now, 0.1);
+  }
+  // charging: it gets higher until it comes
+  function beam(long, charging) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    if (charging) return throat('sawtooth', [90, 130, 210, 380, 760], long, SET.effectsVolume * 0.5, 900, 0.7, 20, 14);
+    throat('sawtooth', [130, 118, 124, 116, 90], long, SET.effectsVolume * 0.9, 500, 0.5, 26, 47);
+    throat('square', [520, 505, 512, 498, 400], long, SET.effectsVolume * 0.25, 1400, 0.8, 40, 61);
+    breath(ctx.currentTime, long, SET.effectsVolume * 0.7, 2400);
+  }
+  // glass, and a lot of it
+  function shatter() {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var now = ctx.currentTime, vol = SET.effectsVolume;
+    burst('highpass', 1800, 3500, vol, now, 0.5, 1);
+    tone('sine', 120, 35, vol, now, 0.5);
+    for (var i = 0; i < 16; i++) { var f = 1800 + Math.random() * 4200; tone('triangle', f, f * 0.96, vol * 0.18, now + Math.random() * 0.7, 0.25); }
+  }
+  // the screen before it breaks
+  function rumble(long) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    throat('sawtooth', [30, 38, 46, 58, 80], long, SET.effectsVolume * 1.6, 160, 0.5, 9, 13);
+    breath(ctx.currentTime, long, SET.effectsVolume, 220);
+  }
+  /* ---------------- the four ??? pizzas breaking the screen ----------------
+     Everything goes through one big echo, and through one volume, so it can be cut short */
+  var hall = null;
+  function stage(vol) {
+    var now = ctx.currentTime, out = ctx.createGain(), wet = ctx.createGain(), echo = ctx.createConvolver(), limit = ctx.createDynamicsCompressor();
+    if (!hall) {
+      hall = ctx.createBuffer(2, Math.round(ctx.sampleRate * 3.5), ctx.sampleRate);
+      for (var c = 0; c < 2; c++) for (var i = 0, d = hall.getChannelData(c); i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    }
+    echo.buffer = hall;
+    out.gain.value = vol;
+    wet.gain.value = 0.55;
+    out.connect(limit); out.connect(echo); echo.connect(wet); wet.connect(limit); limit.connect(ctx.destination);
+    // one note that fades in and out. slide: the pitch it ends on. soft: how much of the highs gets through
+    function note(type, from, slide, at, long, loud, fadeIn, soft) {
+      var osc = ctx.createOscillator(), gain = ctx.createGain(), dull = ctx.createBiquadFilter();
+      osc.type = type;
+      osc.frequency.setValueAtTime(from, now + at);
+      osc.frequency.exponentialRampToValueAtTime(slide, now + at + long);
+      dull.type = 'lowpass';
+      dull.frequency.value = soft || 9000;
+      gain.gain.setValueAtTime(0.0001, now + at);
+      gain.gain.linearRampToValueAtTime(loud, now + at + fadeIn);
+      gain.gain.exponentialRampToValueAtTime(0.0004, now + at + long);
+      osc.connect(dull); dull.connect(gain); gain.connect(out);
+      osc.start(now + at); osc.stop(now + at + long + 0.02);
+    }
+    // air: loud goes up to the end when it's a gust, and down when it's a snap
+    function air(from, to, at, long, loud, gust) {
+      var src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      src.buffer = hiss;
+      src.loop = true;
+      filter.type = 'bandpass';
+      filter.Q.value = gust ? 1.5 : 0.7;
+      filter.frequency.setValueAtTime(from, now + at);
+      filter.frequency.exponentialRampToValueAtTime(to, now + at + long);
+      gain.gain.setValueAtTime(gust ? 0.0005 : loud, now + at);
+      gain.gain.exponentialRampToValueAtTime(gust ? loud : 0.0005, now + at + long);
+      src.connect(filter); filter.connect(gain); gain.connect(out);
+      src.start(now + at); src.stop(now + at + long + 0.02);
+    }
+    // a bell: its overtones don't quite fit together
+    function bell(f, at, loud) { [[1, 1, 3], [2.01, 0.5, 2.2], [2.76, 0.4, 1.6], [5.4, 0.18, 0.8]].forEach(function (p) { note('sine', f * p[0], f * p[0], at, p[2], loud * p[1], 0.004); }); }
+    // voices without words: two for every note, a little out of tune
+    function choir(notes, at, long, loud) {
+      notes.forEach(function (f) { [0.996, 1.005].forEach(function (off) { note('sawtooth', f * off, f * off * 1.004, at, long, loud, long * 0.45, 750); }); });
+    }
+    return { out: out, wet: wet, note: note, air: air, bell: bell, choir: choir };
+  }
+  // when: { bells, cracks, eye, hush } in seconds. Returns a way to stop it early
+  function summon(when) {
+    if (!ctx || !on.effects || ctx.state !== 'running') return function () { /* nothing to stop */ };
+    makeHiss();
+    var s = stage(SET.breakVolume), end = when.hush, i, at;
+    // the hum: three low notes that rub against each other, and slowly climb
+    [[41.2, 49], [43.7, 51.6], [61.7, 77.8]].forEach(function (f) { s.note('sawtooth', f[0], f[1], 0, end, 0.16, end * 0.8, 170); });
+    // a bell for every pizza. The last one is the wrong note
+    [659.3, 523.3, 440, 311.1].forEach(function (f, n) { if (when.bells[n] !== undefined) { s.bell(f, when.bells[n], 0.16); s.note('sine', 55, 41, when.bells[n], 1.2, 0.3, 0.01); } });
+    // the choir: sad, then wrong
+    s.choir([220, 261.6, 329.6], when.bells[1], end * 0.42, 0.05);
+    s.choir([207.7, 261.6, 311.1, 370], end * 0.48, end * 0.5, 0.06);
+    // stardust, more and more of it
+    for (at = when.bells[0] + 0.3; at < end - 0.2; at += 0.34 - 0.25 * at / end) {
+      var f = [1318.5, 1480, 1661.2, 1864.7, 2093, 2349.3][Math.floor(Math.random() * 6)] * (Math.random() < 0.35 ? 2 : 1);
+      s.note('sine', f, f, at, 0.9, 0.012 + 0.02 * at / end, 0.005);
+    }
+    // a heart, faster and faster
+    for (at = end * 0.34; at < end - 0.25; at += 0.95 - 0.55 * at / end) { s.note('sine', 62, 36, at, 0.22, 0.5, 0.008); s.note('sine', 54, 34, at + 0.17, 0.2, 0.32, 0.008); }
+    when.cracks.forEach(function (c, n) {
+      s.air(5200, 1500, c, 0.12, 0.7 + n * 0.12);
+      s.note('square', 130, 38, c, 0.3, 0.14, 0.003, 700);
+      for (i = 0; i < 4 + n * 2; i++) { var g = 2200 + Math.random() * 3800; s.note('triangle', g, g * 0.97, c + 0.03 + Math.random() * 0.35, 0.22, 0.05, 0.003); }
+    });
+    // the eye opens: a groan, and whispers around it
+    s.note('sawtooth', 74, 39, when.eye, 1.6, 0.34, 0.4, 330);
+    for (i = 0; i < 12; i++) s.air(1800 + Math.random() * 2400, 1500, when.eye + i * 0.13 + Math.random() * 0.06, 0.09 + Math.random() * 0.08, 0.13);
+    // everything gets sucked in, and then nothing
+    s.air(180, 4200, end * 0.72, end * 0.28, 0.5, true);
+    s.note('sine', 110, 880, end * 0.72, end * 0.28, 0.07, end * 0.26);
+    s.wet.gain.setValueAtTime(0.55, ctx.currentTime + end);
+    s.wet.gain.linearRampToValueAtTime(0.12, ctx.currentTime + end + 0.08);
+    return function () { s.out.gain.setTargetAtTime(0, ctx.currentTime, 0.03); s.wet.gain.cancelScheduledValues(ctx.currentTime); s.wet.gain.setTargetAtTime(0, ctx.currentTime, 0.05); };
+  }
+  // the screen falls out: a deep boom, glass everywhere, and then something beautiful behind it
+  function breakOpen() {
+    if (!ctx || !on.effects || ctx.state !== 'running') return;
+    makeHiss();
+    var s = stage(SET.breakVolume * 2), i;           // the loudest moment
+    s.note('sine', 95, 24, 0, 2.6, 0.9, 0.005);
+    s.air(900, 90, 0, 1.4, 0.9);
+    s.air(6500, 2600, 0, 0.6, 0.8);
+    for (i = 0; i < 34; i++) { var g = 1700 + Math.random() * 4600, at = Math.pow(Math.random(), 1.6) * 1.8; s.note('triangle', g, g * 0.95, at, 0.3, 0.06, 0.003); }
+    s.choir([110, 220, 277.2, 329.6, 415.3], 0.35, 4.6, 0.045);
+    [880, 987.8, 1108.7, 1244.5, 1318.5, 1661.2, 1760, 2217.5].forEach(function (f, n) { s.bell(f, 0.7 + n * 0.14, 0.035); });
+    s.note('sawtooth', 55, 41.2, 1.6, 3.2, 0.16, 1.4, 190);       // it's still down there
+  }
+
   /* ---------------- the people out there in The Deliverer ----------------
      Each noise is a throat (a buzzing sound that slides through the pitches) and a mouth (a filter) */
   function throat(type, pitches, long, vol, mouth, narrow, shake, shakes, late) {
@@ -367,7 +624,7 @@
     osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
     [osc, lfo].forEach(function (o) { o.start(at); o.stop(at + long + 0.02); });
   }
-  function breath(at, long, vol, mouth) {
+  function breath(at, long, vol, mouth, into) {
     var src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     src.buffer = hiss;
     src.loop = true;
@@ -377,7 +634,7 @@
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(vol, at + long * 0.4);
     gain.gain.linearRampToValueAtTime(0, at + long);
-    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.connect(filter); filter.connect(gain); gain.connect(into || ctx.destination);
     src.start(at, Math.random() * 0.3); src.stop(at + long + 0.02);
   }
   var NOISES = {
@@ -445,7 +702,7 @@
     }
     if (playing) playing.gain.gain.setTargetAtTime(start ? 0 : SET.musicVolume, now, 0.5);
   }
-  function tone(type, from, to, vol, at, long) {
+  function tone(type, from, to, vol, at, long, into) {
     var osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(from, at);
@@ -453,7 +710,7 @@
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(vol, at + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0005, at + long);
-    osc.connect(gain); gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(into || ctx.destination);
     osc.start(at); osc.stop(at + long + 0.01);
   }
 
@@ -488,6 +745,7 @@
   window.PIZZA_SOUND = {
     ding: ding,
     shot: shot,
+    pistol: pistol,
     baking: baking,
     click: click,
     controls: controls,
@@ -496,6 +754,15 @@
     hit: hit,
     creepy: creepy,
     dread: dread,
+    clank: clank,
+    reload: reload,
+    boots: boots,
+    footstep: footstep,
+    beam: beam,
+    shatter: shatter,
+    rumble: rumble,
+    summon: summon,
+    breakOpen: breakOpen,
     music: function (name) { wanted = name; update(); }
   };
 })();

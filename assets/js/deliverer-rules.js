@@ -14,12 +14,12 @@
   var PERKS = SET.items.filter(function (item) { return item.perk; });
   // what each shelf of the machine sells, from the cheapest to the strongest
   function wares(shelf) {
-    return SET.items.filter(function (item) { return item.cost && item[shelf.what]; })
+    return SET.items.filter(function (item) { return item.cost && item[shelf.what] && (shelf.what === 'fists' || !item.fists); })
       .sort(function (a, b) { return a.cost - b.cost; });
   }
-  // gas tanks, pizza bags and stomachs. They aren't in the backpack: d.gear says how far up each list they are
-  var GEAR = { gas: wares({ what: 'gas' }), pizzas: wares({ what: 'pizzas' }), eats: wares({ what: 'eats' }) };
-  function isGear(item) { return !!(item.gas || item.pizzas || item.eats); }
+  // gas tanks, pizza bags, stomachs and fists. They aren't in the backpack: d.gear says how far up each list they are
+  var GEAR = { gas: wares({ what: 'gas' }), pizzas: wares({ what: 'pizzas' }), eats: wares({ what: 'eats' }), fists: wares({ what: 'fists' }) };
+  function isGear(item) { return !!(item.gas || item.pizzas || item.eats || item.fists); }
 
   /* ---------------- the map ---------------- */
   function tile(x, y) { return x < 0 || y < 0 || x >= SIZE || y >= SIZE ? '' : (ROWS[y] || '')[x] || '.'; }
@@ -151,16 +151,21 @@
   function having(bag, what) { return SET.items.filter(function (item) { return bag[item.id] && item[what]; }); }
   // the strongest ones, going by damage per second with their own accuracy and crit
   function power(w) { return w.damage / w.every * (w.accuracy + (SET.critTimes - 1) * w.crit); }
-  function weapons(bag) {
-    return [SET.fists].concat(having(bag, 'damage')).sort(function (a, b) { return power(b) - power(a); }).slice(0, SET.weaponsUsed);
+  // ...and the fists, always last
+  function weapons(bag, d) {
+    return having(bag, 'damage').sort(function (a, b) { return power(b) - power(a); }).slice(0, SET.weaponsUsed).concat(fists(d));
   }
-  // health from a pizza
-  function eatHeals(most) { return Math.max(SET.eatHeals, Math.round(most * SET.eatShare / 100)); }
+  function fists(d) { return d.gear.fists ? GEAR.fists[d.gear.fists - 1] : SET.fists; }
+  // health from eating a pizza, and from one that's used up by walking
+  function eatHeals(d) {
+    return PERKS.reduce(function (n, p) { return p.stat === 'heals' ? n + p.adds * (d.perks[p.id] || 0) : n; }, SET.eatHeals);
+  }
+  function walkHeals(d) { return Math.round(eatHeals(d) * SET.walkHeals / 100); }
   // a mascot with every permanent upgrade that was used
   function boosted(d, who) {
     if (!who) return who;
     var stats = Object.assign({}, who.stats);
-    PERKS.forEach(function (p) { stats[p.stat] += p.adds * (d.perks[p.id] || 0); });
+    PERKS.forEach(function (p) { if (p.stat in stats) stats[p.stat] += p.adds * (d.perks[p.id] || 0); });
     return Object.assign({}, who, { stats: stats });
   }
   function maxHealth(who, bag) {
@@ -225,9 +230,11 @@
     var aliens = SET.items.filter(function (i) { return i.alien && i.from <= place.level; });
     function have(id) { return (d.items[id] || 0) + (d.run && d.run.bag[id] || 0); }
     var missing = aliens.filter(function (i) { return !have(i.id); });
+    function wanted(wild) { return PERKS.filter(function (p) { return !!p.wild === wild && (d.perks[p.id] || 0) + have(p.id) < p.most; }); }
     return [
       one(SET.finds.aliens, missing.length ? missing : aliens),
-      one(SET.finds.perks, PERKS.filter(function (p) { return (d.perks[p.id] || 0) + have(p.id) < p.most; })),
+      one(SET.finds.perks, wanted(false)),
+      one(SET.finds.yeast, wanted(true)),
       one(SET.finds.flares, SET.items.filter(function (i) { return i.flare; }))
     ].filter(Boolean);
   }
@@ -236,11 +243,12 @@
   function fresh() {
     return {
       machine: 0, items: {}, pack: 0,       // pack: which backpack
-      gear: { gas: 0, pizzas: 0, eats: 0 }, // which gas tank, pizza bag and stomach, counted from 1
+      gear: { gas: 0, pizzas: 0, eats: 0, fists: 0 },     // which gas tank, pizza bag, stomach and fists, counted from 1
       perks: {},                            // how many of each permanent upgrade were used
       bought: {},                           // what was ever bought in the machine. It unlocks what comes after
       map: '', paths: '',                   // what's been seen, and the safe paths
       places: {}, black: {},                // places: battles won in each. black: the dungeons' pizzas
+      broken: 0,                            // all four broke the screen, and the Explorer is open
       mascot: '', kit: {},                  // who and what was picked last
       run: null                             // the delivery going on right now
     };
@@ -266,6 +274,14 @@
     var out = {};
     SET.dungeons.forEach(function (d) { if (raw && raw[d.letter]) out[d.letter] = 1; });
     return out;
+  }
+  function allBlack(d) { return SET.dungeons.every(function (x) { return d.black[x.letter]; }); }
+  // what the machine shows of a shelf: everything they ever bought, whatever is cheaper, and the next one.
+  // Things that come after another one show up once that was bought
+  function shown(d, shelf) {
+    var all = wares(shelf), line = all.filter(function (i) { return !i.after; }), best = -1;
+    line.forEach(function (i, n) { if (d.bought[i.id]) best = n; });
+    return line.slice(0, best + 2).concat(all.filter(function (i) { return i.after && d.bought[i.after]; }));
   }
   // a save from when gas tanks and pizza bags went in the backpack: keeps the best ones and pays back the rest
   function tradeGear(d, raw) {
@@ -322,6 +338,7 @@
     d.places = cleanPlaces(raw.places);
     d.paths = cleanPaths(raw.paths, d.places);
     d.black = cleanBlack(raw.black);
+    d.broken = raw.broken && allBlack(d) ? 1 : 0;
     d.mascot = has(raw.mascot) ? raw.mascot : '';
     d.kit = cleanBag(raw.kit);
     var r = raw.run;
@@ -379,11 +396,11 @@
   window.PIZZA_DELIVERY = {
     SIZE: SIZE, home: home, items: ITEMS, places: PLACES,
     tile: tile, key: key, steps: steps, enemyAt: enemyAt, tierAt: tierAt,
-    meets: meets, wildAt: wildAt, pave: pave, eatHeals: eatHeals,
+    meets: meets, wildAt: wildAt, pave: pave, eatHeals: eatHeals, walkHeals: walkHeals, fists: fists, shown: shown,
     readMap: readMap, writeMap: writeMap, look: look,
     weight: weight, maxGas: maxGas, maxPizzas: maxPizzas, maxEats: maxEats, boosted: boosted, finds: finds, perks: PERKS, usePerk: usePerk, weapons: weapons, having: having, maxHealth: maxHealth,
     wares: wares, gear: GEAR,
     stat: stat, add: add, sells: sells, hitChance: hitChance, critChance: critChance, strike: strike, strikeBack: strikeBack, loot: loot,
-    fresh: fresh, clean: clean, embark: embark, bank: bank, isSafe: isSafe, rest: rest
+    fresh: fresh, clean: clean, embark: embark, bank: bank, isSafe: isSafe, rest: rest, allBlack: allBlack
   };
 })();

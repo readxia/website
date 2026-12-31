@@ -1,7 +1,7 @@
 /* rojo — the pizza clicker leaderboard
    Scores live in a Google Sheet. tools/leaderboard.gs is the other half, and says how to
-   set it up. Nothing is sent until someone joins, and then only their pizzeria's name,
-   their scores and a random id that lets them update their own row.
+   set it up. Nothing is sent until someone chooses to upload their stats, and then only their
+   pizzeria's name, what's in the table and a random id that lets them update their own row.
 */
 (function () {
   'use strict';
@@ -10,9 +10,15 @@
   var open = document.querySelector('.ck-rank');
   if (!SET || !SET.url || !game || !open) return;       // no sheet yet: no leaderboard
 
-  var WORDS = SET.words, KEY = 'rojo-pizza-leaderboard';
-  var board = null, box = null, note = '', busy = false, again = false, tab = '';     // tab: a mini game's id, or '' for pizzas
+  var WORDS = SET.words, KEY = 'rojo-pizza-leaderboard', ALL = KEY + '-all';     // ALL: they said yes to every stat, not just the pizzas and mini games
+  var board = null, box = null, note = '', busy = false, again = false;
+  // the columns. The first one decides who's on top, and pizzas decide when that's the same. Click another to sort by it
+  var FIRST = 'stars', sort = FIRST, heads = {};
+  var COLUMNS = [{ id: 'stars', name: WORDS.stars }, { id: 'pizzas', name: WORDS.pizzas }]
+    .concat(window.PIZZA_SETTINGS.miniGames.map(function (g) { return { id: g.id, name: g.name }; }))
+    .concat([{ id: 'golden', name: WORDS.golden }, { id: 'people', name: WORDS.people }]);
 
+  function saidAll() { try { return !!localStorage.getItem(ALL); } catch (e) { return false; } }
   function myId() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
 
   /* ---------------- talking to the sheet ---------------- */
@@ -28,7 +34,9 @@
     if (busy) { again = true; return; }
     busy = true;
     var id = myId(), name = game.name();
-    ask(id && name ? { id: id, name: name, score: game.score(), best: game.best() } : null).then(function (got) {
+    var mine = { id: id, name: name, score: game.score(), best: game.best() };
+    if (saidAll()) mine.stats = game.stats();
+    ask(id && name ? mine : null).then(function (got) {
       if (got.top) board = got;
       note = got.error ? WORDS[got.error] || WORDS.offline : '';
     }).catch(function () { note = WORDS.offline; }).then(function () {
@@ -41,7 +49,10 @@
   function join(name) {
     game.setName(name);
     if (!game.name()) return;
-    try { localStorage.setItem(KEY, crypto.randomUUID ? crypto.randomUUID() : randomId()); } catch (e) { note = WORDS.offline; draw(); return; }
+    try {
+      if (!myId()) localStorage.setItem(KEY, crypto.randomUUID ? crypto.randomUUID() : randomId());
+      localStorage.setItem(ALL, '1');
+    } catch (e) { note = WORDS.offline; draw(); return; }
     note = WORDS.loading;
     draw();
     refresh();
@@ -58,6 +69,7 @@
     ask({ id: id, leave: true }).then(function (got) {
       if (!got.top) throw new Error(got.error);
       localStorage.removeItem(KEY);
+      localStorage.removeItem(ALL);
       board = got;
       note = '';
     }).catch(function () { note = WORDS.offline; }).then(function () { busy = false; draw(); });
@@ -70,53 +82,54 @@
     if (text !== undefined) el.textContent = text;
     return el;
   }
+  // the players sorted by one column. An older script in the sheet only knows pizzas and mini games
+  function sorted(by) {
+    if (!board) return null;
+    if (board.sorts) return board.sorts[by] || null;
+    var old = board.games && board.games[by], from = old || board;
+    function fix(r) { return r && Object.assign({ stats: old ? { [by]: r.score } : { pizzas: r.score } }, r); }
+    return { players: from.players, top: from.top.map(fix), you: fix(from.you) };
+  }
   function row(r) {
-    var li = make('li', r.you ? 'is-you' : '');
-    li.append(make('span', 'ck-place', r.rank), make('span', 'ck-who', r.name), make('span', 'ck-score', game.fmt(r.score)));
-    return li;
+    var tr = make('tr', r.you ? 'is-you' : '');
+    tr.append(make('td', 'ck-place', r.rank), make('th', 'ck-who', r.name));
+    tr.lastChild.scope = 'row';
+    COLUMNS.forEach(function (c) {
+      var n = r.stats[c.id];
+      tr.append(make('td', c.id === sort ? 'is-sorted' : '', n === null || n === undefined ? '\u2013' : c.id === 'stars' && n ? '\u2605 ' + n : game.fmt(n)));
+    });
+    return tr;
   }
   function draw() {
-    var you = board && myId() && board.you;
+    var main = sorted(FIRST), you = main && myId() && main.you;
     open.hidden = false;
-    open.textContent = you ? WORDS.rank.replace('{n}', you.rank).replace('{all}', board.players) : WORDS.title;
+    open.textContent = you ? WORDS.rank.replace('{n}', you.rank).replace('{all}', main.players) : WORDS.title;
     if (!box) return;
 
-    var list = box.querySelector('ol'), shown = tab ? board.games[tab] : board, me = shown && myId() && shown.you;
-    drawTabs();
-    box.querySelector('.ck-board-about').textContent = tab ? WORDS.aboutGame : WORDS.about;
-    list.textContent = '';
+    var body = box.querySelector('tbody'), shown = sorted(sort), me = shown && myId() && shown.you;
+    COLUMNS.forEach(function (c) {
+      if (c.id === sort) heads[c.id].setAttribute('aria-sort', 'descending'); else heads[c.id].removeAttribute('aria-sort');
+    });
+    body.textContent = '';
     if (shown) {
-      shown.top.forEach(function (r) { list.appendChild(row(r)); });
+      shown.top.forEach(function (r) { body.appendChild(row(r)); });
       if (me && me.rank > shown.top.length) {
-        list.appendChild(make('li', 'ck-gap', '\u22ef'));
-        list.appendChild(row(me));
+        var gap = make('tr', 'ck-gap'), dots = make('td', '', '\u22ef');
+        dots.colSpan = COLUMNS.length + 2;
+        gap.append(dots);
+        body.append(gap, row(me));
       }
     }
+    box.querySelector('table').hidden = !shown || !shown.top.length;
     box.querySelector('.ck-board-note').textContent = note ||
-      (!shown ? WORDS.loading : !shown.top.length ? WORDS.empty : tab && myId() && !me ? WORDS.notRanked : '');
-    box.querySelector('form').hidden = !!myId();
+      (!shown ? WORDS.loading : !shown.top.length ? WORDS.empty : sort !== FIRST && myId() && !me ? WORDS.notRanked : '');
+    // also for who joined back when it was only pizzas and mini games
+    box.querySelector('form').hidden = !!myId() && saidAll();
     box.querySelector('.ck-leave').hidden = !myId();
   }
 
-  // Pizzas, then each mini game the sheet keeps scores for
-  function drawTabs() {
-    var bar = box.querySelector('.ck-tabs');
-    if (!board || !board.games) return;
-    if (!bar.children.length) {
-      [{ id: '', name: WORDS.pizzasTab }].concat(window.PIZZA_SETTINGS.miniGames).forEach(function (g) {
-        if (g.id && !board.games[g.id]) return;
-        var btn = make('button', '', g.name);
-        btn.type = 'button';
-        btn.dataset.tab = g.id;
-        btn.addEventListener('click', function () { tab = g.id; draw(); });
-        bar.appendChild(btn);
-      });
-    }
-    Array.from(bar.children).forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn.dataset.tab === tab)); });
-  }
-
   open.addEventListener('click', function () {
-    tab = '';
+    sort = FIRST;
     box = make('dialog', 'ck-welcome ck-board');
     box.setAttribute('aria-labelledby', 'ck-board-title');
     var inside = make('div'), title = make('h2', '', WORDS.title), form = make('form'), input = make('input');
@@ -133,10 +146,26 @@
     note1.setAttribute('role', 'status');
     close.type = bye.type = 'button';
     bye.addEventListener('click', leave);
-    inside.append(title, make('div', 'ck-tabs'), make('p', 'ck-board-about'), make('ol'), note1, form, close, bye);
+    var scroll = make('div', 'ck-table'), table = make('table'), head = make('tr');
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-labelledby', 'ck-board-title');
+    head.append(make('th', 'ck-place', '#'), make('th', 'ck-who', WORDS.who));
+    COLUMNS.forEach(function (c) {
+      var th = heads[c.id] = make('th'), btn = make('button', '', c.name);
+      btn.type = 'button';
+      btn.addEventListener('click', function () { sort = c.id; draw(); });
+      th.append(btn);
+      head.append(th);
+    });
+    head.querySelectorAll('th').forEach(function (th) { th.scope = 'col'; });
+    table.append(make('thead'), make('tbody'));
+    table.tHead.append(head);
+    scroll.append(table);
+    inside.append(title, make('p', 'ck-board-about', WORDS.about), scroll, note1, form, close, bye);
     box.appendChild(inside);
-    box.addEventListener('click', function (e) { if (e.target === box || e.target === close) box.close(); });
-    box.addEventListener('close', function () { this.remove(); box = null; });
+    box.addEventListener('click', function (e) { if (e.target === this || e.target === close) this.close(); });
+    box.addEventListener('close', function () { this.remove(); if (box === this) box = null; });
     document.body.appendChild(box);
     draw();
     box.showModal();

@@ -211,17 +211,6 @@
     bar.append(ui.bar);
     ui.back = button('tr-info', '', takeBack);
     extras.append(ui.back);
-    /* TESTING: finish every key in the compactor right away. Only shows on localhost. Delete this block when done */
-    if (location.hostname === 'localhost') {
-      extras.append(button('tr-gold', 'TEST: skip the wait', function () {
-        var state = VAULT.state(), n = state.press.queue;
-        if (!n) return say('TEST: nothing in the compactor to skip');
-        state.keys += n;
-        state.press.queue = state.press.done = 0;
-        VAULT.changed();
-        say('TEST: ' + keys(n) + ' finished');
-      }));
-    }
     work.append(bar, ui.queue, extras);
     machine.append(pic('compactor.svg'), about, makers, work);
     ui.say = el('p', 'tr-say');
@@ -232,6 +221,7 @@
       var golden = el('section', 'tr-machine tr-golden'), what = el('p');
       ui.goldenAbout = el('span');
       what.append(el('b', '', TRIP.words.machineName), ui.goldenAbout);
+      ui.goldenBox = golden;                                  // gone once it's bought
       ui.goldenBuy = button('tr-gold', '', buyMachine);
       golden.append(pic('deliverer/machine.svg'), what, ui.goldenBuy);
     }
@@ -340,10 +330,10 @@
     setText(ui.keys, keys(state.keys));
     setText(ui.golden, golden(state.goldenPizzas));
     if (ui.goldenBuy) {
-      var mine = state.deliverer.machine;
-      setText(ui.goldenAbout, mine ? TRIP.words.machineOwned : TRIP.words.machineAbout);
-      setText(ui.goldenBuy, mine ? TRIP.words.machineOpen : TRIP.words.machineBuy.replace('{n}', golden(TRIP.machineCost)));
-      ui.goldenBuy.setAttribute('aria-disabled', !mine && state.goldenPizzas < TRIP.machineCost);
+      ui.goldenBox.hidden = !!state.deliverer.machine;
+      setText(ui.goldenAbout, TRIP.words.machineAbout);
+      setText(ui.goldenBuy, TRIP.words.machineBuy.replace('{n}', golden(TRIP.machineCost)));
+      ui.goldenBuy.setAttribute('aria-disabled', state.goldenPizzas < TRIP.machineCost);
     }
     ui.make.forEach(function (m) {
       var n = m.count || can;

@@ -47,7 +47,7 @@
   // what an item does, in a few words
   function does(item) {
     var out = [];
-    if (item.damage) return fill(WORDS.swing, { n: item.damage });
+    if (item.damage) return fill(WORDS.swing, { n: item.damage, s: item.every });
     if (item.gas) out.push('+' + item.gas + ' gas');
     if (item.pizzas) out.push('+' + item.pizzas + ' pizzas');
     if (item.health) out.push('+' + item.health + ' health');
@@ -89,7 +89,14 @@
   function drawTab() {
     if (T) return;                  // covered by a delivery
     if (VAULT.tab() !== 'deliverer') { ui = null; drawn = ''; if (place.firstChild) place.replaceChildren(); return; }
-    var d = D();
+    var d = D(), ready = SHIP && window.PIZZA_EXPLORER && RULES.allBlack(d);
+    if (!RULES.allBlack(d)) inVoid = null;                     // a new pizzeria
+    else if (inVoid === null) inVoid = !VAULT.state().won;     // where they left off
+    if (ready && d.broken && inVoid && !due && !breaking) {
+      if (drawn !== 'void') { drawn = 'void'; buildVoid(); }
+      return;
+    }
+    if (ready && (due || !d.broken) && !breaking && !document.hidden) { breaking = true; setTimeout(breakScreen, 400); }
     tidy();
     // only made again when something on it changes, so a button never vanishes mid-click
     var sign = JSON.stringify([d.items, d.gear, d.perks, d.bought, d.pack, d.places, d.black, d.mascot, d.kit, d.run && [d.run.x, d.run.y], d.map, d.paths, VAULT.state().people]);
@@ -131,6 +138,7 @@
     ui.say = el('p', 'tr-say', message);
     ui.say.setAttribute('role', 'status');
     top.append(el('h2', '', WORDS.title), ui.say, money, views);
+    if (SHIP && d.broken) money.before(button('dl-beyond', SHIP.words.title, function () { inVoid = true; again(); }));
 
     // the left half: who goes, and what comes along
     var left = el('div', 'dl-left');
@@ -190,7 +198,7 @@
           supplies.append(box);
         });
         bag.append(supplies,
-          el('p', 'tr-quiet', 'Attack with: ' + RULES.weapons(kit).map(function (w) { return w.name.toLowerCase(); }).join(', ')));
+          el('p', 'tr-quiet', 'Attack with: ' + RULES.weapons(kit, d).map(function (w) { return w.name.toLowerCase(); }).join(', ')));
       }
       home.append(el('h3', '', WORDS.inventory), atHome, el('p', 'tr-quiet', WORDS.packAbout));
       var pack = el('div', 'dl-pack');
@@ -209,7 +217,7 @@
       b.append(art(newest.id), el('span', '', shelf.name));
       shelves.append(b);
       // a dot when there's enough for something they never had
-      if (newest.buy && !(newest.item && d.bought[newest.id])) ui.shelves.push({ btn: b, cost: newest.cost });
+      if (list.some(function (w) { return w.buy && !(w.item && d.bought[w.id]); })) ui.shelves.push({ btn: b, cost: Math.min.apply(null, list.filter(function (w) { return !w.item || !d.bought[w.id]; }).map(function (w) { return w.cost; })) });
       if (i === shelfOpen) list.forEach(function (w) { wares.append(ware(w)); });
     });
     shop.append(el('h3', '', WORDS.shop), shelves, el('p', 'tr-quiet', SET.shelves[shelfOpen].about), wares);
@@ -259,15 +267,12 @@
         buy: next && function () { if (shelf.backpacks) D().pack++; else D().gear[shelf.what]++; }
       }];
     }
-    var out = [];
-    RULES.wares(shelf).every(function (item) {
-      out.unshift({
+    return RULES.shown(d, shelf).reverse().map(function (item) {
+      return {
         id: item.id, name: item.name, joke: item.joke, cost: item.cost, does: does(item), item: item,
         buy: function () { RULES.add(D().items, item.id, 1); D().bought[item.id] = 1; }
-      });
-      return d.bought[item.id];             // the next one is a secret until then
+      };
     });
-    return out;
   }
   function ware(w) {
     var row = el('div', 'dl-ware'), text = el('span'), have = w.item && D().items[w.id];
@@ -508,7 +513,10 @@
     run.steps++;
     run.quiet++;
     run.gas = Math.max(0, run.gas - 1);
-    run.pizzas = Math.max(0, run.pizzas - 1);
+    if (run.pizzas) {               // walking eats one too, and half of it helps
+      run.pizzas--;
+      run.hp = Math.min(RULES.maxHealth(person(run.who), run.bag), run.hp + RULES.walkHeals(D()));
+    }
     run.map = RULES.writeMap(RULES.look(T.seen, x, y));
     if (by[0]) T.hero.classList.toggle('is-left', by[0] < 0);
     note('');
@@ -561,7 +569,7 @@
     var run = D().run, most = run && RULES.maxHealth(person(run.who), run.bag);
     if (!run || T.over || T.scene || run.pizzas < 2 || run.hp >= most) return;     // the last one is for walking
     run.pizzas--;
-    run.hp = Math.min(most, run.hp + RULES.eatHeals(most));
+    run.hp = Math.min(most, run.hp + RULES.eatHeals(D()));
     if (sound) sound.click();
     VAULT.changed();
     note('');
@@ -830,7 +838,7 @@
       m.btn = button('dl-act', '', m.go);
       m.shade = el('i');
       m.count = el('em');
-      if (id === 'fists') m.btn.append(el('span', 'dl-fist', '\u270a')); else m.btn.append(id === 'pizza' ? pic('../pizza') : art(id));
+      if (id === SET.fists.id) m.btn.append(el('span', 'dl-fist', '\u270a')); else m.btn.append(id === 'pizza' ? pic('../pizza') : art(id));
       var text = el('b', '', name);
       if (about) text.append(el('small', '', about));
       m.btn.append(text, m.count, m.shade);
@@ -839,17 +847,17 @@
       acts.append(m.btn);
       return m;
     }
-    RULES.weapons(run.bag).forEach(function (w) {
+    RULES.weapons(run.bag, D()).forEach(function (w) {
       move(w.id, w.name, w.every, function () {
         lunge(you.img, 1);
         var hit = RULES.strike(who, w, enemy, Math.random);
         if (sound) sound.hit(hit.damage ? 'them' : 'miss', hit.crit);
         if (hit.damage) hurt(hit); else pop(them, WORDS.missed, 'is-miss');
-      }, null, fill(WORDS.swing, { n: w.damage }));
+      }, null, fill(WORDS.swing, { n: w.damage, s: w.every }));
     });
     // one for every stomach, each with its own timer
     for (var s = 0; s < RULES.maxEats(D()); s++) {
-      move('pizza', WORDS.eat, SET.eatEvery, function () { run.pizzas--; heal(RULES.eatHeals(most)); }, function () { return run.pizzas; });
+      move('pizza', WORDS.eat, SET.eatEvery, function () { run.pizzas--; heal(RULES.eatHeals(D())); }, function () { return run.pizzas; }, '+' + RULES.eatHeals(D()) + ' health');
     }
 
     function pop(who, text, className) {
@@ -943,7 +951,7 @@
   /* ---------------- after a battle: what to take, and whether to go on ---------------- */
   function spoils(title, golden) {
     var run = D().run, place = where(run), wild = place.wild, safe = RULES.isSafe(run, place), who = person(run.who);
-    var scene = openScene(), warn = '';
+    var scene = openScene(), warn = '', bites = null;       // bites: the buttons for eating
     scene.back.style.setProperty('--c', place.kind.color);
     if (sound) { sound.dread(false); sound.reward(safe); }
     function draw() {
@@ -967,7 +975,7 @@
       });
       if (run.found.length) box.append(el('h3', '', 'You found'), found);
       box.append(el('p', 'tr-say', warn));
-      box.append(el('p', 'dl-sum', run.hp + ' / ' + RULES.maxHealth(who, run.bag) + ' health \u00b7 ' + run.gas + ' gas \u00b7 ' + run.pizzas + ' pizzas'));
+      box.append(el('p', 'dl-sum', run.hp + ' / ' + RULES.maxHealth(who, run.bag) + ' health \u00b7 ' + run.gas + ' gas \u00b7 ' + run.pizzas + ' pizzas'), eating());
       box.append(el('h3', '', loadText(run)), bagList(run, function () { warn = ''; VAULT.changed(); draw(); }));
       var foot = el('div', 'tr-buttons dl-foot'), hungry = !safe && !wild && (!run.gas || !run.pizzas);
       if (!safe && !wild) foot.append(focusOn(button('tr-gold', WORDS.deeper, function () { run.found = []; meet(); })));
@@ -976,6 +984,28 @@
       if (hungry) box.append(el('p', 'dl-warn', WORDS.leaveHungry));
       box.append(foot);
     }
+    // catching their breath. The last pizza is for walking, unless this place fills them up again anyway
+    function canEat() { return Math.min(run.pizzas - (safe ? 0 : 1), Math.ceil((RULES.maxHealth(who, run.bag) - run.hp) / RULES.eatHeals(D()))); }
+    function eat(many) {
+      run = D().run;
+      many = Math.min(many, canEat());
+      if (many < 1) return;
+      run.pizzas -= many;
+      run.hp = Math.min(RULES.maxHealth(who, run.bag), run.hp + many * RULES.eatHeals(D()));
+      if (sound) sound.click();
+      VAULT.changed();
+      draw();
+      var next = bites.firstChild || scene.box.querySelector('[data-first]');      // keeps the keyboard in here
+      if (next) next.focus({ preventScroll: true });
+    }
+    function eating() {
+      var full = canEat();
+      bites = el('div', 'dl-bites');
+      if (full > 0) bites.append(button('tr-gold', fill(WORDS.eatOne, { n: RULES.eatHeals(D()) }), function () { eat(1); }));
+      if (full > 1) bites.append(button('dl-small', fill(WORDS.eatFull, { n: full }), function () { eat(full); }));
+      return bites;
+    }
+    scene.keys = { e: function () { eat(1); } };
     function leave() {
       run = D().run;
       run.at = run.wild = null;
@@ -993,16 +1023,276 @@
     scene.show();
   }
 
-  /* ---------------- what the four black matter pizzas open. The next part of the game goes here ---------------- */
-  var beyond = document.querySelector('.ck-explorer');
-  function drawBeyond() {
-    if (VAULT.tab() !== 'explorer' || beyond.firstChild) return;
-    var ring = el('div', 'dl-portal');
-    SET.dungeons.forEach(function () { ring.append(art('black-matter')); });
-    beyond.append(ring, el('h2', '', WORDS.beyond), el('p', 'tr-quiet', WORDS.beyondAbout));
+  /* ---------------- all four black matter pizzas: the screen breaks, and behind it is the Explorer ---------------- */
+  // It happens every time they come to this tab. inVoid: looking at what's behind the screen. due: it still has to break this time
+  var SHIP = window.PIZZA_SETTINGS.explorer, breaking = false, inVoid = null, due = false;
+  function breakScreen() {
+    if (VAULT.tab() !== 'deliverer' || T) { breaking = due = false; return; }
+    if (document.hidden) { breaking = false; return; }      // next time they look
+    due = false;
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, LONG = still ? 1.6 : SHIP.breakSeconds, began = performance.now();
+    // when everything happens: parts of the whole, from 0 to 1. The sounds use the same moments
+    var BELLS = [0.05, 0.14, 0.23, 0.32], CRACKS = [0.46, 0.57, 0.67, 0.77, 0.86], EYE = 0.64, HUSH = 0.95;
+    var again = D().broken, w = window.innerWidth, h = window.innerHeight, cx = w / 2, cy = h * 0.45, size = Math.min(w, h), sharp = Math.min(1.5, window.devicePixelRatio || 1);
+    var cover = el('div', 'dl-cracks'), canvas = el('canvas'), g = canvas.getContext('2d'), lines = crackLines(w, h), black = art('black-matter'), pops = 0, ended = false;
+    var dust = [];
+    for (var i = 0; i < 150; i++) dust.push({ a: Math.random() * 7, far: 0.3 + Math.random() * 0.7, at: Math.random(), fast: 0.6 + Math.random(), size: 0.6 + Math.random() * 1.8, gold: Math.random() < 0.3 });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    place.inert = true;
+    canvas.width = w * sharp;
+    canvas.height = h * sharp;
+    cover.append(canvas);
+    if (again) cover.append(el('p', '', SHIP.words.skip));
+    document.body.append(cover);
+    if (!still) place.classList.add('is-shaking');
+    place.style.setProperty('--s', '0px');
+    function seconds(p) { return p * LONG; }
+    var hush = function () { /* no sound */ };
+    if (sound) { sound.dread(true); hush = sound.summon({ bells: BELLS.map(seconds), cracks: CRACKS.map(seconds), eye: seconds(EYE), hush: seconds(HUSH) }); }
+    // a click or a key goes straight to the end
+    function skip(e) {
+      if (e.type === 'keydown') { if (['Escape', 'Enter', ' '].indexOf(e.key) < 0) return; e.preventDefault(); }
+      if (again) end(true);
+    }
+    cover.addEventListener('click', skip);
+    document.addEventListener('keydown', skip);
+    requestAnimationFrame(frame);
+
+    function frame(now) {
+      if (ended) return;
+      if (VAULT.tab() !== 'deliverer') return end(false);
+      var p = Math.min(1, Math.max(0, now - began) / 1000 / LONG);
+      if (p >= 1) return end(true);
+      draw(p);
+      requestAnimationFrame(frame);
+    }
+    function end(breaks) {
+      if (ended) return;
+      ended = true;
+      hush();
+      cover.remove();
+      document.removeEventListener('keydown', skip);
+      place.classList.remove('is-shaking');
+      place.inert = false;
+      if (breaks) shatter(w, h, still);
+      else breaking = false;
+      // the music comes back once the echo is gone, unless they're already on the ship
+      if (sound) setTimeout(function () { if (!document.querySelector('.ex') && !T) sound.dread(false); }, breaks ? 3500 : 0);
+    }
+    // 0 before from, 1 after to, and smooth in between
+    function ease(p, from, to) { var x = Math.min(1, Math.max(0, (p - from) / (to - from))); return x * x * (3 - 2 * x); }
+    function glow(x, y, r, color, alpha) {
+      if (alpha <= 0 || r <= 0) return;
+      var light = g.createRadialGradient(x, y, 0, x, y, r);
+      light.addColorStop(0, 'rgba(' + color + ',' + alpha + ')');
+      light.addColorStop(1, 'rgba(' + color + ',0)');
+      g.fillStyle = light;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    function draw(real) {
+      var p = Math.min(real, HUSH), time = p * LONG, frozen = real > HUSH, pull = ease(p, 0.4, HUSH);        // in the hush nothing moves
+      while (pops < CRACKS.length && p >= CRACKS[pops]) pops++;
+      var jolt = pops ? Math.max(0, 1 - (p - CRACKS[pops - 1]) * LONG / 0.35) : 0;
+      place.style.setProperty('--s', (frozen ? 0 : pull * 5 + jolt * 9) + 'px');
+      g.setTransform(sharp, 0, 0, sharp, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, w, h);
+      // night falls
+      g.fillStyle = 'rgba(6, 2, 14,' + (0.35 * ease(p, 0, 0.1) + 0.45 * ease(p, 0.1, 0.6)) + ')';
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter';
+      glow(cx, cy, size * (0.35 + pull * 0.5), '130, 50, 220', ease(p, 0.1, 0.5) * 0.45 + jolt * 0.2);
+
+      // stardust, falling into the middle
+      dust.forEach(function (d) {
+        var on = (d.at + time * 0.16 * d.fast * (1 + pull)) % 1, far = (1 - on * on) * d.far * Math.max(w, h) * 0.6 + size * 0.06, a = d.a + on * 2.4;
+        var x = cx + Math.cos(a) * far, y = cy + Math.sin(a) * far, bright = ease(p, 0.05, 0.3) * Math.min(1, on * 5) * (0.5 + 0.5 * Math.sin(time * 5 + d.a * 9));
+        g.fillStyle = d.gold ? 'rgba(255, 214, 120,' + bright + ')' : 'rgba(214, 170, 255,' + bright + ')';
+        g.beginPath();
+        g.arc(x, y, d.size, 0, 7);
+        g.fill();
+      });
+
+      // the circle draws itself: two rings, a star and signs nobody can read
+      var ring = size * 0.33 * (1 - pull * 0.25), drawn = ease(p, 0.14, 0.45), turn = time * 0.25 + pull * 2;
+      g.strokeStyle = 'rgba(200, 140, 255,' + (0.75 * drawn) + ')';
+      g.shadowColor = '#a04be0';
+      g.shadowBlur = 14;
+      g.lineWidth = 2;
+      [ring, ring * 1.14].forEach(function (r, n) { g.beginPath(); g.arc(cx, cy, r, (n ? -1 : 1) * turn, (n ? -1 : 1) * turn + Math.PI * 2 * drawn); g.stroke(); });
+      g.lineWidth = 1.2;
+      for (var k = 0; k < 8; k++) {
+        var a1 = -turn + k * Math.PI / 4, a2 = a1 + Math.PI * 0.75, len = Math.min(1, Math.max(0, drawn * 8 - k));
+        var x1 = cx + Math.cos(a1) * ring, y1 = cy + Math.sin(a1) * ring;
+        g.beginPath();
+        g.moveTo(x1, y1);
+        g.lineTo(x1 + (cx + Math.cos(a2) * ring - x1) * len, y1 + (cy + Math.sin(a2) * ring - y1) * len);
+        g.stroke();
+      }
+      for (k = 0; k < 24 * drawn; k++) {
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(turn + k * Math.PI / 12);
+        g.translate(0, -ring * 1.07);
+        g.beginPath();
+        // each sign: a stroke, a bend and a dot, different for every k
+        g.moveTo(-3, -5); g.lineTo(k % 3 * 3 - 3, 5); g.lineTo(4, k % 4 * 3 - 5);
+        if (k % 2) { g.moveTo(-4, k % 5 - 2); g.lineTo(4, k % 5 - 2); }
+        g.stroke();
+        g.restore();
+      }
+      g.shadowBlur = 0;
+
+      // the four pizzas rise, each with its own bell, and circle faster and closer
+      BELLS.forEach(function (at, n) {
+        var here = ease(p, at - 0.04, at + 0.12), a = n * Math.PI / 2 + time * 0.5 + pull * pull * 9, far = size * (0.33 - 0.12 * pull), big = size * 0.15 * (1 - pull * 0.25);
+        if (!here) return;
+        var x = cx + Math.cos(a) * far, y = cy + Math.sin(a) * far + (1 - here) * h * 0.6, rung = Math.max(0, 1 - Math.abs(p - at) * LONG / 0.9);
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = 'rgba(190, 110, 255,' + 0.35 * here * pull + ')';
+        g.lineWidth = 3;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(cx, cy); g.stroke();
+        glow(x, y, big * (1.3 + rung), '170, 80, 255', here * 0.6 + rung * 0.4);
+        g.globalCompositeOperation = 'source-over';
+        g.save();
+        g.translate(x, y);
+        g.rotate(time * 0.8 + pull * 5 + n);
+        g.globalAlpha = here;
+        if (black.complete && black.naturalWidth) g.drawImage(black, -big / 2, -big / 2, big, big);
+        g.restore();
+      });
+
+      // the cracks, with light behind them
+      if (pops) lines.forEach(function (l) {
+        var many = Math.ceil(l.length * pops / CRACKS.length);
+        [['rgba(160, 75, 224,' + (0.25 + jolt * 0.35) + ')', 9 + pops * 1.5], ['rgba(0, 0, 0, 0.8)', 4.5], ['rgba(240, 225, 255, 0.95)', 1.5 + jolt * 1.5]].forEach(function (pen) {
+          g.strokeStyle = pen[0];
+          g.lineWidth = pen[1];
+          g.beginPath();
+          l.slice(0, many).forEach(function (q, n) { g[n ? 'lineTo' : 'moveTo'](q[0], q[1]); });
+          g.stroke();
+        });
+      });
+
+      // something looks through: left, right, and then at them
+      var open = ease(p, EYE, EYE + 0.07) * (1 - 0.92 * Math.max(0, 1 - Math.abs(p - 0.835) / 0.012));       // it blinks once
+      if (open <= 0) return;
+      var ew = size * 0.12, eh = ew * 0.62 * open, look = (-ease(p, 0.72, 0.735) + 2 * ease(p, 0.775, 0.79) - ease(p, 0.84, 0.85)) * ew * 0.42, wide = ease(p, 0.86, 0.94);
+      glow(cx, cy, ew * 2.6, '0, 0, 0', 0.9 * open);
+      g.save();
+      g.beginPath();
+      g.moveTo(cx - ew, cy);
+      g.quadraticCurveTo(cx, cy - eh * 2, cx + ew, cy);
+      g.quadraticCurveTo(cx, cy + eh * 2, cx - ew, cy);
+      g.closePath();
+      g.fillStyle = '#12051f';
+      g.fill();
+      g.strokeStyle = '#e3b8ff';
+      g.lineWidth = 2.5;
+      g.stroke();
+      g.clip();
+      var iris = g.createRadialGradient(cx + look, cy, 0, cx + look, cy, ew * 0.58);
+      iris.addColorStop(0, '#fff3b0'); iris.addColorStop(0.45, '#ffb02e'); iris.addColorStop(0.8, '#a1236b'); iris.addColorStop(1, 'rgba(60, 10, 90, 0)');
+      g.fillStyle = iris;
+      g.fillRect(cx - ew, cy - ew, ew * 2, ew * 2);
+      g.fillStyle = '#050108';
+      g.beginPath();
+      g.ellipse(cx + look, cy, ew * (0.09 + 0.16 * wide), ew * 0.5, 0, 0, 7);
+      g.fill();
+      g.restore();
+    }
+  }
+  // cracks from the middle to the edges, each with a few bends and a branch
+  function crackLines(w, h) {
+    var out = [];
+    for (var i = 0; i < 13; i++) {
+      var a = i / 13 * Math.PI * 2 + Math.random() * 0.3, x = w / 2, y = h * 0.45, line = [[x, y]];
+      for (var n = 0; n < 12; n++) {
+        a += (Math.random() - 0.5) * 0.7;
+        x += Math.cos(a) * Math.max(w, h) / 17;
+        y += Math.sin(a) * Math.max(w, h) / 17;
+        line.push([x, y]);
+        if (n === 4 || n === 7) {
+          var b = a + (Math.random() < 0.5 ? 0.9 : -0.9), side = [[x, y]];
+          for (var k = 1; k < 5; k++) side.push([x + Math.cos(b) * k * w / 30, y + Math.sin(b + Math.random() * 0.4) * k * w / 30]);
+          out.push(side);
+        }
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  // the page falls apart: a copy of it for every piece, each cut to its own shape
+  function shatter(w, h, still) {
+    var page = place.firstChild, box = page.getBoundingClientRect(), shards = [];
+    var across = w < 700 ? 4 : 6, down = 4, dots = [];
+    for (var y = 0; y <= down; y++) for (var x = 0; x <= across; x++) {
+      var inside = x && y && x < across && y < down;
+      dots.push([(x + (inside ? Math.random() * 0.7 - 0.35 : 0)) * w / across, (y + (inside ? Math.random() * 0.7 - 0.35 : 0)) * h / down]);
+    }
+    if (!still) for (y = 0; y < down; y++) for (x = 0; x < across; x++) {
+      var a = y * (across + 1) + x, four = [dots[a], dots[a + 1], dots[a + across + 2], dots[a + across + 1]];
+      (Math.random() < 0.5 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]).forEach(function (t) { shards.push(t.map(function (n) { return four[n]; })); });
+    }
+    var maps = page.querySelectorAll('canvas'), pieces = shards.map(function (s) {
+      var piece = el('div', 'dl-shard'), copy = page.cloneNode(true), skin = el('div', 'dl');
+      piece.setAttribute('aria-hidden', 'true');
+      piece.inert = true;
+      copy.querySelectorAll('canvas').forEach(function (c, n) { if (maps[n].width) c.getContext('2d').drawImage(maps[n], 0, 0); });
+      skin.style.left = box.left + 'px';
+      skin.style.top = box.top + 'px';
+      skin.style.width = box.width + 'px';
+      skin.style.minHeight = h + 'px';
+      skin.append(copy);
+      piece.style.clipPath = 'polygon(' + s.map(function (p) { return p[0] + 'px ' + p[1] + 'px'; }).join(',') + ')';
+      var mx = (s[0][0] + s[1][0] + s[2][0]) / 3, my = (s[0][1] + s[1][1] + s[2][1]) / 3;
+      piece.style.transformOrigin = mx + 'px ' + my + 'px';
+      piece.append(skin, el('i'));          // the i keeps it as dark as it was before it broke
+      return { box: piece, x: mx - w / 2, y: my - h / 2 };
+    });
+    pieces.forEach(function (p) { document.body.append(p.box); });
+    if (sound) sound.breakOpen();
+    if (!still) {
+      var light = el('div', 'dl-flash');
+      light.addEventListener('animationend', function () { light.remove(); });
+      document.body.append(light);
+    }
+    D().broken = 1;
+    inVoid = true;
+    breaking = false;
+    VAULT.changed();
+    pieces.forEach(function (p) {
+      var turn = (Math.random() - 0.5) * 260, wait = Math.hypot(p.x, p.y) / Math.hypot(w, h) * 350;
+      p.box.animate([
+        { transform: 'none', opacity: 1 },
+        { transform: 'translate(' + p.x * 0.12 + 'px,' + p.y * 0.08 + 'px) rotate(' + turn * 0.06 + 'deg)', opacity: 1, offset: 0.2 },
+        { transform: 'translate(' + p.x * 0.7 + 'px,' + h * 1.25 + 'px) rotate(' + turn + 'deg) scale(0.75)', opacity: 1 }
+      ], { duration: 1500 + Math.random() * 500, delay: wait, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)', fill: 'both' }).onfinish = function () { p.box.remove(); };
+      setTimeout(function () { p.box.remove(); }, 3200);
+    });
   }
 
-  document.addEventListener('pizza-drawn', function () { drawTab(); drawBeyond(); });
-  document.addEventListener('pizza-tab', function () { message = ''; });
+  function buildVoid() {
+    var words = SHIP.words, page = el('div', 'dl-void'), ring = el('div', 'dl-portal'), phone = window.PIZZA_EXPLORER.touchOnly();
+    ui = null;
+    SET.dungeons.forEach(function () { ring.append(art('black-matter')); });
+    page.append(ring, el('h2', '', words.title), el('p', '', words.broke), el('p', 'tr-quiet', words.about));
+    if (phone) page.append(el('p', 'dl-warn', words.phone));
+    page.append(phone ? button('dl-small', words.phoneAnyway, enterShip) : button('dl-enter', VAULT.state().won ? words.again : words.enter, enterShip),
+      button('dl-small', words.back, function () { inVoid = false; again(); }));
+    place.replaceChildren(page);
+  }
+  function enterShip() {
+    window.PIZZA_EXPLORER.play(function (result) {
+      var isNew = VAULT.win(result.seconds), words = SHIP.words;
+      return isNew ? fill(words.star, { n: window.PIZZA_SETTINGS.starBoost }) : words.noStar;
+    }, function (result, startOver) {
+      if (result) inVoid = false;
+      if (startOver) VAULT.startOver(); else again();
+    });
+  }
+
+  document.addEventListener('pizza-drawn', drawTab);
+  document.addEventListener('pizza-tab', function () { message = ''; due = VAULT.tab() === 'deliverer'; });
   drawTab();
 })();
