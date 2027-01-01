@@ -919,6 +919,10 @@ html:has(.ck-welcome[open]) { overflow: hidden; }
 }
 .ck-dancer { display: flex; justify-content: center; align-items: center; height: var(--tall, 7rem); }
 .ck-dancer img { flex: none; width: auto; max-width: none; height: 100%; }
+/* a mascot dancing, wherever they are. dance() in clicker.js */
+.is-dancing { animation: ck-dance 0.5s ease-in-out infinite alternate; transform-origin: 50% 92%; }
+@keyframes ck-dance { from { transform: rotate(-3deg); } to { transform: translateY(-4%) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .is-dancing { animation: none; } }
 .ck-dancers b, .ck-dancers small { display: block; font-size: 0.75rem; overflow-wrap: anywhere; }
 .ck-dancers b { color: var(--cream); }
 .ck-dancers button:hover b { text-decoration: underline; }

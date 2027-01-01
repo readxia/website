@@ -822,6 +822,16 @@
   floor.setAttribute('aria-label', VAULT.words.crew);
   floor.hidden = true;
   stage.after(floor);
+  // the picture itself stands still (#still) and styles.css moves it as a whole, which the graphics card does for
+  // almost nothing. The dance inside the picture has to be drawn again for every frame
+  function dance(pic, id) {
+    pic.src = 'assets/pizza/mascots/' + id + '.svg#still';
+    pic.alt = '';
+    pic.draggable = false;
+    pic.classList.add('is-dancing');
+    pic.style.animationDelay = -0.17 * PEOPLE.findIndex(function (p) { return p.id === id; }) + 's';        // not all at once
+    return pic;
+  }
   function drawDancers() {
     var here = mascots(), words = VAULT.words;
     var key = here.map(function (p) { return p.id + state.people[p.id]; }).join();
@@ -834,9 +844,7 @@
       var spot = document.createElement('button'), pic = document.createElement('img');
       spot.type = 'button';
       spot.innerHTML = '<span class="ck-dancer"></span><b></b><small></small>';
-      pic.src = 'assets/pizza/mascots/' + p.id + '.svg';
-      pic.alt = '';
-      pic.draggable = false;
+      dance(pic, p.id);
       spot.firstChild.appendChild(pic);
       spot.children[1].textContent = p.name;
       spot.children[2].textContent = words.level.replace('{n}', state.people[p.id]);
@@ -1383,6 +1391,7 @@
   // what treasury.js and deliverer.js need. state is replaced now and then, so always ask for it
   window.PIZZA_VAULT = {
     people: PEOPLE,
+    dance: dance,
     button: tabs.treasury,
     tab: function () { return tab; },
     open: openTab,

@@ -128,8 +128,7 @@
     i.draggable = false;
     return i;
   }
-  // #still stops the dance, so a page full of people stays quick
-  function portrait(who, dancing) { return pic('mascots/' + who.id + '.svg' + (dancing ? '' : '#still')); }
+  function portrait(who, dancing) { return dancing ? VAULT.dance(el('img'), who.id) : pic('mascots/' + who.id + '.svg#still'); }
   function setText(e, text) { if (e.textContent !== text) e.textContent = text; }
   function amount(n, one, many) { return fmt(n) + ' ' + (n === 1 ? one : many); }
   function keys(n) { return amount(n, WORDS.key, WORDS.keys); }
@@ -282,7 +281,7 @@
     ui.banner.style.setProperty('--c', chosen.color);
     function face(who, className) {
       var b = button('tr-who', '', function () { showWho(who); }), art = portrait(who, true);
-      if (className) art.className = className;
+      if (className) art.classList.add(className);
       art.alt = who.name;
       b.append(art);
       return b;
@@ -466,7 +465,7 @@
     var art = portrait(who, true), list = el('ul'), table = el('table'), head = el('tr'), body = el('tbody');
     function bakes(n) { return fmt(VAULT.bakes(who, n), true); }
     art.alt = who.name;
-    art.className = 'tr-star';
+    art.classList.add('tr-star');
     list.append(el('li', '', WORDS.ability.replace('{n}', bakes(now))));
     list.append(el('li', 'tr-power', powerText(who, now)));
     if (who.chest) list.append(el('li', 'tr-power', fasterText()));

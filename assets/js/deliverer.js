@@ -100,6 +100,7 @@
       return;
     }
     if (ready && (due || !d.broken) && !breaking && !document.hidden) { breaking = true; setTimeout(breakScreen, 400); }
+    warmUp();
     tidy();
     // only made again when something on it changes, so a button never vanishes mid-click
     var sign = JSON.stringify([d.items, d.gear, d.perks, d.bought, d.pack, d.places, d.black, d.mascot, d.kit, d.run && [d.run.x, d.run.y], d.map, d.paths, VAULT.state().people]);
@@ -147,7 +148,7 @@
     var left = el('div', 'dl-left');
     if (d.run) {
       var on = person(d.run.who), away = RULES.steps(d.run, RULES.home), out = el('div', 'dl-panel dl-out');
-      out.append(pic('mascots/' + on.id), el('p', '', fill(WORDS.out, { who: on.name, n: away + (away === 1 ? ' step' : ' steps') })));
+      out.append(VAULT.dance(el('img'), on.id), el('p', '', fill(WORDS.out, { who: on.name, n: away + (away === 1 ? ' step' : ' steps') })));
       left.append(out);
     } else {
       var crew = el('div', 'dl-panel'), row = el('div', 'dl-crew');
@@ -157,7 +158,7 @@
         b.title = p.name;
         b.setAttribute('aria-label', p.name);
         b.setAttribute('aria-pressed', !!who && p.id === who.id);
-        b.append(pic('mascots/' + p.id));
+        b.append(VAULT.dance(el('img'), p.id));
         row.append(b);
       });
       crew.append(el('h3', '', who ? WORDS.who + ' ' + who.name + ' \u00b7 ' + window.PIZZA_SETTINGS.treasury.words.level.replace('{n}', VAULT.state().people[who.id]) : WORDS.who), row);
@@ -408,8 +409,35 @@
   };
   var pictures = {};
   function picture(id) {
-    if (!pictures[id]) { pictures[id] = new Image(); pictures[id].src = 'assets/pizza/deliverer/' + id + '.svg'; }
+    if (!pictures[id]) {
+      pictures[id] = new Image();
+      pictures[id].onload = redraw;
+      pictures[id].src = 'assets/pizza/deliverer/' + id + '.svg';
+    }
     return pictures[id];
+  }
+  // the map is only drawn again when something on it changed. This says that something did
+  function redraw() { if (T) T.drawn = ''; }
+  if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
+
+  // loads the map's pictures and draws one of everything where nobody sees it, while The Deliverer's tab is open.
+  // It's a head start, so the pictures are there right away. The very first step in a new browser can still stutter once
+  var warm = false;
+  function warmUp() {
+    if (warm) return;
+    warm = true;
+    var all = ['home', 'dungeon'].concat(SET.places.map(function (p) { return p.id; })).map(picture);
+    Promise.all(all.map(function (img) { return img.decode().catch(function () { /* drawn without it */ }); })).then(function () {
+      var c = el('canvas'), g = c.getContext('2d'), size = 72, dpr = window.devicePixelRatio || 1;
+      c.width = c.height = Math.round(size * 2 * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // also a bit to the side: on a zoomed in screen that's between two pixels, which is drawn in another way
+      [0, 1, 2, 3].forEach(function (off) {
+        ['t', 'f', '#', '.'].forEach(function (letter, n) { drawSquare(g, letter, n, off, off, off, size); });
+        all.forEach(function (img) { drawHouse(g, img, WORDS.home, '#8dffb0', off, off, size); });
+      });
+      g.getImageData(0, 0, 1, 1);          // looking at it makes the browser really draw it now
+    });
   }
 
   function openTrip() {
@@ -418,7 +446,7 @@
     box.setAttribute('aria-label', WORDS.title);
     T = {
       box: box, canvas: el('canvas', 'dl-field'), seen: RULES.readMap(run.map), paths: RULES.readMap(run.paths), cam: { x: run.x, y: run.y },
-      held: [], wait: 0, last: performance.now(), scene: null, over: false
+      held: [], wait: 0, last: performance.now(), due: 0, drawn: '', scene: null, over: false
     };
     T.hero = el('div', 'dl-hero');
     var hud = el('div', 'dl-hud');
@@ -568,6 +596,7 @@
   function refresh() {
     var run = D().run;
     if (!T || !run) return;
+    redraw();
     var who = person(run.who), left = Math.min(run.gas, run.pizzas), far = toSafety(run);
     run.hp = Math.min(run.hp, RULES.maxHealth(who, run.bag));
     setText(T.gauges.gas, run.gas + ' / ' + RULES.maxGas(D()));
@@ -597,6 +626,11 @@
   function frame(now) {
     if (!T) return;
     T.frame = requestAnimationFrame(frame);
+    // the map moves at most 60 times a second, also on faster screens
+    if (!T.scene) {
+      if (now < T.due - 4) return;
+      T.due = Math.max(now, T.due + 1000 / 60);
+    }
     var ms = Math.min(100, now - T.last), run = D().run;        // a hidden page doesn't count
     T.last = now;
     if (!run && !T.over) return closeTrip();                    // ended in another window
@@ -618,8 +652,15 @@
 
   function drawField(run) {
     var c = T.canvas, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
+    var size = Math.max(44, Math.min(72, Math.round(Math.min(w, h) / 9)));
+    // the mascot stays in the middle and the world moves
+    var left = Math.round(w / 2 - (T.cam.x + 0.5) * size), top = Math.round(h / 2 - (T.cam.y + 0.5) * size);
+    var key = [left, top, w, h, dpr].join();
+    if (key === T.drawn && run === T.drawnRun) return;        // it would look exactly the same
+    T.drawn = key;
+    T.drawnRun = run;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-    var g = c.getContext('2d'), size = Math.max(44, Math.min(72, Math.round(Math.min(w, h) / 9)));
+    var g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = '#0d0b12';
     g.fillRect(0, 0, w, h);
@@ -627,8 +668,6 @@
     T.hero.style.width = T.hero.style.height = size + 'px';
     T.hero.style.left = Math.round(w / 2 - size / 2) + 'px';
     T.hero.style.top = Math.round(h / 2 - size / 2) + 'px';
-    // the mascot stays in the middle and the world moves
-    var left = Math.round(w / 2 - (T.cam.x + 0.5) * size), top = Math.round(h / 2 - (T.cam.y + 0.5) * size);
     var x0 = Math.floor(-left / size), y0 = Math.floor(-top / size), here = [];
     for (var y = y0; y <= y0 + h / size + 1; y++) for (var x = x0; x <= x0 + w / size + 1; x++) {
       var letter = RULES.tile(x, y), px = left + x * size, py = top + y * size;
@@ -638,27 +677,7 @@
         g.fillRect(px, py, size, size);
         continue;
       }
-      g.fillStyle = GROUND[letter] || GROUND['#'];
-      g.fillRect(px, py, size, size);
-      if ((x + y) % 2) { g.fillStyle = 'rgba(255,255,255,0.025)'; g.fillRect(px, py, size, size); }
-      var odd = (x * 7 + y * 13) % 5;
-      if (letter === 't') {
-        g.fillStyle = '#5a3d22';
-        g.fillRect(px + size * 0.45, py + size * 0.65, size * 0.1, size * 0.22);
-        g.fillStyle = odd % 2 ? '#3c7a45' : '#336b3e';
-        g.beginPath();
-        g.moveTo(px + size * 0.5, py + size * (0.08 + odd * 0.02));
-        g.lineTo(px + size * 0.85, py + size * 0.7);
-        g.lineTo(px + size * 0.15, py + size * 0.7);
-        g.fill();
-      } else if (letter === 'f') {
-        for (var n = 0; n < 3; n++) {
-          g.fillStyle = ['#ffd23f', '#f4f1ea', '#e98fb0'][(odd + n) % 3];
-          g.beginPath();
-          g.arc(px + size * (0.2 + (odd * 0.13 + n * 0.31) % 0.65), py + size * (0.25 + (n * 0.27 + odd * 0.09) % 0.6), size * 0.055, 0, 7);
-          g.fill();
-        }
-      }
+      drawSquare(g, letter, x, y, px, py, size);
       if (T.paths[y * SIZE + x]) {        // a safe path: joins up with the ones next to it
         g.fillStyle = 'rgba(190, 240, 178, 0.75)';
         var a = size * 0.36, b = size * 0.28;
@@ -672,17 +691,44 @@
     }
     here.forEach(function (p) {
       var spot = RULES.places[RULES.key(p[0], p[1])], safe = !spot || RULES.isSafe(run, spot), used = spot && run.used[spot.key];
-      var img = picture(!spot ? 'home' : spot.dungeon ? 'dungeon' : spot.kind.id), big = size * 1.35;
-      if (img.complete && img.naturalWidth) g.drawImage(img, p[2] + (size - big) / 2, p[3] + size - big, big, big);
-      var label = !spot ? WORDS.home : spot.kind.name;
-      g.font = '600 ' + Math.max(11, size * 0.24) + 'px Inter, sans-serif';
-      g.textAlign = 'center';
-      g.lineWidth = 3;
-      g.strokeStyle = '#0d0b12';
-      g.fillStyle = used ? '#a9a3b8' : safe ? '#8dffb0' : '#ffb3a6';
-      g.strokeText(label, p[2] + size / 2, p[3] + size * 1.25);
-      g.fillText(label, p[2] + size / 2, p[3] + size * 1.25);
+      drawHouse(g, picture(!spot ? 'home' : spot.dungeon ? 'dungeon' : spot.kind.id), !spot ? WORDS.home : spot.kind.name,
+        used ? '#a9a3b8' : safe ? '#8dffb0' : '#ffb3a6', p[2], p[3], size);
     });
+  }
+  // the ground, and the trees or flowers on it
+  function drawSquare(g, letter, x, y, px, py, size) {
+    g.fillStyle = GROUND[letter] || GROUND['#'];
+    g.fillRect(px, py, size, size);
+    if ((x + y) % 2) { g.fillStyle = 'rgba(255,255,255,0.025)'; g.fillRect(px, py, size, size); }
+    var odd = (x * 7 + y * 13) % 5;
+    if (letter === 't') {
+      g.fillStyle = '#5a3d22';
+      g.fillRect(px + size * 0.45, py + size * 0.65, size * 0.1, size * 0.22);
+      g.fillStyle = odd % 2 ? '#3c7a45' : '#336b3e';
+      g.beginPath();
+      g.moveTo(px + size * 0.5, py + size * (0.08 + odd * 0.02));
+      g.lineTo(px + size * 0.85, py + size * 0.7);
+      g.lineTo(px + size * 0.15, py + size * 0.7);
+      g.fill();
+    } else if (letter === 'f') {
+      for (var n = 0; n < 3; n++) {
+        g.fillStyle = ['#ffd23f', '#f4f1ea', '#e98fb0'][(odd + n) % 3];
+        g.beginPath();
+        g.arc(px + size * (0.2 + (odd * 0.13 + n * 0.31) % 0.65), py + size * (0.25 + (n * 0.27 + odd * 0.09) % 0.6), size * 0.055, 0, 7);
+        g.fill();
+      }
+    }
+  }
+  function drawHouse(g, img, label, color, px, py, size) {
+    var big = size * 1.35;
+    if (img.complete && img.naturalWidth) g.drawImage(img, px + (size - big) / 2, py + size - big, big, big);
+    g.font = '600 ' + Math.max(11, size * 0.24) + 'px Inter, sans-serif';
+    g.textAlign = 'center';
+    g.lineWidth = 3;
+    g.strokeStyle = '#0d0b12';
+    g.fillStyle = color;
+    g.strokeText(label, px + size / 2, py + size * 1.25);
+    g.fillText(label, px + size / 2, py + size * 1.25);
   }
 
   /* ---------------- how it ends ---------------- */
@@ -848,6 +894,7 @@
       return { box: box, bar: bar.firstChild, text: text, img: img };
     }
     var you = side('dl-you', who.name, 'mascots/' + who.id), them = side('dl-them', enemy.name, 'deliverer/enemy-' + enemy.id);
+    VAULT.dance(you.img, who.id);
     var arena = el('div', 'dl-arena');
     arena.append(you.box, them.box);
 
