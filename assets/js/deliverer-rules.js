@@ -48,7 +48,7 @@
     if (!kind && !dungeon) return;
     var place = { x: x, y: y, key: key(x, y), away: steps({ x: x, y: y }, home), dungeon: dungeon ? letter : null };
     if (dungeon) {
-      place.kind = { id: 'dungeon', name: dungeon.name, color: dungeon.color, story: dungeon.story, loot: [], good: [] };
+      place.kind = { id: 'dungeon', name: dungeon.name, color: dungeon.color, story: dungeon.story, loot: [], good: dungeon.good };
       place.enemies = dungeon.enemies;
     } else {
       place.kind = kind;
@@ -127,7 +127,7 @@
   }
   function writeMap(seen) {
     var out = '';
-    for (var i = 0; i < seen.length; i += 4) out += (seen[i] | seen[i + 1] << 1 | seen[i + 2] << 2 | seen[i + 3] << 3).toString(16);
+    for (var i = 0; i < seen.length; i += 4) out += '0123456789abcdef'[seen[i] | seen[i + 1] << 1 | seen[i + 2] << 2 | seen[i + 3] << 3];
     return out;
   }
   function look(seen, x, y) {
@@ -212,6 +212,8 @@
     var luck = who.stats.luck, last = !place.wild && n === place.enemies.length - 1, range = place.tier.golden;
     var golden = (range[0] + random() * (range[1] - range[0])) * (last ? SET.endTimes : 1) * place.pays * (1 + luck / 100);
     var from = (last ? place.kind.good : place.kind.loot).filter(function (id) { return ITEMS[id].from <= place.level; });
+    var better = from.filter(function (id) { return ITEMS[id].from >= place.level - SET.oldItems; });
+    if (better.length) from = better;                      // no silver spoons at the end of the world
     var chance = SET.itemChance + luck, items = [];
     var count = last ? SET.goodItems + (random() * 100 < luck ? 1 : 0) : random() * 100 < chance ? 1 : 0;
     while (from.length && items.length < count) items.push(from[Math.floor(random() * from.length)]);
@@ -237,7 +239,9 @@
     function have(id) { return (d.items[id] || 0) + (d.run && d.run.bag[id] || 0); }
     var missing = aliens.filter(function (i) { return !have(i.id); });
     function wanted(wild) { return PERKS.filter(function (p) { return !!p.wild === wild && (d.perks[p.id] || 0) + have(p.id) < p.most; }); }
+    var jewels = SET.items.filter(function (i) { return i.jewel && i.from <= place.level; }).slice(-2);
     return [
+      one(SET.finds.jewels, jewels),
       one(SET.finds.aliens, missing.length ? missing : aliens),
       one(SET.finds.perks, wanted(false)),
       one(SET.finds.yeast, wanted(true)),

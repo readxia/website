@@ -89,8 +89,20 @@
   }
   function say(text) { message = text; if (ui) setText(ui.say, text); }
 
+  // the Explorer is a big file that hardly anybody needs yet, so it's only loaded once all four dungeons are done
+  var loading = false;
+  function loadShip() {
+    if (loading || window.PIZZA_EXPLORER) return;
+    loading = true;
+    var s = el('script');
+    s.src = 'assets/js/explorer.js';
+    s.onload = function () { if (window.PIZZA_EXPLORER) again(); };
+    s.onerror = function () { s.remove(); setTimeout(function () { loading = false; }, 5000); };       // tries again in a bit
+    document.head.append(s);
+  }
   function drawTab() {
     if (T) return;                  // covered by a delivery
+    if (SHIP && RULES.allBlack(D())) loadShip();
     if (VAULT.tab() !== 'deliverer') { ui = null; drawn = ''; if (place.firstChild) place.replaceChildren(); return; }
     var d = D(), ready = SHIP && window.PIZZA_EXPLORER && RULES.allBlack(d);
     if (!RULES.allBlack(d)) inVoid = null;                     // a new pizzeria
@@ -430,7 +442,7 @@
   }
   // the map is only drawn again when something on it changed. This says that something did
   function redraw() { if (T) T.drawn = T.land = ''; }
-  if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
+  if (document.fonts) document.fonts.addEventListener('loadingdone', function () { sprites = {}; redraw(); });
 
   // loads the map's pictures and draws one of everything where nobody sees it, while The Deliverer's tab is open.
   // It's a head start, so the pictures are there right away. The very first step in a new browser can still stutter once
@@ -455,10 +467,11 @@
   function openTrip() {
     if (T) return;
     var run = D().run, box = el('dialog', 'dl-trip');
+    sprites = {};
     box.setAttribute('aria-label', WORDS.title);
     T = {
       box: box, canvas: el('canvas', 'dl-field'), seen: RULES.readMap(run.map), paths: RULES.readMap(run.paths), cam: { x: run.x, y: run.y },
-      held: [], wait: 0, last: performance.now(), due: 0, drawn: '', land: '', sheet: el('canvas'), scene: null, over: false
+      held: [], wait: 0, last: performance.now(), pace: 1000 / 60, turn: 0, known: '', drawn: '', land: '', sheet: el('canvas'), scene: null, over: false
     };
     // nobody sees the home screen until they're back. closeTrip makes it again
     ui = null;
@@ -598,7 +611,7 @@
       run.found = [];
       if (sound) sound.crunch();
     }
-    VAULT.changed();
+    if (run.at || run.wild) VAULT.changed(); else VAULT.saveSoon();
     refresh();
     if (run.at || run.wild) enterPlace();
   }
@@ -612,7 +625,9 @@
   function refresh() {
     var run = D().run;
     if (!T || !run) return;
-    redraw();
+    // walking where they've been before changes nothing on the map itself
+    var known = [run.map, run.paths, JSON.stringify(run.places), JSON.stringify(run.used)].join();
+    if (known !== T.known) { T.known = known; redraw(); }
     var who = person(run.who), left = Math.min(run.gas, run.pizzas), far = toSafety(run);
     run.hp = Math.min(run.hp, RULES.maxHealth(who, run.bag));
     setText(T.gauges.gas, run.gas + ' / ' + RULES.maxGas(D()));
@@ -642,9 +657,13 @@
   function frame(now) {
     if (!T) return;
     T.frame = requestAnimationFrame(frame);
-    // at most 60 times a second, also on faster screens
-    if (now < T.due - 4) return;
-    T.due = Math.max(now, T.due + 1000 / 60);
+    // about 60 times a second, also on faster screens. Every 2nd or 3rd picture of theirs and so on, always the same:
+    // anything else looks like it stutters
+    var gap = now - (T.before || now);
+    T.before = now;
+    if (gap > 2 && gap < 40) T.pace += (gap - T.pace) * 0.05;
+    if (++T.turn < Math.floor(1000 / 60 / T.pace + 0.1)) return;
+    T.turn = 0;
     var ms = Math.min(100, now - T.last), run = D().run;        // a hidden page doesn't count
     T.last = now;
     if (!run && !T.over) return closeTrip();                    // ended in another window
@@ -664,6 +683,7 @@
     drawField(run);
   }
 
+  var EDGE = 2;              // extra squares on every side of the sheet below
   function drawField(run) {
     var c = T.canvas, w = c.clientWidth, h = c.clientHeight, dpr = sharpness();
     var size = Math.max(44, Math.min(72, Math.round(Math.min(w, h) / 9)));
@@ -681,14 +701,14 @@
     T.hero.style.left = Math.round(w / 2 - size / 2) + 'px';
     T.hero.style.top = Math.round(h / 2 - size / 2) + 'px';
     // the squares are drawn on a sheet a bit bigger than the screen, and that one slides along. Only when it runs out,
-    // or something on it changed, is it drawn again: about once a step
+    // or something on it changed, is it drawn again
     var x0 = Math.floor(-left / size), y0 = Math.floor(-top / size), wide = Math.ceil(w / size) + 1, high = Math.ceil(h / size) + 1;
     var land = [size, w, h, dpr].join(), s = T.sheet;
-    if (land !== T.land || x0 < T.x0 || y0 < T.y0 || x0 > T.x0 + 2 || y0 > T.y0 + 2) {
+    if (land !== T.land || x0 < T.x0 || y0 < T.y0 || x0 > T.x0 + 2 * EDGE || y0 > T.y0 + 2 * EDGE) {
       T.land = land;
-      T.x0 = x0 - 1;
-      T.y0 = y0 - 1;
-      drawLand(run, s, T.x0, T.y0, wide + 2, high + 2, size, dpr);
+      T.x0 = x0 - EDGE;
+      T.y0 = y0 - EDGE;
+      drawLand(run, s, T.x0, T.y0, wide + 2 * EDGE, high + 2 * EDGE, size, dpr);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#0d0b12';
@@ -724,7 +744,7 @@
     }
     here.forEach(function (p) {
       var spot = RULES.places[RULES.key(p[0], p[1])], safe = !spot || RULES.isSafe(run, spot), used = spot && run.used[spot.key];
-      drawHouse(g, picture(!spot ? 'home' : spot.dungeon ? 'dungeon' : spot.kind.id), !spot ? WORDS.home : spot.kind.name,
+      stampHouse(g, dpr, picture(!spot ? 'home' : spot.dungeon ? 'dungeon' : spot.kind.id), !spot ? WORDS.home : spot.kind.name,
         used ? '#a9a3b8' : safe ? '#8dffb0' : '#ffb3a6', p[2], p[3], size);
     });
   }
@@ -751,6 +771,24 @@
         g.fill();
       }
     }
+  }
+  // the same house with the same name is only really drawn once, then copied. Emptied when a delivery starts
+  var sprites = {};
+  function stampHouse(g, dpr, img, label, color, px, py, size) {
+    if (!img.complete || !img.naturalWidth) return drawHouse(g, img, label, color, px, py, size);
+    var key = [img.src, label, color, size, dpr].join(), s = sprites[key], wide = size * 3, high = size * 2;
+    if (!s) {
+      s = sprites[key] = el('canvas');
+      s.width = Math.ceil(wide * dpr);
+      s.height = Math.ceil(high * dpr);
+      var on = s.getContext('2d');
+      on.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawHouse(on, img, label, color, size, size * 0.5, size);
+    }
+    // whole pixels, or it gets blurry
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(s, Math.round((px - size) * dpr), Math.round((py - size * 0.5) * dpr));
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function drawHouse(g, img, label, color, px, py, size) {
     var big = size * 1.35;

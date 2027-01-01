@@ -1381,7 +1381,12 @@
     if (Math.abs(now - lastSave) >= SAVE_EVERY) { save(); lastSave = now; }
   }
 
-  setInterval(function () { if (running) { tick(); draw(); } }, 100);
+  // ten times a second, but once is enough while a delivery, a mini game or the Explorer covers the whole page
+  setInterval(function () {
+    if (!running || document.documentElement.classList.contains('aim-open') && Date.now() - last < 1000) return;
+    tick();
+    draw();
+  }, 100);
   document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else resume(); });
   window.addEventListener('pagehide', pause);
   window.addEventListener('pageshow', function () { if (!document.hidden) resume(); });
@@ -1413,7 +1418,9 @@
     crush: crush,
     win: win,
     startOver: startOver,
-    changed: function () { slowKeys(state); save(); draw(); }
+    changed: function () { slowKeys(state); save(); draw(); },
+    // for small things that happen all the time, like a step: saved within a second, and always before the page closes
+    saveSoon: function () { if (Date.now() - state.time >= 1000) save(); else lastSave = Math.min(lastSave, Date.now() - SAVE_EVERY); }
   };
 
   // what leaderboard.js needs. To rank players by something else, change score

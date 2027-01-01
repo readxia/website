@@ -1344,6 +1344,7 @@
     }
 
     /* ---------------- the loop ---------------- */
+    var stillDrawn = '';
     function loop(now) {
       if (closed) return;
       frame = requestAnimationFrame(loop);
@@ -1351,7 +1352,9 @@
       last = now;
       if (mode === 'playing') advance(dt);
       keepUp(dt);
-      if (G && mode !== 'won') draw();
+      // nothing moves behind the menu, so one picture is enough until something changes
+      var still = mode + canvas.width + 'x' + canvas.height;
+      if (mode === 'playing' || still !== stillDrawn) { stillDrawn = mode === 'playing' ? '' : still; if (G && mode !== 'won') draw(); }
     }
     function advance(dt) {
       var input = {

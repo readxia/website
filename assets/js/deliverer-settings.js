@@ -36,6 +36,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
 
   itemChance: 35,          // % chance of finding an item after a battle that isn't the last one
   goodItems: 2,            // items at the very end of a place. Luck can add one more
+  oldItems: 2,             // things from more than this many tiers closer to home aren't found anymore, unless there's nothing else
 
   // How tough it is out there: the further from home, the worse it gets. away is in steps from home, and in
   // between two lines it grows little by little. hp and damage are what a normal enemy has there, golden is
@@ -91,6 +92,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   /* ---------------- items ----------------
      cost:   golden pizzas in the machine. Without one it can only be found
              Things kept forever cost the most. Weapons and armor can be lost on a delivery, so they cost less
+     jewel:  rare, and worth a lot for how little it weighs. Anywhere, see "finds"
      sells:  what the machine pays for it. Only for things that aren't in the machine: those can't be sold back
      weight: how much of the backpack it takes up
      from:   found this far from home and further (1 to 6, see tiers)
@@ -188,17 +190,31 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     { id: "iron-apron", name: "Cast iron apron", joke: "Do not swim", sells: 22_000, weight: 8, health: 95, from: 4 },
     { id: "alien-shell", name: "Alien exoskeleton", joke: "Somebody grew this. It's growing on you", alien: true, weight: 12, health: 300, from: 4 },
 
-    // only good for selling
+    // only good for selling. The further out, the more they're worth. Of the ones from the same distance, a heavier one is
+    // always worth more for every bit of weight: 3 weight is worth at least 3 times what 1 weight is
     { id: "silver-spoon", name: "Silver spoon", joke: "Somebody was born with this", sells: 400, weight: 1, from: 1 },
-    { id: "garden-gnome", name: "Garden gnome", joke: "He saw everything", sells: 1000, weight: 3, from: 1 },
-    { id: "briefcase", name: "Locked briefcase", joke: "Ticking is probably normal", sells: 3000, weight: 4, from: 2 },
-    { id: "oil-painting", name: "Oil painting", joke: "The eyes follow the pizza", sells: 9000, weight: 6, from: 3 },
-    { id: "gold-tooth", name: "Gold tooth", joke: "Still attached to a bit of somebody", sells: 700, weight: 1, from: 1 },
-    { id: "wedding-ring", name: "Wedding ring", joke: "The finger was optional", sells: 1800, weight: 1, from: 2 },
-    { id: "music-box", name: "Music box", joke: "It plays when you're not looking", sells: 6000, weight: 3, from: 3 },
+    { id: "coin-jar", name: "Jar of coins", joke: "Mostly buttons", sells: 1000, weight: 2, from: 1 },
+    { id: "garden-gnome", name: "Garden gnome", joke: "He saw everything", sells: 1700, weight: 3, from: 1 },
+    { id: "candlesticks", name: "Silver candlesticks", joke: "One of them was the murder weapon", sells: 2200, weight: 2, from: 2 },
+    { id: "briefcase", name: "Locked briefcase", joke: "Ticking is probably normal", sells: 5200, weight: 4, from: 2 },
+    { id: "music-box", name: "Music box", joke: "It plays when you're not looking", sells: 8000, weight: 3, from: 3 },
+    { id: "oil-painting", name: "Oil painting", joke: "The eyes follow the pizza", sells: 18_500, weight: 6, from: 3 },
+    { id: "grandfather-clock", name: "Grandfather clock", joke: "Grandfather is still inside", sells: 30_000, weight: 9, from: 3 },
     { id: "jar-of-eyes", name: "Jar of eyes", joke: "They all blink at once", sells: 18_000, weight: 3, from: 4 },
-    { id: "wax-head", name: "Wax head", joke: "It looks a little more like you every day", sells: 45_000, weight: 5, from: 5 },
-    { id: "breathing-box", name: "Breathing pizza box", joke: "Don't open it. Don't close it either", sells: 75_000, weight: 6, from: 5 }
+    { id: "cash-register", name: "Cash register", joke: "It screams when it opens", sells: 32_000, weight: 5, from: 4 },
+    { id: "wax-head", name: "Wax head", joke: "It looks a little more like you every day", sells: 48_000, weight: 5, from: 5 },
+    { id: "gold-brick", name: "Solid gold pizza", joke: "Somebody took a bite. Somebody lost a tooth", sells: 38_000, weight: 4, from: 5 },
+    { id: "breathing-box", name: "Breathing pizza box", joke: "Don't open it. Don't close it either", sells: 75_000, weight: 6, from: 5 },
+    { id: "stuffed-driver", name: "Stuffed delivery man", joke: "He was never late again", sells: 120_000, weight: 9, from: 5 },
+    { id: "old-safe", name: "Safe nobody could open", joke: "Something inside is knocking", sells: 140_000, weight: 10, from: 5 },
+
+    // jewel: small and worth far more than they weigh. See "finds" for how rare they are
+    { id: "gold-tooth", name: "Gold tooth", joke: "Still attached to a bit of somebody", jewel: true, sells: 1200, weight: 1, from: 1 },
+    { id: "wedding-ring", name: "Wedding ring", joke: "The finger was optional", jewel: true, sells: 3500, weight: 1, from: 2 },
+    { id: "pocket-watch", name: "Gold pocket watch", joke: "It's counting down", jewel: true, sells: 10_000, weight: 1, from: 3 },
+    { id: "pearl-necklace", name: "Pearl necklace", joke: "One of the pearls is a molar", jewel: true, sells: 25_000, weight: 1, from: 4 },
+    { id: "diamond-ring", name: "Diamond ring", joke: "She said yes. Then she said nothing", jewel: true, sells: 60_000, weight: 1, from: 5 },
+    { id: "tiny-crown", name: "Crown of the last customer", joke: "The customer was always right", jewel: true, sells: 130_000, weight: 2, from: 5 }
   ],
 
   // % chance of finding the special things after a battle, on top of the normal items. Luck adds to it.
@@ -207,7 +223,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     perks: { battle: 2, wild: 4, end: 11, dungeon: 50 },
     yeast: { battle: 0, wild: 8,  end: 0, dungeon: 0 },         // makes pizzas heal more. Only out in the dark
     aliens: { battle: 0, wild: 10, end: 20, dungeon: 100 },     // one they don't have yet, if there is one
-    flares: { battle: 0, wild: 1.5, end: 3, dungeon: 0 }
+    flares: { battle: 0, wild: 1.5, end: 3, dungeon: 0 },
+    jewels: { battle: 3, wild: 5, end: 14, dungeon: 100 }       // one of the two best ones from that far out
   },
 
   // items that used to be in the game, and what they cost. Anybody who still had one gets this back
@@ -242,8 +259,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "suburb", letter: "s", name: "Suburb house", color: "#6fae5c", battles: 2,
       story: "The lawn is perfect. The lights are off. The doorbell plays a song you half remember.",
-      loot: ["gold-tooth", "silver-spoon", "plastic-knife", "metal-fork"],
-      good: ["wedding-ring", "music-box", "garden-gnome", "metal-fork", "pizza-cutter", "cleaver"],
+      loot: ["silver-spoon", "coin-jar", "candlesticks", "metal-fork", "music-box"],
+      good: ["garden-gnome", "coin-jar", "music-box", "grandfather-clock", "cash-register", "wax-head", "pizza-cutter", "cleaver"],
       enemies: [
         { id: "neighbor", name: "The smiling neighbor", hp: 1, damage: 1, every: 3, dodge: 5, intro: [
           "The man next door is standing in the dark kitchen. He has been smiling so long that his lips have split.",
@@ -260,8 +277,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "apartment", letter: "a", name: "Apartments", color: "#c98a4a", battles: 3,
       story: "Every buzzer has the same name on it. The elevator only goes down.",
-      loot: ["gold-tooth", "plastic-knife", "metal-fork", "silver-spoon"],
-      good: ["wedding-ring", "jar-of-eyes", "pizza-cutter", "frying-pan", "meat-hammer"],
+      loot: ["silver-spoon", "coin-jar", "metal-fork", "candlesticks", "music-box"],
+      good: ["garden-gnome", "coin-jar", "briefcase", "jar-of-eyes", "cash-register", "stuffed-driver", "pizza-cutter", "frying-pan", "meat-hammer"],
       enemies: [
         { id: "landlord", name: "The landlord", hp: 1.2, damage: 1.2, every: 3.6, dodge: 0, intro: [
           "The landlord is chewing on something. He says you owe him eleven years of rent, and he's taking it out of you.",
@@ -281,8 +298,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "mansion", letter: "m", name: "Mansion", color: "#9a7bd0", battles: 3,
       story: "Forty bedrooms, one pizza. The butler already knows your name.",
-      loot: ["wedding-ring", "silver-spoon", "silver-spoon", "briefcase"],
-      good: ["music-box", "wax-head", "oil-painting", "briefcase", "mezzaluna", "box-armor", "rolling-pin", "iron-apron", "cleaver"],
+      loot: ["silver-spoon", "candlesticks", "briefcase", "music-box"],
+      good: ["candlesticks", "music-box", "wax-head", "oil-painting", "grandfather-clock", "gold-brick", "old-safe", "mezzaluna", "box-armor", "iron-apron", "cleaver"],
       enemies: [
         { id: "butler", name: "The butler", hp: 1, damage: 1.1, every: 2.6, dodge: 20, intro: [
           "The butler takes your coat, then your wrist. His pupils are the size of coins.",
@@ -301,8 +318,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "crack", letter: "c", name: "Crack house", color: "#8d8a72", battles: 2,
       story: "The windows are boarded up from the inside. They ordered eleven pizzas.",
-      loot: ["gold-tooth", "plastic-knife", "metal-fork"],
-      good: ["wedding-ring", "jar-of-eyes", "breathing-box", "pizza-cutter", "briefcase", "frying-pan", "garden-gnome", "meat-hammer", "pizza-saw"],
+      loot: ["coin-jar", "silver-spoon", "metal-fork", "briefcase", "jar-of-eyes"],
+      good: ["garden-gnome", "briefcase", "jar-of-eyes", "breathing-box", "stuffed-driver", "pizza-cutter", "frying-pan", "meat-hammer", "pizza-saw"],
       enemies: [
         { id: "lookout", name: "The lookout", hp: 0.9, damage: 0.9, every: 2, dodge: 20, intro: [
           "\"You a cop? You a cop? You a cop?\" He keeps asking after you answer. He's holding something sharp.",
@@ -321,8 +338,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "school", letter: "S", name: "School", color: "#d8a23a", battles: 3,
       story: "It's Sunday. Every light is on and the bell won't stop.",
-      loot: ["gold-tooth", "plastic-knife", "metal-fork"],
-      good: ["music-box", "wax-head", "apron", "rolling-pin", "frying-pan", "meat-hammer"],
+      loot: ["coin-jar", "silver-spoon", "metal-fork", "music-box"],
+      good: ["garden-gnome", "coin-jar", "music-box", "cash-register", "wax-head", "apron", "frying-pan", "meat-hammer", "stuffed-driver"],
       enemies: [
         { id: "janitor", name: "The janitor", hp: 1.1, damage: 1, every: 2.8, dodge: 10, intro: [
           "The janitor is mopping the same red spot over and over. You stepped on it.",
@@ -341,8 +358,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "hospital", letter: "h", name: "Hospital", color: "#5fb8c4", battles: 3,
       story: "The waiting room is full of mannequins. One of them blinked.",
-      loot: ["gold-tooth"],
-      good: ["jar-of-eyes", "breathing-box", "apron", "box-armor", "mezzaluna", "cleaver"],
+      loot: ["coin-jar", "candlesticks", "jar-of-eyes"],
+      good: ["candlesticks", "jar-of-eyes", "breathing-box", "wax-head", "apron", "box-armor", "mezzaluna", "cleaver"],
       enemies: [
         { id: "surgeon", name: "Unlicensed surgeon", hp: 0.9, damage: 1.4, every: 3, dodge: 10, intro: [
           "He found the scrubs in a bin and the scalpel in a patient. He says you're next, and that it won't hurt him at all.",
@@ -361,8 +378,8 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       id: "office", letter: "o", name: "Office building", color: "#7f93b8", battles: 3,
       story: "Floor 13 ordered a pizza. The building has twelve floors.",
-      loot: ["wedding-ring", "briefcase", "metal-fork"],
-      good: ["wax-head", "breathing-box", "briefcase", "steel-jacket", "pizza-peel", "box-armor", "rolling-pin", "meteor-stone", "freezer-door"],
+      loot: ["coin-jar", "briefcase", "metal-fork", "cash-register"],
+      good: ["briefcase", "cash-register", "wax-head", "breathing-box", "old-safe", "steel-jacket", "pizza-peel", "box-armor", "meteor-stone", "freezer-door"],
       enemies: [
         { id: "intern", name: "The intern", hp: 0.8, damage: 0.7, every: 1.6, dodge: 15, intro: [
           "The intern has had nothing but coffee and somebody's pills for six weeks. He's vibrating. He wants to impress you.",
@@ -383,7 +400,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   /* ---------------- who comes out of the dark between places ---------------- */
   wild: {
     name: "The dark", color: "#3d4a3a",
-    loot: ["gold-tooth", "wedding-ring", "music-box", "jar-of-eyes", "silver-spoon", "garden-gnome"],
+    loot: ["silver-spoon", "garden-gnome", "coin-jar", "candlesticks", "music-box", "jar-of-eyes", "breathing-box", "gold-brick"],
     enemies: [
       { id: "drifter", name: "The drifter", hp: 1.1, damage: 1, every: 3.2, dodge: 0, intro: [
         "Something under a wet blanket has been following you for a while. It's faster now.",
@@ -419,6 +436,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       letter: "1", name: "The Grease Trap", harder: 1.92, color: "#6b8f2f",
       story: "A drain cover in the middle of a field. Something down there is still hungry.",
+      good: ["cash-register", "jar-of-eyes", "stuffed-driver"],          // what the last battle leaves behind
       enemies: [
         { id: "ratking", name: "Man who says he is a rat", hp: 0.8, damage: 0.6, every: 1.8, dodge: 15, intro: [
           "A naked man with a tin crown drops from a pipe. He tells you his real name, and it's just squeaking."
@@ -437,6 +455,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       letter: "2", name: "The Frozen Aisle", harder: 1.4, color: "#58a9d6",
       story: "A freezer door standing alone in the trees. The hum gets louder when you look at it.",
+      good: ["cash-register", "wax-head", "stuffed-driver", "gold-brick"],          // what the last battle leaves behind
       enemies: [
         { id: "frostclerk", name: "Frostbitten clerk", hp: 1, damage: 0.9, every: 2.4, dodge: 10, intro: [
           "The clerk's fingers broke off years ago. He still tries to scan you."
@@ -455,6 +474,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       letter: "3", name: "The Burnt Basement", harder: 1.25, color: "#e0632b",
       story: "Stairs going down, warm to the touch. Somebody forgot a pizza in 1987.",
+      good: ["gold-brick", "breathing-box", "old-safe"],          // what the last battle leaves behind
       enemies: [
         { id: "charred", name: "Burnt line cook", hp: 1, damage: 1, every: 2.4, dodge: 10, intro: [
           "He's still on fire. He says he can't feel it, he can't feel anything, isn't that great?"
@@ -473,6 +493,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     {
       letter: "4", name: "The Last Topping", harder: 1.03, color: "#a04be0",
       story: "A pizza box the size of a house. It's open a crack. It's breathing.",
+      good: ["breathing-box", "stuffed-driver", "old-safe"],          // what the last battle leaves behind
       enemies: [
         { id: "olive", name: "The olive man", hp: 1, damage: 0.8, every: 1.8, dodge: 20, intro: [
           "He painted himself green so somebody would finally want him. He smells like paint thinner. He's sobbing and he's fast."
