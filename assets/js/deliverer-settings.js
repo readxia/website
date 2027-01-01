@@ -17,6 +17,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   pizzas: 10,
   sight: 2,                // how many squares around the mascot are revealed
   stepEvery: 130,          // ms between steps while an arrow key is held
+  mapSharpness: 80,        // % of the screen's own sharpness the map is drawn in. Lower is quicker and blurrier
 
   /* ---------------- fighting ---------------- */
   eatHeals: 10,            // health from eating a pizza. Living yeast (below) makes it more

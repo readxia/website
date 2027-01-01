@@ -822,10 +822,10 @@
   floor.setAttribute('aria-label', VAULT.words.crew);
   floor.hidden = true;
   stage.after(floor);
-  // the picture itself stands still (#still) and styles.css moves it as a whole, which the graphics card does for
-  // almost nothing. The dance inside the picture has to be drawn again for every frame
+  // styles.css moves the whole picture, which the graphics card does for almost nothing. A picture that moves by
+  // itself has to be drawn again for every frame
   function dance(pic, id) {
-    pic.src = 'assets/pizza/mascots/' + id + '.svg#still';
+    pic.src = 'assets/pizza/mascots/' + id + '.svg';
     pic.alt = '';
     pic.draggable = false;
     pic.classList.add('is-dancing');
@@ -895,6 +895,12 @@
   }
 
   function draw() {
+    // on another tab nobody sees the pizzeria, so only the tab that's open is drawn. openTab draws everything again
+    if (tab !== 'pizzeria') {
+      drawTabs();
+      document.dispatchEvent(new Event('pizza-drawn'));
+      return;
+    }
     var b = bonuses();
     var idle = idleSpeed(b), rate = perSecond(b) * idle;
     setText(countEl, fmt(state.pizzas));
@@ -938,7 +944,7 @@
   });
   // a number that floats up from the pizza
   function float(text, x, y, special) {
-    if (!stage.clientWidth) return;       // on another tab
+    if (tab !== 'pizzeria' || !stage.clientWidth) return;
     if (!special && stage.querySelectorAll('.ck-plus').length > 25) return;
     var plus = document.createElement('span');
     plus.className = 'ck-plus ' + (special || '');
@@ -1367,7 +1373,7 @@
     var seconds = Math.min(b.awayHours * 3600, Math.max(0, (now - last) / 1000));
     var idle = idleSpeed(b), rate = perSecond(b) * idle;
     bake(seconds * idle, b);
-    if (window.PIZZA_SOUND) PIZZA_SOUND.baking(rate, seconds, helperBaked);
+    if (window.PIZZA_SOUND && tab === 'pizzeria') PIZZA_SOUND.baking(rate, seconds, helperBaked);
     earnGolden(seconds / 60 * b.power.grows);
     deliver(seconds, b);
     crush(Math.max(0, (now - last) / 1000));

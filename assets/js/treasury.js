@@ -128,7 +128,7 @@
     i.draggable = false;
     return i;
   }
-  function portrait(who, dancing) { return dancing ? VAULT.dance(el('img'), who.id) : pic('mascots/' + who.id + '.svg#still'); }
+  function portrait(who, dancing) { return dancing ? VAULT.dance(el('img'), who.id) : pic('mascots/' + who.id + '.svg'); }
   function setText(e, text) { if (e.textContent !== text) e.textContent = text; }
   function amount(n, one, many) { return fmt(n) + ' ' + (n === 1 ? one : many); }
   function keys(n) { return amount(n, WORDS.key, WORDS.keys); }

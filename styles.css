@@ -1171,6 +1171,11 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
 }
 @media (min-width: 761px) and (max-width: 1150px) { .dl-supplies img { display: none; } .dl-supplies > div { text-align: center; } .dl-supplies b { font-size: 1.15rem; } .dl-ware { gap: 0.4rem; padding: 0.3rem 0.45rem; } .dl-ware img { width: 1.8rem; height: 1.8rem; } .dl .dl-ware .tr-gold { padding: 0.3rem 0.5rem; font-size: 0.85rem; } }     /* narrow panels: just the numbers */
 
+/* everyone they meet sways, and sometimes twitches. The whole picture moves, see .is-dancing */
+.is-creepy { transform-origin: 50% 91%; animation: dl-sway 3.1s ease-in-out infinite alternate, dl-twitch 2.9s linear infinite; }
+@keyframes dl-sway { from { transform: skewX(-3deg); } to { transform: skewX(3.5deg); } }
+@keyframes dl-twitch { 0%, 61%, 66%, 90%, 100% { rotate: 0deg; } 63% { rotate: 4deg; } 64.5% { rotate: -3deg; } 93% { rotate: 2deg; } }
+@media (prefers-reduced-motion: reduce) { .is-creepy { animation: none; } }
 /* a delivery covers the whole window */
 .dl-trip { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d0b12; color: var(--text); overflow: hidden; user-select: none; -webkit-user-select: none; }
 .dl-trip:focus { outline: none; }
@@ -1335,7 +1340,8 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
 .ex-mark { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0; pointer-events: none; --m: #fff;
   background: linear-gradient(var(--m), var(--m)) 50% 0 / 3px 9px, linear-gradient(var(--m), var(--m)) 50% 100% / 3px 9px, linear-gradient(var(--m), var(--m)) 0 50% / 9px 3px, linear-gradient(var(--m), var(--m)) 100% 50% / 9px 3px; background-repeat: no-repeat; }
 .ex-mark.is-head { --m: #ff5a4d; }
-.ex-hurt { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, transparent 45%, rgba(210, 0, 20, 0.85)); }
+/* will-change: it's painted once, and not again for every step of fading. Without it the first hit froze the game */
+.ex-hurt { position: absolute; inset: 0; opacity: 0; pointer-events: none; will-change: opacity; background: radial-gradient(closest-side, transparent 45%, rgba(210, 0, 20, 0.85)); }
 .ex-room, .ex-tip, .ex-ammo, .ex-lives, .ex-boss { position: absolute; pointer-events: none; text-shadow: 0 1px 5px #000; }
 .ex-room { top: 1.1rem; left: 1.5rem; }
 .ex-room b { display: block; color: var(--cream); font-size: 1.2rem; }
@@ -1370,6 +1376,8 @@ body:has(.site-nav.is-hidden) .tr-top { top: 0; }
 
 /* aim trainer (assets/js/aim-trainer.js): covers the whole window */
 html.aim-open { overflow: hidden; }
+/* the page behind a full screen game. Nobody sees it, so the browser doesn't have to draw or animate it */
+html.aim-open body > [inert], html.aim-open body > [inert] * { visibility: hidden !important; }
 .aim { position: fixed; inset: 0; z-index: 1000; background: #1c1917; user-select: none; -webkit-user-select: none; }
 .aim canvas { display: block; width: 100%; height: 100%; }
 .aim [hidden] { display: none; }

@@ -615,23 +615,27 @@
   /* ================ drawing: a small WebGL engine ================ */
   /* matrices are 16 numbers, column by column */
   function mul(a, b) {
-    var o = new Float32Array(16);
-    for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    var o = [], x, y, z, w;
+    for (var c = 0; c < 16; c += 4) {
+      x = b[c]; y = b[c + 1]; z = b[c + 2]; w = b[c + 3];
+      o.push(a[0] * x + a[4] * y + a[8] * z + a[12] * w, a[1] * x + a[5] * y + a[9] * z + a[13] * w, a[2] * x + a[6] * y + a[10] * z + a[14] * w, a[3] * x + a[7] * y + a[11] * z + a[15] * w);
+    }
     return o;
   }
   // moved to x, y, z, then turned: around y first, then x, then z
   function place(x, y, z, ry, rx, rz) {
     var a = Math.cos(ry || 0), b = Math.sin(ry || 0), c = Math.cos(rx || 0), d = Math.sin(rx || 0), e = Math.cos(rz || 0), f = Math.sin(rz || 0);
-    return new Float32Array([
+    return [
       a * e + b * d * f, c * f, -b * e + a * d * f, 0,
       -a * f + b * d * e, c * e, b * f + a * d * e, 0,
       b * c, -d, a * c, 0,
       x, y, z, 1
-    ]);
+    ];
   }
-  var VERTEX = 'attribute vec3 aPos,aNor;attribute vec4 aCol;uniform mat4 uView,uModel;uniform vec3 uSize;' +
-    'varying vec3 vPos,vNor;varying vec4 vCol;void main(){vec4 p=uModel*vec4(aPos*uSize,1.);vPos=p.xyz;vNor=mat3(uModel)*(aNor/uSize);vCol=aCol;gl_Position=uView*p;}';
-  var FRAGMENT = 'precision highp float;varying vec3 vPos,vNor;varying vec4 vCol;uniform vec3 uEye,uAim;uniform float uFlash,uAlpha,uWhite,uPanels,uTime;' +
+  // aX, aY, aZ are the three directions of a part with its place in their last numbers, aSize is its size and how white it is
+  var VERTEX = 'attribute vec3 aPos,aNor;attribute vec4 aCol,aX,aY,aZ,aSize;uniform mat4 uView;varying vec3 vPos,vNor;varying vec4 vCol;varying float vWhite;' +
+    'void main(){mat3 m=mat3(aX.xyz,aY.xyz,aZ.xyz);vPos=m*(aPos*aSize.xyz)+vec3(aX.w,aY.w,aZ.w);vNor=m*(aNor/aSize.xyz);vCol=aCol;vWhite=aSize.w;gl_Position=uView*vec4(vPos,1.);}';
+  var FRAGMENT = 'precision highp float;varying vec3 vPos,vNor;varying vec4 vCol;varying float vWhite;uniform vec3 uEye,uAim;uniform float uFlash,uAlpha,uPanels;' +
     'uniform vec4 uLight[6];uniform vec3 uTint[6];' +
     'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
     'void main(){vec3 n=normalize(vNor),base=vCol.rgb,to=uEye-vPos;float far=length(to);vec3 v=to/far;if(dot(n,v)<0.)n=-n;float shine=.25;' +
@@ -639,11 +643,11 @@
     'float line=min(min(f.x,1.-f.x),min(f.y,1.-f.y));base*=.78+.35*hash(cell+floor(n.xy*3.));base*=mix(.35,1.,smoothstep(.0,.022,line));' +
     'float dirt=hash(floor(q*9.));base*=.93+.1*dirt;vec2 b=abs(f-.5);if(length(b-vec2(.44))<.018)base*=1.8;shine=.5;}' +
     'vec3 c=base*vec3(.13,.13,.17);' +
-    'for(int i=0;i<6;i++){vec3 l=uLight[i].xyz-vPos;float d=length(l);float k=max(0.,1.-d/uLight[i].w);l/=d;float s=pow(max(0.,dot(reflect(-l,n),v)),18.)*shine;c+=uTint[i]*k*k*(base*max(0.,dot(n,l)*.8+.2)*1.5+s);}' +
+    'for(int i=0;i<6;i++){vec3 l=uLight[i].xyz-vPos;float d=length(l),k=1.-d/uLight[i].w;if(k<=0.)continue;l/=d;float s=pow(max(0.,dot(reflect(-l,n),v)),18.)*shine;c+=uTint[i]*k*k*(base*max(0.,dot(n,l)*.8+.2)*1.5+s);}' +
     'float spot=smoothstep(.82,.97,dot(-v,uAim));c+=base*vec3(1.,.96,.86)*max(0.,dot(n,v))*spot*1.15/(1.+far*far*.012);' +
     'c+=base*vec3(1.,.75,.4)*uFlash*max(0.,dot(n,v))*3./(1.+far*far*.25);' +
     'c+=base*pow(1.-max(0.,dot(n,v)),3.)*.25*(1.-uPanels);' +
-    'c=mix(c,vCol.rgb*1.25,vCol.a);c=mix(c,vec3(1.),uWhite);c=mix(c,vec3(.03,.025,.05),(1.-exp(-far*far*.0009))*(1.-vCol.a*.5));gl_FragColor=vec4(pow(c,vec3(.85)),uAlpha);}';
+    'c=mix(c,vCol.rgb*1.25,vCol.a);c=mix(c,vec3(1.),vWhite);c=mix(c,vec3(.03,.025,.05),(1.-exp(-far*far*.0009))*(1.-vCol.a*.5));gl_FragColor=vec4(pow(c,vec3(.85)),uAlpha);}';
 
   function shapes() {
     var out = {}, v;
@@ -660,14 +664,20 @@
     });
     out.box = v;
     v = [];
-    var A = 16, B = 10, i, j;
+    // a ball, and one with fewer sides for far away
+    var A, B, i, j;
     function s(i, j) { var a = i / A * 2 * Math.PI, b = j / B * Math.PI; return [Math.sin(b) * Math.cos(a) / 2, Math.cos(b) / 2, Math.sin(b) * Math.sin(a) / 2]; }
-    for (i = 0; i < A; i++) for (j = 0; j < B; j++) {
-      var a = s(i, j), b = s(i + 1, j), c = s(i + 1, j + 1), d = s(i, j + 1);
-      tri(a, b, c, a, b, c);
-      tri(a, c, d, a, c, d);
-    }
-    out.ball = v;
+    [['ball', 16, 10], ['far', 10, 7]].forEach(function (k) {
+      v = [];
+      A = k[1];
+      B = k[2];
+      for (i = 0; i < A; i++) for (j = 0; j < B; j++) {
+        var a = s(i, j), b = s(i + 1, j), c = s(i + 1, j + 1), d = s(i, j + 1);
+        if (j) tri(a, b, c, a, b, c);               // at the top and the bottom one of the two is flat
+        if (j < B - 1) tri(a, c, d, a, c, d);
+      }
+      out[k[0]] = v;
+    });
     // a tube, and a cone with its point up
     [['tube', 0.5], ['cone', 0]].forEach(function (k) {
       v = [];
@@ -698,31 +708,51 @@
     var prog = gl.createProgram();
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERTEX));
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT));
-    ['aPos', 'aNor', 'aCol'].forEach(function (n, i) { gl.bindAttribLocation(prog, i, n); });
+    ['aPos', 'aNor', 'aCol', 'aX', 'aY', 'aZ', 'aSize'].forEach(function (n, i) { gl.bindAttribLocation(prog, i, n); });
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
     var u = {};
-    ['uView', 'uModel', 'uSize', 'uEye', 'uAim', 'uFlash', 'uAlpha', 'uWhite', 'uPanels', 'uTime', 'uLight', 'uTint'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
+    ['uView', 'uEye', 'uAim', 'uFlash', 'uAlpha', 'uPanels', 'uLight', 'uTint'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
     gl.enable(gl.DEPTH_TEST);
+    gl.uniform1f(u.uAlpha, 1);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.enableVertexAttribArray(0);
     gl.enableVertexAttribArray(1);
-    var meshes = {}, raw = shapes(), bound = null, one = place(0, 0, 0);
-    Object.keys(raw).forEach(function (k) { meshes[k] = { buffer: buffer(raw[k]), n: raw[k].length / 6, stride: 24 }; });
+    var meshes = {}, raw = shapes(), many = gl.getExtension('ANGLE_instanced_arrays'), dynamic = gl.createBuffer(), alpha = 1, white = 0, waiting = '';
+    Object.keys(raw).forEach(function (k) { meshes[k] = { buffer: buffer(raw[k]), n: raw[k].length / 6, list: new Float32Array(20 * 64), used: 0 }; });
     function buffer(data) {
       var b = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
       return b;
     }
-    function bind(m) {
-      if (bound === m) return;
-      bound = m;
+    function bind(m, stride) {
       gl.bindBuffer(gl.ARRAY_BUFFER, m.buffer);
-      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, m.stride, 0);
-      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, m.stride, 12);
-      if (m.stride === 40) { gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24); } else gl.disableVertexAttribArray(2);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+    }
+    // parts aren't drawn one by one: they wait in a list for each shape, and a whole list is drawn at once.
+    // That's a few calls for a room full of aliens instead of hundreds
+    function flush() { for (var k in meshes) if (meshes[k].used) drawList(meshes[k]); waiting = ''; }
+    function drawList(m) {
+      var i, n = m.used / 20, l = m.list;
+      bind(m, 24);
+      if (many) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, dynamic);
+        gl.bufferData(gl.ARRAY_BUFFER, l.subarray(0, m.used), gl.STREAM_DRAW);
+        for (i = 0; i < 5; i++) {
+          gl.enableVertexAttribArray(2 + i);
+          gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 80, i * 16);
+          many.vertexAttribDivisorANGLE(2 + i, 1);
+        }
+        many.drawArraysInstancedANGLE(gl.TRIANGLES, 0, m.n, n);
+        for (i = 0; i < 5; i++) { many.vertexAttribDivisorANGLE(2 + i, 0); gl.disableVertexAttribArray(2 + i); }
+      } else for (var at = 0; at < m.used; at += 20) {
+        for (i = 0; i < 5; i++) gl.vertexAttrib4f(2 + i, l[at + i * 4], l[at + i * 4 + 1], l[at + i * 4 + 2], l[at + i * 4 + 3]);
+        gl.drawArrays(gl.TRIANGLES, 0, m.n);
+      }
+      m.used = 0;
     }
     // everything that never moves goes into one mesh per room
     function bake(list) {
@@ -734,11 +764,12 @@
             m[i + 3] / Math.max(0.01, size[0]), m[i + 4] / Math.max(0.01, size[1]), m[i + 5] / Math.max(0.01, size[2]), c[0], c[1], c[2], p[8]);
         }
       });
-      return { buffer: buffer(v), n: v.length / 10, stride: 40 };
+      return { buffer: buffer(v), n: v.length / 10 };
     }
     var P = {
-      gl: gl, u: u, bake: bake,
-      begin: function (view, eye, aim, flash, lights, time) {
+      bake: bake, flush: flush,
+      coarse: false,           // far away: rounder than anybody can see isn't needed
+      begin: function (view, eye, aim, flash, lights) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0.02, 0.015, 0.035, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -746,7 +777,6 @@
         gl.uniform3f(u.uEye, eye.x, eye.y, eye.z);
         gl.uniform3f(u.uAim, aim.x, aim.y, aim.z);
         gl.uniform1f(u.uFlash, flash);
-        gl.uniform1f(u.uTime, time);
         var a = new Float32Array(24), b = new Float32Array(18);
         for (var i = 0; i < 6; i++) {
           var l = lights[i] || { x: 0, y: -99, z: 0, far: 1, color: [0, 0, 0] };
@@ -755,29 +785,43 @@
         }
         gl.uniform4fv(u.uLight, a);
         gl.uniform3fv(u.uTint, b);
+        P.coarse = false;
         P.look(1, 0);
       },
-      look: function (alpha, white) {
+      look: function (see, pale) {
+        white = pale;
+        if (see === alpha) return;
+        flush();
+        alpha = see;
         gl.uniform1f(u.uAlpha, alpha);
-        gl.uniform1f(u.uWhite, white);
         if (alpha < 1) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
         gl.depthMask(alpha >= 1);
       },
       still: function (mesh) {
-        bind(mesh);
+        flush();
+        bind(mesh, 40);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
+        gl.vertexAttrib4f(3, 1, 0, 0, 0);
+        gl.vertexAttrib4f(4, 0, 1, 0, 0);
+        gl.vertexAttrib4f(5, 0, 0, 1, 0);
+        gl.vertexAttrib4f(6, 1, 1, 1, 0);
         gl.uniform1f(u.uPanels, 1);
-        gl.uniformMatrix4fv(u.uModel, false, one);
-        gl.uniform3f(u.uSize, 1, 1, 1);
         gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
         gl.uniform1f(u.uPanels, 0);
+        gl.disableVertexAttribArray(2);
       },
       part: function (shape, m, w, h, d, c, glow) {
-        var mesh = meshes[shape];
-        bind(mesh);
-        gl.vertexAttrib4f(2, c[0], c[1], c[2], glow || 0);
-        gl.uniformMatrix4fv(u.uModel, false, m);
-        gl.uniform3f(u.uSize, w, h, d);
-        gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
+        if (P.coarse && shape === 'ball') shape = 'far';
+        if (alpha < 1 && waiting !== shape) { flush(); waiting = shape; }          // see-through things have to stay in order
+        var mesh = meshes[shape], l = mesh.list, i = mesh.used;
+        if (i === l.length) { l = new Float32Array(i * 2); l.set(mesh.list); mesh.list = l; }
+        l[i] = c[0]; l[i + 1] = c[1]; l[i + 2] = c[2]; l[i + 3] = glow || 0;
+        l[i + 4] = m[0]; l[i + 5] = m[1]; l[i + 6] = m[2]; l[i + 7] = m[12];
+        l[i + 8] = m[4]; l[i + 9] = m[5]; l[i + 10] = m[6]; l[i + 11] = m[13];
+        l[i + 12] = m[8]; l[i + 13] = m[9]; l[i + 14] = m[10]; l[i + 15] = m[14];
+        l[i + 16] = w; l[i + 17] = h; l[i + 18] = d; l[i + 19] = white;
+        mesh.used = i + 20;
       },
       // from one point to another
       line: function (shape, a, b, w, c, glow) {
@@ -785,7 +829,7 @@
         if (len < 0.01) return;
         P.part(shape, place((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, Math.atan2(x, z), -Math.asin(y / len)), w, w, len, c, glow);
       },
-      nearer: function () { gl.clear(gl.DEPTH_BUFFER_BIT); },
+      nearer: function () { flush(); gl.clear(gl.DEPTH_BUFFER_BIT); },
       free: function () { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
     };
     return P;
@@ -941,6 +985,7 @@
     for (var i = 0; i < SET.lives; i++) lives.appendChild(document.createElement('i'));
     $('.ex-boss b').textContent = BOSS.name;
 
+    var quality = 1, settled = false, pace = { time: 0, frames: 0, before: 0, quality: 1 };          // see keepUp
     var P = null, G, meshes, mode = 'setup', keys = {}, trigger = 0, jump = 0, closed = false, last = 0, frame = 0, drag = false, lockedAt = 0;
     var dip = 0, kick = 0, flash = 0, shake = 0, tipFor = 0, bits = [], tracers = [], result = null, endWait = 0, use = false, blackness = 0, voice = 2, stick = null, look = null, stickAt = { x: 0, z: 0 };
     try { P = painter(canvas); } catch (e) { console.warn('The Explorer can\'t draw:', e); }
@@ -1166,9 +1211,27 @@
 
     /* ---------------- drawing one picture ---------------- */
     function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);
+      var dpr = Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5) * quality;
       canvas.width = Math.round(window.innerWidth * dpr);
       canvas.height = Math.round(window.innerHeight * dpr);
+    }
+    // a computer that can't keep up gets a less sharp picture, in steps. Only if that really makes it quicker
+    function keepUp(dt) {
+      if (settled || mode !== 'playing' || !dt || dt >= 0.1) return;
+      pace.time += dt;
+      if (++pace.frames < 50) return;
+      var each = pace.time / pace.frames;
+      pace.time = pace.frames = 0;
+      if (pace.before) {
+        if (each > pace.before * 0.92) { quality = pace.quality; settled = true; resize(); return; }        // it was something else
+        pace.before = 0;
+      }
+      if (each < 1 / 52) return;
+      if (quality < 0.6) { settled = true; return; }
+      pace.before = each;
+      pace.quality = quality;
+      quality *= 0.82;
+      resize();
     }
     function camera() {
       var bob = G.moving > 0.3 ? Math.min(1, G.moving / 5) : 0, s = shake * 0.05, fallen = G.over === 'dead' ? Math.min(1, (3 - endWait) * 1.6) : 0;
@@ -1183,11 +1246,10 @@
     }
     function draw() {
       if (!P || !G) return;
-      var c = camera(), r = G.room, time = G.time;
+      var c = camera(), r = G.room, time = G.time, here = G.ship.rooms[r], to = G.aim();
       var lights = G.ship.lights.slice().sort(function (a, b) { return Math.abs(a.z - G.z) - Math.abs(b.z - G.z); }).slice(0, 5);
       if (G.boss && G.boss.mode === 'beam' && G.boss.end) lights.unshift({ x: G.boss.end.x, y: 1, z: G.boss.end.z - 0.4, color: [2, 0.5, 0.4], far: 11 });
-      P.begin(c.view, c.eye, G.aim(), flash * 0.8, lights, time);
-      for (var k = Math.max(0, r - 1); k <= Math.min(meshes.length - 1, r + 1); k++) P.still(meshes[k]);
+      P.begin(c.view, c.eye, G.aim(), flash * 0.8, lights);
       // the doors slide up. Red means there's still something alive in here
       G.ship.rooms.forEach(function (room, n) {
         var d = room.door;
@@ -1198,8 +1260,14 @@
         P.part('box', place(0, 1.55 + up, room.z1 + 0.2), 2.3, 0.12, 0.32, color, 1);
         P.part('box', place(0, DOOR_HIGH + 0.45, room.z1 - 0.05), 1.2, 0.2, 0.1, color, 1);
       });
-      if (G.ship.rooms[r].shut) P.part('box', place(0, DOOR_HIGH / 2, G.ship.rooms[r].z0 - 0.2), DOOR * 2, DOOR_HIGH, 0.25, [0.25, 0.12, 0.12]);
-      G.aliens.forEach(function (a) { if (a.state !== 'digging') drawAlien(P, G, a); });
+      if (here.shut) P.part('box', place(0, DOOR_HIGH / 2, here.z0 - 0.2), DOOR * 2, DOOR_HIGH, 0.25, [0.25, 0.12, 0.12]);
+      G.aliens.forEach(function (a) {
+        var x = a.x - c.eye.x, y = a.y + a.size - c.eye.y, z = a.z - c.eye.z;
+        if (a.state === 'digging' || here.shut && a.z < here.z0 - 1 || x * to.x + y * to.y + z * to.z < -2.5 * a.size) return;      // behind a door, or behind them
+        P.coarse = x * x + y * y + z * z > 120;
+        drawAlien(P, G, a);
+      });
+      P.coarse = false;
       if (G.boss) drawBoss(P, G, time);
       P.look(1, 0);
       // health packs: a white box with a green cross on every side
@@ -1214,6 +1282,11 @@
         P.part('box', box, 0.1, 0.42, 0.3, green, 0.9);
       });
       bits.forEach(function (b) { P.part('box', place(b.x, b.y, b.z, b.life * 9, b.life * 7), b.size, b.size, b.size, b.color, 0.75); });
+
+      // the ship itself, from close to far. A room behind a shut door isn't there
+      P.still(meshes[r]);
+      if (meshes[r + 1] && here.door.open) P.still(meshes[r + 1]);
+      if (r && !here.shut) P.still(meshes[r - 1]);
 
       // see-through things last: shadows, beams, the flash
       P.look(0.35 + 0.1 * Math.sin(time * 4), 0);
@@ -1249,7 +1322,7 @@
       var muzzle = mul(gun, place(0, 0.045, 0.25)), mz = { x: muzzle[12], y: muzzle[13], z: muzzle[14] };
       P.look(0.6, 0);
       tracers.forEach(function (t) { P.line('box', mz, t.to, 0.02, [1, 0.9, 0.5], 1); });
-      if (G.over === 'dead') return;
+      if (G.over === 'dead') return P.flush();
 
       P.nearer();
       P.look(1, 0);
@@ -1267,6 +1340,7 @@
       part('ball', 0.02, -0.1, -0.14, 0.085, 0.085, 0.3, [0.55, 0.1, 0.09], 0, 0.45);
       if (flash > 0.35) { P.look(flash * 0.9, 0); P.part('ball', muzzle, 0.09 * flash, 0.09 * flash, 0.16 * flash, [1, 0.85, 0.4], 1); }
       P.look(1, 0);
+      P.flush();
     }
 
     /* ---------------- the loop ---------------- */
@@ -1276,6 +1350,7 @@
       var dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       if (mode === 'playing') advance(dt);
+      keepUp(dt);
       if (G && mode !== 'won') draw();
     }
     function advance(dt) {
@@ -1318,27 +1393,38 @@
         if (endWait <= 0) close();
       }
     }
-    function setText(e, words) { if (e.textContent !== String(words)) e.textContent = words; }
+    var parts = {}, seen = new Map();
+    function piece(s) { return parts[s] || (parts[s] = $(s)); }
+    // only touches the page when something is different from the last picture
+    function set(e, what, value) {
+      var was = seen.get(e);
+      if (!was) seen.set(e, was = {});
+      if (was[what] === value) return;
+      was[what] = value;
+      if (what === 'text') e.textContent = value; else if (what === 'hidden') e.hidden = value; else e.style[what] = value;
+    }
+    function fade(e, least, by) { var now = +e.style.opacity; if (now !== least) e.style.opacity = Math.max(least, now - by); }
     function hud(dt) {
       var r = G.ship.rooms[G.room], left = G.left(), all = G.ship.rooms.length;
-      setText($('.ex-room b'), r.name);
-      setText($('.ex-room span'), 'Room ' + (G.room + 1) + ' of ' + all + (r.state === 'fighting' && !r.boss ? ' \u00b7 ' + fill(WORDS.left, { n: left }) : ''));
-      setText($('.ex-ammo b'), G.reloading > 0 ? '\u2026' : G.ammo);
+      set(piece('.ex-room b'), 'text', r.name);
+      set(piece('.ex-room span'), 'text', 'Room ' + (G.room + 1) + ' of ' + all + (r.state === 'fighting' && !r.boss ? ' \u00b7 ' + fill(WORDS.left, { n: left }) : ''));
+      set(piece('.ex-ammo b'), 'text', G.reloading > 0 ? '\u2026' : G.ammo);
       // right under the crosshair, whatever else is being said
-      $('.ex-reloading').hidden = !(G.reloading > 0) || !!G.over;
-      setText($('.ex-reloading b'), WORDS.reloading);
-      $('.ex-reloading i').style.transform = 'scaleX(' + clamp(1 - G.reloading / SET.reloadSeconds, 0, 1) + ')';
-      $('.ex-ammo').classList.toggle('is-low', G.ammo < 6);
+      set(piece('.ex-reloading'), 'hidden', !(G.reloading > 0) || !!G.over);
+      set(piece('.ex-reloading b'), 'text', WORDS.reloading);
+      set(piece('.ex-reloading i'), 'transform', 'scaleX(' + clamp(1 - G.reloading / SET.reloadSeconds, 0, 1) + ')');
+      piece('.ex-ammo').classList.toggle('is-low', G.ammo < 6);
       Array.prototype.forEach.call(lives.children, function (l, n) { l.classList.toggle('is-gone', n >= G.lives); });
-      hurtEl.style.opacity = Math.max(G.lives < 2 ? 0.35 : 0, hurtEl.style.opacity - dt * 1.5);
-      mark.style.opacity = Math.max(0, mark.style.opacity - dt * 6);
-      var b = G.boss, bar = $('.ex-boss');
-      bar.hidden = !b || !b.awake;
-      if (b) $('.ex-boss i').style.transform = 'scaleX(' + b.health / BOSS.health + ')';
+      fade(hurtEl, G.lives < 2 ? 0.35 : 0, dt * 1.5);
+      fade(mark, 0, dt * 6);
+      var b = G.boss, bar = piece('.ex-boss');
+      set(bar, 'hidden', !b || !b.awake);
+      if (b) set(piece('.ex-boss i'), 'transform', 'scaleX(' + b.health / BOSS.health + ')');
       tipFor -= dt;
       if (tipFor > 0 || G.over) return;
       tip.classList.remove('is-loud');
-      setText(tip, G.door() ? (touch ? WORDS.openDoorTouch : WORDS.openDoor) : G.fullPack ? WORDS.packFull : drag ? WORDS.noMouse : G.ammo < 6 && !touch && !G.reloading ? WORDS.reload : '');
+      var words = G.door() ? (touch ? WORDS.openDoorTouch : WORDS.openDoor) : G.fullPack ? WORDS.packFull : drag ? WORDS.noMouse : G.ammo < 6 && !touch && !G.reloading ? WORDS.reload : '';
+      if (tip.textContent !== words) tip.textContent = words;
     }
 
     /* ---------------- leaving ---------------- */

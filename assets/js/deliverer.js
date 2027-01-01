@@ -112,6 +112,7 @@
       setTimeout(VAULT.changed);
     }
     var golden = VAULT.state().goldenPizzas;
+    setText(ui.pizzas, fmt(VAULT.state().pizzas));
     setText(ui.golden, fmt(golden) + ' golden pizzas');
     ui.buys.forEach(function (b) { b.btn.setAttribute('aria-disabled', golden < b.cost); });
     ui.shelves.forEach(function (s) { s.btn.classList.toggle('has-new', golden >= s.cost); });
@@ -126,9 +127,12 @@
     // always on screen: the money. The button that starts it all goes under the bag and the inventory
     var page = el('div', 'tr-in dl-page'), top = el('header', 'tr-top'), money = el('div', 'tr-money'), purse = el('span');
     page.dataset.view = view;
+    ui.pizzas = el('span');
     ui.golden = el('span');
+    var baked = el('span');
+    baked.append(pic('../pizza'), ui.pizzas);
     purse.append(pic('golden'), ui.golden);
-    money.append(purse);
+    money.append(baked, purse);
     var go = button('tr-gold dl-go', d.run ? WORDS.resume : WORDS.deliver, deliver);
     go.dataset.k = 'go';
     go.setAttribute('aria-disabled', !who && !d.run);
@@ -376,17 +380,20 @@
 
   /* ---------------- the map, small: one dot per square ---------------- */
   var GROUND = { '#': '#6d655c', t: '#24482c', f: '#4a7340', '.': '#35603a' };
+  // a color like #rrggbb the way canvases store it
+  function dot(hex) {
+    if (!dots[hex]) dots[hex] = new Uint32Array(new Uint8ClampedArray([1, 3, 5].map(function (n) { return parseInt(hex.substr(n, 2), 16); }).concat(255)).buffer)[0];
+    return dots[hex];
+  }
+  var dots = {}, ground = new Uint32Array(SIZE * SIZE);
+  for (var spot = 0; spot < ground.length; spot++) ground[spot] = dot(GROUND[RULES.tile(spot % SIZE, Math.floor(spot / SIZE))] || GROUND['#']);
   function drawSmall(canvas, seen, places, at, paths) {
     canvas.width = canvas.height = SIZE;
     var g = canvas.getContext('2d');
-    g.fillStyle = '#0d0b12';
-    g.fillRect(0, 0, SIZE, SIZE);
-    for (var i = 0; i < seen.length; i++) {
-      if (!seen[i]) continue;
-      var letter = RULES.tile(i % SIZE, Math.floor(i / SIZE));
-      g.fillStyle = paths[i] ? '#a9d8a0' : GROUND[letter] || GROUND['#'];
-      g.fillRect(i % SIZE, Math.floor(i / SIZE), 1, 1);
-    }
+    // all the dots in one go: one by one is slow once most of the map is explored
+    var dots = g.createImageData(SIZE, SIZE), to = new Uint32Array(dots.data.buffer);
+    for (var i = 0; i < seen.length; i++) to[i] = !seen[i] ? dot('#0d0b12') : paths[i] ? dot('#a9d8a0') : ground[i];
+    g.putImageData(dots, 0, 0);
     Object.keys(RULES.places).forEach(function (k) {
       var p = RULES.places[k];
       if (!seen[p.y * SIZE + p.x]) return;
@@ -416,8 +423,13 @@
     }
     return pictures[id];
   }
+  // canvas pixels for every pixel of the page. A bit fewer than the screen has, because nobody notices on a map
+  function sharpness() {
+    var screen = window.devicePixelRatio || 1;
+    return Math.max(Math.min(1, screen), Math.min(1.5, screen * SET.mapSharpness / 100));
+  }
   // the map is only drawn again when something on it changed. This says that something did
-  function redraw() { if (T) T.drawn = ''; }
+  function redraw() { if (T) T.drawn = T.land = ''; }
   if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
 
   // loads the map's pictures and draws one of everything where nobody sees it, while The Deliverer's tab is open.
@@ -428,7 +440,7 @@
     warm = true;
     var all = ['home', 'dungeon'].concat(SET.places.map(function (p) { return p.id; })).map(picture);
     Promise.all(all.map(function (img) { return img.decode().catch(function () { /* drawn without it */ }); })).then(function () {
-      var c = el('canvas'), g = c.getContext('2d'), size = 72, dpr = window.devicePixelRatio || 1;
+      var c = el('canvas'), g = c.getContext('2d'), size = 72, dpr = sharpness();
       c.width = c.height = Math.round(size * 2 * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // also a bit to the side: on a zoomed in screen that's between two pixels, which is drawn in another way
@@ -446,8 +458,12 @@
     box.setAttribute('aria-label', WORDS.title);
     T = {
       box: box, canvas: el('canvas', 'dl-field'), seen: RULES.readMap(run.map), paths: RULES.readMap(run.paths), cam: { x: run.x, y: run.y },
-      held: [], wait: 0, last: performance.now(), due: 0, drawn: '', scene: null, over: false
+      held: [], wait: 0, last: performance.now(), due: 0, drawn: '', land: '', sheet: el('canvas'), scene: null, over: false
     };
+    // nobody sees the home screen until they're back. closeTrip makes it again
+    ui = null;
+    drawn = '';
+    place.replaceChildren();
     T.hero = el('div', 'dl-hero');
     var hud = el('div', 'dl-hud');
     T.gauges = {};
@@ -497,7 +513,7 @@
     if (T.hero.dataset.worn === key) return;
     T.hero.dataset.worn = key;
     var body = el('img');
-    body.src = 'assets/pizza/mascots/' + run.who + '.svg#still';
+    body.src = 'assets/pizza/mascots/' + run.who + '.svg';
     body.alt = '';
     T.hero.replaceChildren(body);
     function wear(item, className) { var i = art(item.id); i.className = className; T.hero.append(i); }
@@ -626,11 +642,9 @@
   function frame(now) {
     if (!T) return;
     T.frame = requestAnimationFrame(frame);
-    // the map moves at most 60 times a second, also on faster screens
-    if (!T.scene) {
-      if (now < T.due - 4) return;
-      T.due = Math.max(now, T.due + 1000 / 60);
-    }
+    // at most 60 times a second, also on faster screens
+    if (now < T.due - 4) return;
+    T.due = Math.max(now, T.due + 1000 / 60);
     var ms = Math.min(100, now - T.last), run = D().run;        // a hidden page doesn't count
     T.last = now;
     if (!run && !T.over) return closeTrip();                    // ended in another window
@@ -651,26 +665,45 @@
   }
 
   function drawField(run) {
-    var c = T.canvas, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
+    var c = T.canvas, w = c.clientWidth, h = c.clientHeight, dpr = sharpness();
     var size = Math.max(44, Math.min(72, Math.round(Math.min(w, h) / 9)));
     // the mascot stays in the middle and the world moves
     var left = Math.round(w / 2 - (T.cam.x + 0.5) * size), top = Math.round(h / 2 - (T.cam.y + 0.5) * size);
     var key = [left, top, w, h, dpr].join();
-    if (key === T.drawn && run === T.drawnRun) return;        // it would look exactly the same
+    if (run !== T.drawnRun) redraw();
+    if (key === T.drawn) return;        // it would look exactly the same
     T.drawn = key;
     T.drawnRun = run;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     var g = c.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#0d0b12';
-    g.fillRect(0, 0, w, h);
     // exactly the square they're on: rounded the same way as the squares below
     T.hero.style.width = T.hero.style.height = size + 'px';
     T.hero.style.left = Math.round(w / 2 - size / 2) + 'px';
     T.hero.style.top = Math.round(h / 2 - size / 2) + 'px';
-    var x0 = Math.floor(-left / size), y0 = Math.floor(-top / size), here = [];
-    for (var y = y0; y <= y0 + h / size + 1; y++) for (var x = x0; x <= x0 + w / size + 1; x++) {
-      var letter = RULES.tile(x, y), px = left + x * size, py = top + y * size;
+    // the squares are drawn on a sheet a bit bigger than the screen, and that one slides along. Only when it runs out,
+    // or something on it changed, is it drawn again: about once a step
+    var x0 = Math.floor(-left / size), y0 = Math.floor(-top / size), wide = Math.ceil(w / size) + 1, high = Math.ceil(h / size) + 1;
+    var land = [size, w, h, dpr].join(), s = T.sheet;
+    if (land !== T.land || x0 < T.x0 || y0 < T.y0 || x0 > T.x0 + 2 || y0 > T.y0 + 2) {
+      T.land = land;
+      T.x0 = x0 - 1;
+      T.y0 = y0 - 1;
+      drawLand(run, s, T.x0, T.y0, wide + 2, high + 2, size, dpr);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#0d0b12';
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(s, Math.round((left + T.x0 * size) * dpr), Math.round((top + T.y0 * size) * dpr));
+  }
+  // wide by high squares of the map, with x0, y0 in the corner
+  function drawLand(run, c, x0, y0, wide, high, size, dpr) {
+    var w = Math.ceil(wide * size * dpr), h = Math.ceil(high * size * dpr), g = c.getContext('2d'), here = [];
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (var y = y0; y < y0 + high; y++) for (var x = x0; x < x0 + wide; x++) {
+      var letter = RULES.tile(x, y), px = (x - x0) * size, py = (y - y0) * size;
       if (!letter) continue;
       if (!T.seen[y * SIZE + x]) {
         g.fillStyle = (x + y) % 2 ? '#15121c' : '#181521';
@@ -858,7 +891,7 @@
   // what happened right before the battle
   function meet() {
     var run = D().run, place = where(run), enemy = RULES.enemyAt(place, run.places[place.key] || 0);
-    var scene = openScene('dl-meet'), who = pic('deliverer/enemy-' + enemy.id);
+    var scene = openScene('dl-meet'), who = pic('deliverer/enemy-' + enemy.id, 'is-creepy');
     var line = enemy.intro[Math.floor(Math.random() * enemy.intro.length)], shown = 0;
     var story = el('p', 'dl-story', line);
     story.setAttribute('role', 'status');
@@ -895,6 +928,7 @@
     }
     var you = side('dl-you', who.name, 'mascots/' + who.id), them = side('dl-them', enemy.name, 'deliverer/enemy-' + enemy.id);
     VAULT.dance(you.img, who.id);
+    them.img.className = 'is-creepy';
     var arena = el('div', 'dl-arena');
     arena.append(you.box, them.box);
 
@@ -941,7 +975,7 @@
     }
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function lunge(img, way) {
-      if (!still) img.animate([{ transform: 'none' }, { transform: 'translateX(' + way * 2.5 + 'rem)' }, { transform: 'none' }], { duration: 220 });
+      if (!still) img.animate([{ transform: 'none' }, { transform: 'translateX(' + way * 2.5 + 'rem)' }, { transform: 'none' }], { duration: 220, composite: 'add' });       // on top of how they already move
     }
     function heal(n) {
       run.hp = Math.min(most, run.hp + n);

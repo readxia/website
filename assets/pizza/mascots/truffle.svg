@@ -1,19 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 300 460">
-<style>
-.all, .l, .r { animation: 0.5s ease-in-out -0.17s infinite alternate; }
-.all { animation-name: bounce; }
-.l { transform-origin: 150px 190px; animation-name: left; }
-.r { transform-origin: 150px 190px; animation-name: right; }
-@keyframes bounce { to { transform: translateY(-14px); } }
-@keyframes left { to { transform: rotate(38deg); } }
-@keyframes right { to { transform: rotate(-38deg); } }
-#still:target * { animation: none; }
-@media (prefers-reduced-motion: reduce) { * { animation: none; } }
-</style>
-<g class="all" fill="none" stroke="#a77bff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 460">
+<g fill="none" stroke="#a77bff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="150" cy="100" r="46"/>
 <path d="M150 146V292M150 292L100 420M150 292L200 420"/>
-<path class="l" d="M150 190L72 262"/>
-<path class="r" d="M150 190L228 262"/>
+<path d="M150 190L72 262"/>
+<path d="M150 190L228 262"/>
 </g>
 </svg>
