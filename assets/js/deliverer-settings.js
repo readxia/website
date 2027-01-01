@@ -15,6 +15,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
   /* ---------------- the trip ---------------- */
   gas: 10,                 // how much a mascot carries without any buckets or bags. A step uses 1 of each
   pizzas: 10,
+  pathSaves: 50,           // % less gas and pizzas that walking on a safe path takes
   sight: 2,                // how many squares around the mascot are revealed
   stepEvery: 130,          // ms between steps while an arrow key is held
   mapSharpness: 80,        // % of the screen's own sharpness the map is drawn in. Lower is quicker and blurrier
@@ -566,6 +567,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     resting: "Resting...",
     restingAbout: "The lights are on and it smells normal in here.",
     havenUsed: "Nobody opens the door again this delivery.",
+    pathAbout: "Walking on safe paths takes {n}% less gas and pizzas.",
     havenLater: "They need a while to clean up. You can rest here from your next delivery on.",
     lowSteps: "The nearest place to rest is {n} steps away. You have {left}.",
     enter: "Ring the doorbell",

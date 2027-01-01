@@ -586,8 +586,9 @@
     run.y = y;
     run.steps++;
     run.quiet++;
-    run.gas = Math.max(0, run.gas - 1);
-    if (run.pizzas) {               // walking eats one too, and half of it helps
+    var costs = RULES.costly(run, T.paths);
+    if (costs) run.gas = Math.max(0, run.gas - 1);
+    if (costs && run.pizzas) {      // walking eats one too, and half of it helps
       run.pizzas--;
       run.hp = Math.min(RULES.maxHealth(person(run.who), run.bag), run.hp + RULES.walkHeals(D()));
     }
@@ -1104,7 +1105,7 @@
       run = D().run;
       var box = scene.box, found = el('div', 'dl-list');
       box.replaceChildren(el('h2', '', safe ? fill(WORDS.cleared, { place: place.kind.name }) : title || place.kind.name));
-      if (safe) box.append(el('p', '', WORDS.havenLater));
+      if (safe) box.append(el('p', '', WORDS.havenLater), el('p', '', fill(WORDS.pathAbout, { n: SET.pathSaves })));
       if (safe && place.dungeon) box.append(art('black-matter'), el('p', 'tr-power', WORDS.foundBlack));
       if (golden) box.append(el('p', 'tr-power', '+' + fmt(golden) + ' golden pizzas'));
       run.found.forEach(function (id, i) {

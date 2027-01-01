@@ -73,6 +73,13 @@
   }
 
   /* ---------------- between places ---------------- */
+  // whether the step to where they are now uses up gas and a pizza. On a safe path only some do: run.tired counts up to 100
+  function costly(run, paths) {
+    run.tired += paths[run.y * SIZE + run.x] ? 100 - SET.pathSaves : 100;
+    if (run.tired < 100) return false;
+    run.tired -= 100;
+    return true;
+  }
   // whether somebody comes out of the dark with this step
   function meets(run, paths, random) {
     var away = steps(run, home);
@@ -364,7 +371,7 @@
         who: r.who, x: whole(r.x, SIZE - 1), y: whole(r.y, SIZE - 1), steps: whole(r.steps, 1e9), bag: bag,
         gas: whole(r.gas, maxGas(d)), pizzas: whole(r.pizzas, maxPizzas(d)), hp: Math.max(1, whole(r.hp, 9999)),
         golden: whole(r.golden, 1e9), map: writeMap(readMap(r.map)), places: cleanPlaces(r.places), black: cleanBlack(r.black),
-        at: at, paths: '', used: {}, quiet: whole(r.quiet, 1e9), wild: null,
+        at: at, paths: '', used: {}, quiet: whole(r.quiet, 1e9), tired: whole(r.tired, 99), wild: null,
         // found, but not picked up yet
         found: (Array.isArray(r.found) ? r.found : []).filter(function (id) { return ITEMS[id]; })
       };
@@ -385,6 +392,7 @@
       at: null, found: [],                  // at: the place they're at the door of, or in
       paths: writeMap(pave(d.places, readMap(d.paths))),
       used: {},                             // the safe havens they already rested in
+      tired: 0,                             // see costly
       quiet: 0, wild: null                  // steps since somebody came out of the dark, and who's there now
     };
     return d.run;
@@ -415,7 +423,7 @@
   window.PIZZA_DELIVERY = {
     SIZE: SIZE, home: home, items: ITEMS, places: PLACES,
     tile: tile, key: key, steps: steps, enemyAt: enemyAt, tierAt: tierAt,
-    meets: meets, wildAt: wildAt, pave: pave, eatHeals: eatHeals, walkHeals: walkHeals, fists: fists, shown: shown,
+    meets: meets, costly: costly, wildAt: wildAt, pave: pave, eatHeals: eatHeals, walkHeals: walkHeals, fists: fists, shown: shown,
     readMap: readMap, writeMap: writeMap, look: look,
     weight: weight, maxGas: maxGas, maxPizzas: maxPizzas, maxEats: maxEats, leveled: leveled, boosted: boosted, finds: finds, perks: PERKS, usePerk: usePerk, weapons: weapons, having: having, maxHealth: maxHealth,
     wares: wares, gear: GEAR,
