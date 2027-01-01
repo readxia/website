@@ -80,13 +80,13 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
 
   /* ---------------- backpacks: how much weight you can carry. Kept forever, even if you don't make it ---------------- */
   backpacks: [
-    { name: "Just pockets", carries: 10, cost: 0 },
-    { name: "School backpack", carries: 16, cost: 6000 },
-    { name: "Hiking backpack", carries: 23, cost: 35_000 },
-    { name: "Delivery backpack", carries: 31, cost: 100_000 },
-    { name: "Bigger on the inside", carries: 40, cost: 240_000 },
-    { name: "Stolen shopping cart", carries: 50, cost: 500_000 },
-    { name: "Somebody else's van", carries: 60, cost: 1_000_000 }
+    { name: "Just pockets", carries: 13, cost: 0 },
+    { name: "School backpack", carries: 21, cost: 6000 },
+    { name: "Hiking backpack", carries: 30, cost: 35_000 },
+    { name: "Delivery backpack", carries: 40, cost: 100_000 },
+    { name: "Bigger on the inside", carries: 52, cost: 240_000 },
+    { name: "Stolen shopping cart", carries: 65, cost: 500_000 },
+    { name: "Somebody else's van", carries: 78, cost: 1_000_000 }
   ],
 
   /* ---------------- items ----------------
