@@ -250,6 +250,7 @@
     return {
       machine: 0, items: {}, pack: 0,       // pack: which backpack
       gear: { gas: 0, pizzas: 0, eats: 0, fists: 0 },     // which gas tank, pizza bag, stomach and fists, counted from 1
+      gearLine: 2,                          // which version of those lists the numbers are for, see clean
       perks: {},                            // how many of each permanent upgrade were used
       bought: {},                           // what was ever bought in the machine. It unlocks what comes after
       map: '', paths: '',                   // what's been seen, and the safe paths
@@ -331,7 +332,12 @@
     d.items = cleanBag(raw.items);
     d.pack = whole(raw.pack, SET.backpacks.length - 1);
     if (raw.gear) {
-      Object.keys(GEAR).forEach(function (what) { d.gear[what] = whole(raw.gear[what], GEAR[what].length); });
+      Object.keys(GEAR).forEach(function (what) {
+        var n = whole(raw.gear[what], 99);
+        // a save from before there was something new in between every two of these: still the same one they bought
+        if (n && raw.gearLine !== 2 && what !== 'eats') n = n * 2 - 1;
+        d.gear[what] = Math.min(n, GEAR[what].length);
+      });
       d.refund = whole(raw.refund, 1e9);
     } else tradeGear(d, raw);
     d.refund += payBack(raw.items) + payBack(raw.run && raw.run.bag);
