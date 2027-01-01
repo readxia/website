@@ -165,7 +165,7 @@
     if (d.run) {
       var on = person(d.run.who), away = RULES.steps(d.run, RULES.home), out = el('div', 'dl-panel dl-out');
       out.append(VAULT.dance(el('img'), on.id), el('p', '', fill(WORDS.out, { who: on.name, n: away + (away === 1 ? ' step' : ' steps') })));
-      left.append(out);
+      left.append(out, perkPanel(d));
     } else {
       var crew = el('div', 'dl-panel'), row = el('div', 'dl-crew');
       mine().forEach(function (p) {
@@ -178,8 +178,6 @@
         row.append(b);
       });
       crew.append(el('h3', '', who ? WORDS.who + ' ' + who.name + ' \u00b7 ' + window.PIZZA_SETTINGS.treasury.words.level.replace('{n}', VAULT.state().people[who.id]) : WORDS.who), row);
-      var perks = perkRow(d);
-      if (perks.firstChild) crew.append(perks);
       if (who) crew.append(statBars(who)); else crew.append(el('p', 'tr-quiet', WORDS.whoNone));
 
       var bag = el('div', 'dl-panel dl-bag'), home = el('div', 'dl-panel'), inBag = el('div', 'dl-rows'), atHome = el('div', 'dl-rows');
@@ -223,7 +221,7 @@
       home.append(el('h3', '', WORDS.inventory), atHome, el('p', 'tr-quiet', WORDS.packAbout));
       var pack = el('div', 'dl-pack');
       pack.append(bag, home);
-      left.append(crew, pack);
+      left.append(crew, perkPanel(d), pack);
     }
     left.append(go);
 
@@ -314,7 +312,7 @@
     if (!item.perk) b.append(el('small', '', 'weight ' + item.weight));
     return b;
   }
-  // the permanent upgrades, once any were used
+  // the permanent upgrades
   function perkWords(text, p, have) { return fill(text, { name: p.name, have: have, all: p.most, n: have * p.adds, stat: WORDS.statNames[p.stat] }); }
   function usePerk(p) {
     if (!RULES.usePerk(D(), p)) return say(perkWords(WORDS.perkFull, p, p.most));
@@ -322,16 +320,20 @@
     if (sound) sound.reward(false);
     VAULT.changed();
   }
-  function perkRow(d) {
-    var row = el('div', 'dl-perks');
+  // all of them, what one does, and how many were used. The ones they have none of yet are darker
+  function perkPanel(d) {
+    var panel = el('section', 'dl-panel'), head = el('h3', '', WORDS.perks), row = el('div', 'dl-perks');
+    head.append(' ', el('small', '', WORDS.perksAbout));
     RULES.perks.forEach(function (p) {
-      var have = d.perks[p.id], chip = el('span');
-      if (!have) return;
-      chip.title = perkWords(WORDS.perkTitle, p, have);
-      chip.append(art(p.id), el('b', '', have + ' / ' + p.most));
-      row.append(chip);
+      var have = d.perks[p.id] || 0, one = el('div', have ? '' : 'is-none'), text = el('span');
+      one.title = p.joke + (p.wild ? '. ' + WORDS.perkWild : '');
+      text.append(el('b', '', p.name), el('span', 'dl-does', fill(WORDS.perkEach, { n: p.adds, stat: WORDS.statNames[p.stat] })),
+        el('small', '', perkWords(WORDS.perkNow, p, have)));
+      one.append(art(p.id), text);
+      row.append(one);
     });
-    return row;
+    panel.append(head, row);
+    return panel;
   }
   function statBars(p) {
     var box = el('span', 'dl-stats'), healthiest = Math.max.apply(null, VAULT.people.map(function (o) { return o.best.health; }));
