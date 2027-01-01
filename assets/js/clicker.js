@@ -73,31 +73,32 @@
   VAULT.chests.forEach(function (chest) { addPeople([chest.limited], chest); });
   addPeople(VAULT.standard, null);
 
-  // the line under an upgrade's name saying what it does
+  // the line under an upgrade's name saying what it does. Bonuses of the same kind add up before they count, so those
+  // say +25%. Whatever really multiplies says 2\u00d7, and only discounts take their % off what's left
   function describe(u, name) {
     var out = [];
     if (u.times) out.push(name + ' bakes ' + u.times + '\u00d7 as fast');
-    if (u.times && !name) out[0] = 'Clicks are worth ' + u.times + '\u00d7 as much';
-    if (u.percent) out.push('Clicks also earn ' + u.percent + '% of your per second');
-    if (u.clickBoost) out.push('Clicks are worth ' + u.clickBoost + '% more');
-    if (u.combo) out.push('Clicking fast builds a combo, up to ' + u.combo + '% more');
-    if (u.pays) out.push(name + ' pays ' + u.pays + '% more');
+    if (u.times && !name) out[0] = 'Clicks are worth ' + u.times + '\u00d7 as much, apart from what they earn from your per second';
+    if (u.percent) out.push('Clicks also earn ' + u.percent + '% of your per second, before click bonuses');
+    if (u.clickBoost) out.push('Click bonus: +' + u.clickBoost + '%');
+    if (u.combo) out.push('Clicking fast builds a combo, up to +' + u.combo + '% after ' + SET.comboClicks + ' clicks');
+    if (u.pays) out.push(name + ' pays +' + u.pays + '%');
     if (u.golden) out.push(u.golden + ' golden pizzas for every ' + SET.treasury.goldenHits + ' hits in ' + name);
-    if (u.clickAdd) out.push('Each ' + name + ' adds ' + u.clickAdd + ' to every click');
-    if (u.clickPercent) out.push('Each ' + name + ' adds ' + u.clickPercent + '% of your per second to every click');
-    if (u.selfBoost) out.push('Each ' + name + ' makes all of them ' + u.selfBoost + '% faster');
-    if (u.boostAll) out.push('Each ' + name + ' makes every helper ' + u.boostAll + '% faster');
-    if (u.packBoost) out.push(name + ' gets ' + u.packBoost + '% faster for every 10 helpers you own');
+    if (u.clickAdd) out.push('Each ' + name + ' adds ' + u.clickAdd + ' to every click, before click bonuses');
+    if (u.clickPercent) out.push('Each ' + name + ' adds ' + u.clickPercent + '% of your per second to every click, before click bonuses');
+    if (u.selfBoost) out.push('Each ' + name + ' gives all of them +' + u.selfBoost + '% speed');
+    if (u.boostAll) out.push('Each ' + name + ' gives every helper +' + u.boostAll + '% speed');
+    if (u.packBoost) out.push(name + ' gets +' + u.packBoost + '% speed for every 10 helpers you own, of any kind');
     if (u.discount) out.push('Every helper costs ' + u.discount + '% less');
-    if (u.awayHours) out.push('Helpers bake ' + u.awayHours + ' hours longer while you\'re away');
-    if (u.awaySpeed) out.push('Helpers bake ' + u.awaySpeed + '% faster while you\'re away or not clicking');
-    if (u.deliverySeconds) out.push('Regular deliveries bring ' + u.deliverySeconds + ' more seconds of baking');
+    if (u.awayHours) out.push('Helpers keep baking ' + u.awayHours + ' hours longer while you\'re away');
+    if (u.awaySpeed) out.push('Helpers get +' + u.awaySpeed + '% speed while you\'re away, or after ' + SET.idleAfter + ' seconds without a click');
+    if (u.deliverySeconds) out.push('Deliveries while the game is open bring ' + u.deliverySeconds + ' more seconds of baking');
     if (u.deliverySooner) out.push('Deliveries come ' + u.deliverySooner + ' seconds sooner');
-    if (u.mentor) out.push('Each ' + name + ' makes every helper above it ' + u.mentor + '% faster');
-    if (u.gamePercent) out.push('Mini games pay ' + u.gamePercent + '% more');
-    if (u.mascotBoost) out.push('Each ' + name + ' makes your mascots bake ' + u.mascotBoost + '% more');
-    if (u.luckyChance) out.push(u.luckyChance + '% more of your clicks are lucky');
-    if (u.luckyTimes) out.push('Adds ' + u.luckyTimes + '\u00d7 to lucky clicks');
+    if (u.mentor) out.push('Each ' + name + ' gives every helper above it +' + u.mentor + '% speed');
+    if (u.gamePercent) out.push('Mini games pay +' + u.gamePercent + '%');
+    if (u.mascotBoost) out.push('Each ' + name + ' makes the baking bonus of your mascots ' + u.mascotBoost + '% bigger');
+    if (u.luckyChance) out.push('+' + u.luckyChance + '% chance for a click to be lucky');
+    if (u.luckyTimes) out.push('Adds ' + u.luckyTimes + '\u00d7 to what lucky clicks are worth');
     return out.join('. ');
   }
 
@@ -528,10 +529,10 @@
     item.pics.textContent = '';
     mine.forEach(function (u) { item.pics.appendChild(makeBadge(u)); });
     if (steps.length) {            // all of these together in one badge
-      var times = steps.reduce(function (all, u) { return all * u.times; }, 1), last = steps[steps.length - 1];
+      var times = steps.reduce(function (all, u) { return all * u.times; }, 1), shown = times < 100 ? +times.toFixed(2) : fmt(times), last = steps[steps.length - 1];
       var all = makeBadge({ picture: last.picture, name: last.name, joke: last.joke,
-        effect: WORDS.milestones.replace('{n}', steps.length).replace('{all}', h.milestones.length).replace('{x}', fmt(times)) });
-      all.appendChild(document.createElement('em')).textContent = '\u00d7' + fmt(times);
+        effect: WORDS.milestones.replace('{n}', steps.length).replace('{all}', h.milestones.length).replace('{x}', shown) });
+      all.appendChild(document.createElement('em')).textContent = '\u00d7' + shown;
       item.pics.appendChild(all);
     }
   }

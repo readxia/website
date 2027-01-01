@@ -200,7 +200,7 @@ window.PIZZA_SETTINGS = {
      clickBoost:  every click is worth this % more in total
      combo:       clicking fast builds up to this % more
      luckyChance: this % more of your clicks are lucky, worth luckyTimes as much
-     luckyTimes:  lucky clicks are worth this much more */
+     luckyTimes:  this is added to what lucky clicks multiply by */
 
   clickUpgrades: [
     { id: "click1", name: "PRO X3 SUPERSTRIKE", joke: "The box says it's 3% lighter", cost: 100, times: 2 },
@@ -523,12 +523,12 @@ window.PIZZA_SETTINGS = {
         dreams: "dreams up {n} golden pizzas a minute while you're away",
         keys: "keys take {n}% less time",
         clicks: "clicks are worth {n}% more",
-        arcade: "mini games pay {n}% more",
-        night: "helpers bake {n}% faster while you're away or not clicking",
-        freight: "every delivery brings {n} more seconds of baking",
+        arcade: "mini games pay +{n}%",
+        night: "helpers get +{n}% speed while you're away or not clicking",
+        freight: "deliveries while the game is open bring {n} more seconds of baking",
         cheaper: "every helper costs {n}% less",
-        ovens: "everything bakes {x}\u00d7 as fast",
-        lucky: "adds {n}\u00d7 to lucky clicks",
+        ovens: "helpers bake {x}\u00d7 as fast",
+        lucky: "adds {n}\u00d7 to what lucky clicks are worth",
       },
       // clicking a mascot
       perLevel: "Totals at each level (one copy = one level)",

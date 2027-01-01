@@ -98,7 +98,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
      weight: how much of the backpack it takes up
      from:   found this far from home and further (1 to 6, see tiers)
 
-     gas / pizzas:    carries this many more. These aren't in the backpack and weigh nothing: only the best one
+     gas / pizzas:    carries this many more than the gas and pizzas at the top. The machine shows both together. These aren't in the backpack and weigh nothing: only the best one
                       counts, it always comes along, and it's kept forever
      damage + every:  a weapon. Damage per hit, and seconds until it can be used again. One of each per trip
                       (see weaponsUsed for how many work in a battle)
@@ -242,10 +242,10 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
      kept: bought once and kept forever, so only the next one is shown */
   shelves: [
     { name: "Backpacks", about: "Carry more. Yours forever", backpacks: true, kept: true },
-    { name: "Gas", about: "Walk further. Yours forever", what: "gas", kept: true },
-    { name: "Pizzas", about: "Walk further, eat more. Yours forever", what: "pizzas", kept: true },
+    { name: "Gas", about: "Walk further. Each one replaces the one before. Yours forever", what: "gas", kept: true },
+    { name: "Pizzas", about: "Walk further, eat more. Each one replaces the one before. Yours forever", what: "pizzas", kept: true },
     { name: "Weapons", about: "Your 4 strongest are used in a battle", what: "damage" },
-    { name: "Fists", about: "Always used, on top of your weapons. Yours forever", what: "fists", kept: true },
+    { name: "Fists", about: "Always used, on top of your weapons. Each one replaces the one before. Yours forever", what: "fists", kept: true },
     { name: "Stomachs", about: "Eat more pizzas at once in a battle. Yours forever", what: "eats", kept: true },
     { name: "Body armor", about: "More health. Only your best one counts", what: "health" }
   ],
@@ -523,10 +523,11 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.deliverer = {
     stats: {                  // shown when the mouse rests on one
       accuracy: "How good they are at hitting. The weapon's accuracy and the enemy's dexterity count too",
       health: "What they start with, before armor",
-      dexterity: "How many enemy attacks they dodge",
+      dexterity: "How many enemy attacks they dodge. Never more than 75%",
       luck: "More critical hits, more golden pizzas from battles, and a better chance of finding items"
     },
-    statNames: { accuracy: "attack", health: "health", dexterity: "dexterity", luck: "luck", heals: "health from every pizza" },
+    statNames: { accuracy: "attack", health: "health", dexterity: "dexterity", luck: "luck", heals: "health from every pizza you eat" },
+    holds: "carry {n} {what} in total",        // with what everybody carries already
     swing: "{n} dmg / {s} s",
     missed: "missed",
     dodged: "dodged",

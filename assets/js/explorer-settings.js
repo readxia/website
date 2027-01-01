@@ -133,7 +133,7 @@ if (window.PIZZA_SETTINGS) window.PIZZA_SETTINGS.explorer = {
     over: "GAME OVER",
     won: "You beat Pizza Clicker!",
     wonAbout: "The Mother Topping is dead, and she was delicious. It took you {time} and {shots} shots, {heads}% of them to the head.",
-    star: "\u2605 This pizzeria earned a star. From now on everything you bake is worth {n}% more, forever.",
+    star: "\u2605 This pizzeria earned a star. From now on everything bakes +{n}%, forever. Stars add up.",
     noStar: "This pizzeria already had its star. Start over to earn another one.",
     ask: "Do you want to start over with a new pizzeria? You keep your name, your stars and your place on the leaderboard. Everything else is gone.",
     startOver: "Start over",

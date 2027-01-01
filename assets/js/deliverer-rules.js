@@ -186,7 +186,7 @@
     return who.stats.health + having(bag, 'health').reduce(function (most, a) { return Math.max(most, a.health); }, 0);
   }
   // a stat the way it's shown: health is a number, the rest are percentages
-  function stat(who, name) { return who.stats[name] + (name === 'health' ? '' : '%'); }
+  function stat(who, name) { return (name === 'dexterity' ? dodgeChance(who) : who.stats[name]) + (name === 'health' ? '' : '%'); }
   function add(bag, id, n) {
     bag[id] = (bag[id] || 0) + n;
     if (bag[id] <= 0) delete bag[id];

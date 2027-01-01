@@ -51,8 +51,8 @@
   function does(item) {
     var out = [];
     if (item.damage) return fill(WORDS.swing, { n: item.damage, s: item.every });
-    if (item.gas) out.push('+' + item.gas + ' gas');
-    if (item.pizzas) out.push('+' + item.pizzas + ' pizzas');
+    // only the best one counts, so this is everything they'll have
+    ['gas', 'pizzas'].forEach(function (what) { if (item[what]) out.push(fill(WORDS.holds, { n: SET[what] + item[what], what: what })); });
     if (item.health) out.push('+' + item.health + ' health');
     if (item.eats) out.push('eat ' + item.eats + ' pizzas at once');
     if (item.flare) out.push(WORDS.flare);

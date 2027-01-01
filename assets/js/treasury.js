@@ -135,7 +135,7 @@
   function golden(n) { return amount(n, WORDS.goldenOne, WORDS.golden); }
   function chests(n) { return amount(n, WORDS.chest, WORDS.chests); }
   function rarity() { return el('span', 'tr-rarity', WORDS.legendary); }
-  function abilityText(who) { return WORDS.ability.replace('{n}', VAULT.ability(who)); }
+  function abilityText(who) { return WORDS.ability.replace('{n}', fmt(VAULT.ability(who), true)); }
   // what a mascot's power does at a level, like "2x golden pizzas in chests", or "2x" when short
   function powerAt(who, level, short) {
     var n = VAULT.power(who, level);
